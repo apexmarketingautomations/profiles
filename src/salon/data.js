@@ -1,0 +1,253 @@
+// Published details from www.profilesdowntown.com/contact and the salon's
+// booking page. STX handles account access, pricing and appointment times.
+const e164 = "+12394666245";
+const street = "2282 First St, Suite 101";
+const city = "Fort Myers";
+const state = "FL";
+const zip = "33901";
+const locality = `${city}, ${state} ${zip}`;
+const address = `${street}, ${locality}`;
+const destination = encodeURIComponent(address);
+
+function hours(day, closingHour) {
+  return {
+    day,
+    opens: closingHour ? "10:00" : null,
+    closes: closingHour ? `${closingHour}:00` : null,
+    label: closingHour ? `10 AM – ${closingHour - 12} PM` : "Closed",
+  };
+}
+
+export const contact = {
+  name: "Profiles Downtown",
+  phone: "(239) 466-6245",
+  e164,
+  tel: `tel:${e164}`,
+  street,
+  city,
+  state,
+  zip,
+  locality,
+  address,
+  timeZone: "America/New_York",
+  hours: [
+    hours("Monday"),
+    hours("Tuesday", 18),
+    hours("Wednesday", 20),
+    hours("Thursday", 18),
+    hours("Friday", 20),
+    hours("Saturday", 18),
+    hours("Sunday"),
+  ],
+  directions: `https://www.google.com/maps/dir/?api=1&destination=${destination}`,
+  mapEmbed: `https://www.google.com/maps?q=${destination}&output=embed`,
+  facebook: "https://www.facebook.com/DowntownProfiles",
+};
+
+// Service names and groupings follow the salon's four public service pages.
+export const services = [
+  {
+    id: "nails",
+    name: "Nails + Pedicures",
+    shortName: "Nails",
+    path: "/services/nails",
+    description:
+      "Choose a classic manicure, add length with extensions or bring an idea for hand-painted nail art.",
+    items: [
+      {
+        name: "Manicures",
+        description: "Pick a nail shape and finish with classic polish or gel.",
+      },
+      {
+        name: "Pedicures",
+        description:
+          "Refresh your toes with a tidy shape and a new polish color.",
+      },
+      {
+        name: "Acrylic & Gel Extensions",
+        description:
+          "Add length with acrylic or gel. Bring a photo of the shape you have in mind.",
+      },
+      {
+        name: "Custom Nail Art",
+        description:
+          "Try chrome, glitter or hand-painted details. Tell us how many nails you’d like decorated so we can plan the time.",
+      },
+      {
+        name: "Fills & Repairs",
+        description:
+          "Fill in new growth or fix a damaged nail. Let us know which product is on your nails now.",
+      },
+    ],
+  },
+  {
+    id: "hair",
+    name: "Hair",
+    shortName: "Hair",
+    path: "/services/hair",
+    description:
+      "Refresh your cut, brighten your color or book a blowout for a night downtown.",
+    items: [
+      {
+        name: "Color & Highlights",
+        description:
+          "Change your overall shade or add lighter pieces around your face and through the lengths.",
+      },
+      {
+        name: "Gray Coverage",
+        description:
+          "Talk through how much gray you’d like to cover and how often you want to touch up your roots.",
+      },
+      {
+        name: "Cuts & Styling",
+        description:
+          "Bring a reference photo and tell your stylist how you wear your hair most days.",
+      },
+      {
+        name: "Blowouts",
+        description:
+          "Choose the finish you want, from sleek and smooth to soft volume and movement.",
+      },
+    ],
+  },
+  {
+    id: "skin",
+    name: "Skin, Facials + Body",
+    shortName: "Skin",
+    path: "/services/skin",
+    description:
+      "Explore Circadia facials, dermaplaning and body treatments with our esthetician.",
+    items: [
+      {
+        name: "Circadia Signature Facials",
+        description:
+          "Your esthetician helps you choose a Circadia facial based on your skin and your goals.",
+      },
+      {
+        name: "Dermaplaning",
+        description:
+          "A surface exfoliation treatment that removes fine facial hair and dead skin cells.",
+      },
+      {
+        name: "Body Treatments",
+        description:
+          "For skin care beyond the face, call to discuss the area you’d like to focus on and the treatments available.",
+      },
+    ],
+  },
+  {
+    id: "lashes",
+    name: "Lashes, Brows + Waxing",
+    shortName: "Lashes",
+    path: "/services/lashes",
+    description:
+      "Choose lash extensions to suit your eye shape, define your brows or book facial and body waxing.",
+    items: [
+      {
+        name: "Lash Extensions & Fills",
+        description:
+          "Plan a full set with your lash artist or book a fill to refresh existing extensions.",
+      },
+      {
+        name: "Brow Shaping",
+        description:
+          "Talk through the thickness and arch you’d like before your artist shapes your brows.",
+      },
+      {
+        name: "Facial Waxing",
+        description:
+          "Choose the facial areas you’d like waxed and mention any skin sensitivities when you book.",
+      },
+      {
+        name: "Body Waxing",
+        description:
+          "Tell us which areas you’d like waxed so we can help you reserve enough time.",
+      },
+    ],
+  },
+];
+
+// Only associate professionals with services named in their /team bios.
+// No staff member is listed there specifically for hair appointments.
+export const team = [
+  {
+    id: "lily",
+    name: "Lily",
+    role: "Nail Technician",
+    photo: "lily",
+    services: ["nails"],
+    bio: "Lily follows the latest nail trends. Bring her the ideas you’ve saved and she’ll help you narrow them down.",
+  },
+  {
+    id: "taylor",
+    name: "Taylor",
+    role: "Nail Technician",
+    photo: "taylor",
+    services: ["nails"],
+    bio: "Taylor loves precision work, especially the tiny details in a custom nail design.",
+  },
+  {
+    id: "sarah",
+    name: "Sarah",
+    role: "Esthetician & Lash Artist",
+    photo: "sarah",
+    services: ["skin", "lashes"],
+    bio: "Sarah specializes in lashes, facials, dermaplaning and waxing. She takes extra care to help you feel at ease.",
+  },
+  {
+    id: "alisa",
+    name: "Alisa",
+    role: "Nail Technician",
+    photo: "alisa",
+    services: ["nails"],
+    bio: "Alisa grew up in Southwest Florida. She’s especially fond of glitter and intricate nail details.",
+  },
+  {
+    id: "jesse",
+    name: "Jesse",
+    role: "Cosmetologist",
+    photo: "jesse",
+    services: ["nails"],
+    bio: "Jesse enjoys manicures and pedicures and loves trying new nail art techniques.",
+  },
+  {
+    id: "rachael",
+    name: "Rachael",
+    role: "Nail Artist",
+    photo: "rachael",
+    services: ["nails"],
+    bio: "Rachael creates detailed nail art and offers evening appointments. Ask about her next opening after work.",
+  },
+  {
+    id: "nana",
+    name: "Nana",
+    role: "Nail Technician",
+    photo: "nana",
+    services: ["nails"],
+    bio: "Nana has been doing nails since 2017. She’s as happy with a simple, clean set as she is with playful nail art.",
+  },
+  {
+    id: "tori",
+    name: "Tori",
+    role: "Nail Technician",
+    photo: "tori",
+    services: ["nails"],
+    bio: "Tori keeps up with new styles and loves a set with room for art on every nail.",
+  },
+];
+
+export const owner = {
+  id: "randi-jo",
+  name: "Randi-Jo",
+  role: "Owner & Licensed Cosmetologist",
+  photo: "owner",
+  bio: "Randi-Jo leads Profiles Downtown with a love of creative work and a soft spot for the people who’ve been coming here for years.",
+  story:
+    "When Randi-Jo took over Profiles Downtown, the salon already had a community of regulars on First Street. As a licensed cosmetologist, she wanted to give each artist room to bring their own ideas to the chair and make a first visit feel as welcoming as a familiar one.",
+};
+
+export const shop = {
+  name: "Grit and Glossy",
+  description:
+    "Shop beauty products in person at Profiles Downtown on First Street. Our online shop is coming soon.",
+};

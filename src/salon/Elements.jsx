@@ -1,0 +1,319 @@
+import React, { useEffect, useRef, useState } from "react";
+import {
+  ArrowUpRight,
+  ArrowRight,
+  List,
+  X,
+  Phone,
+  FacebookLogo,
+  Sparkle,
+  MapPin,
+  CalendarBlank,
+} from "@phosphor-icons/react";
+import { contact, services } from "./data";
+import photos from "./photos.json";
+
+export function Image({
+  id,
+  urgent = false,
+  sizes = "(max-width: 700px) 93vw, 44vw",
+  alt,
+  ...rest
+}) {
+  const [label, width, height, small] = photos[id];
+  return (
+    <img
+      src={"/salon/" + id + ".webp"}
+      alt={alt ?? label}
+      srcSet={
+        "/salon/" +
+        id +
+        "-sm.webp " +
+        small +
+        "w, /salon/" +
+        id +
+        ".webp " +
+        width +
+        "w"
+      }
+      sizes={sizes}
+      width={width}
+      height={height}
+      loading={urgent ? "eager" : "lazy"}
+      fetchPriority={urgent ? "high" : undefined}
+      decoding="async"
+      {...rest}
+    />
+  );
+}
+export function Dialog({ label, children, onClose, extra = "", onKeyDown }) {
+  const ref = useRef();
+  useEffect(() => {
+    const modal = ref.current,
+      previous = document.activeElement,
+      original = document.body.style.overflow;
+    modal.showModal();
+    document.body.style.overflow = "hidden";
+    return () => {
+      modal.close();
+      document.body.style.overflow = original;
+      previous?.focus({ preventScroll: true });
+    };
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className={"popup " + extra}
+      aria-label={label}
+      onKeyDown={onKeyDown}
+      onCancel={(e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        onClose();
+      }}
+      onClick={(e) => {
+        if (e.target !== ref.current) return;
+        const b = ref.current.getBoundingClientRect();
+        if (
+          e.clientX < b.left ||
+          e.clientX > b.right ||
+          e.clientY < b.top ||
+          e.clientY > b.bottom
+        )
+          onClose();
+      }}
+    >
+      <button
+        autoFocus
+        type="button"
+        className="round dialog-close"
+        onClick={onClose}
+        aria-label="Close dialog"
+      >
+        <X size={20} />
+      </button>
+      {children}
+    </dialog>
+  );
+}
+export const nav = [
+  ["Services", "/services"],
+  ["Nail designer", "/nail-designer"],
+  ["Gallery", "/gallery"],
+  ["Team", "/team"],
+  ["About", "/about"],
+  ["Shop", "/shop"],
+  ["Visit", "/contact"],
+];
+export function Logo() {
+  return (
+    <a href="/" className="brand">
+      <span>Profiles </span>
+      <small>Downtown</small>
+      <span className="sr-only"> home</span>
+    </a>
+  );
+}
+export function Header({ path, onDesign }) {
+  const [open, setOpen] = useState(false);
+  function links(mobile) {
+    return nav.map(([name, p]) => (
+      <a
+        key={p}
+        href={p}
+        aria-current={
+          path === p
+            ? "page"
+            : path.startsWith(p + "/")
+              ? "location"
+              : undefined
+        }
+      >
+        {p === "/nail-designer" && !mobile && (
+          <Sparkle size={15} weight="fill" className="nav-spark" />
+        )}
+        {name}
+        {mobile ? <ArrowRight size={20} /> : null}
+      </a>
+    ));
+  }
+  return (
+    <header className="mast">
+      <div className="wrap mast-inner">
+        <Logo />
+        <nav className="main-links" aria-label="Main">
+          {links(false)}
+        </nav>
+        <div className="mast-tools">
+          {onDesign ? (
+            <button className="cta compact" onClick={onDesign}>
+              Book this design <ArrowRight weight="bold" />
+            </button>
+          ) : (
+            <a className="cta compact" href="/book">
+              Book now <ArrowUpRight weight="bold" />
+            </a>
+          )}
+          <button
+            aria-label="Open menu"
+            className="round small-menu"
+            aria-expanded={open}
+            aria-haspopup="dialog"
+            onClick={() => setOpen(true)}
+          >
+            <List weight="bold" size={20} />
+          </button>
+        </div>
+      </div>
+      {open && (
+        <Dialog
+          label="Main menu"
+          extra="mobile-nav"
+          onClose={() => setOpen(false)}
+        >
+          <Logo />
+          <nav aria-label="Mobile">{links(true)}</nav>
+          <a className="text-link" href={contact.tel}>
+            <Phone size={18} />
+            {contact.phone}
+          </a>
+        </Dialog>
+      )}
+    </header>
+  );
+}
+export function Footer() {
+  return (
+    <footer className="salon-footer">
+      <div className="wrap">
+        <div className="footer-grid">
+          <div>
+            <Logo />
+            <p>Downtown Fort Myers, FL</p>
+            <a
+              className="social"
+              href={contact.facebook}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Profiles Downtown on Facebook"
+            >
+              <FacebookLogo size={26} weight="fill" />
+            </a>
+          </div>
+          <div>
+            <h2>Services</h2>
+            {services.map((s) => (
+              <a key={s.id} href={s.path}>
+                {s.name}
+              </a>
+            ))}
+            <a href="/nail-designer">Design your nails</a>
+          </div>
+          <div>
+            <h2>Salon</h2>
+            {nav.slice(2).map(([n, p]) => (
+              <a key={p} href={p}>
+                {n}
+              </a>
+            ))}
+          </div>
+          <div>
+            <h2>Plan your visit</h2>
+            <a
+              href={contact.directions}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {contact.street}
+              <br />
+              {contact.locality}
+            </a>
+            <a className="call-link" href={contact.tel}>
+              {contact.phone}
+            </a>
+            <a className="text-link" href="/book">
+              Book a visit <ArrowRight />
+            </a>
+          </div>
+        </div>
+        <small>
+          Profiles Downtown · Website concept ·{" "}
+          <a href="/requests">Demo inbox</a>
+        </small>
+      </div>
+    </footer>
+  );
+}
+export function DesignerLink({
+  children = "Design your nails",
+  className = "cta secondary",
+  href = "/nail-designer",
+}) {
+  return (
+    <a className={className} href={href}>
+      <Sparkle size={19} weight="fill" />
+      {children}
+    </a>
+  );
+}
+export function TextLink({ href, children, ...other }) {
+  return (
+    <a className="text-link" href={href} {...other}>
+      {children}
+      <ArrowRight size={18} weight="bold" />
+    </a>
+  );
+}
+export function Directions() {
+  return (
+    <a
+      className="text-link"
+      href={contact.directions}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <MapPin weight="fill" size={19} />
+      Get directions <ArrowUpRight />
+    </a>
+  );
+}
+export function BookLink({ href = "/book", children = "Book an appointment" }) {
+  return (
+    <a className="cta" href={href}>
+      {children}
+      <ArrowRight size={19} weight="bold" />
+    </a>
+  );
+}
+export function Call() {
+  return (
+    <a className="cta secondary" href={contact.tel}>
+      <Phone size={18} />
+      {contact.phone}
+    </a>
+  );
+}
+export function MobileActions() {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const mast =
+      document.querySelector(".home-hero") || document.querySelector(".mast");
+    const observer = new IntersectionObserver(([entry]) =>
+      setVisible(!entry.isIntersecting),
+    );
+    observer.observe(mast);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div className="quick-actions" hidden={!visible}>
+      <a href={contact.tel}>
+        <Phone />
+        Call
+      </a>
+      <a href="/book">
+        <CalendarBlank />
+        Book now
+      </a>
+    </div>
+  );
+}

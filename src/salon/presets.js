@@ -1,0 +1,77 @@
+export const presets = {
+  fuchsia: {
+    name: "Fuchsia wave",
+    color: "#E3B29C",
+    design: "silk",
+    accent: "#d60060",
+    shape: "almond",
+    length: "medium",
+    finish: "art",
+  },
+  bloom: {
+    name: "Cherry blossom",
+    color: "lilac",
+    design: "sakura",
+    shape: "coffin",
+    length: "long",
+    finish: "art",
+    letter: { text: "LOVE", mode: "spread", size: "small", place: "tip" },
+  },
+  wine: {
+    name: "Cherry chrome",
+    color: "cherry",
+    design: "solid",
+    shape: "almond",
+    length: "medium",
+    finish: "chrome",
+  },
+  blush: {
+    name: "Pink French",
+    color: "blush",
+    design: "french",
+    shape: "almond",
+    length: "long",
+    finish: "art",
+  },
+};
+export const references = {
+  marble: {
+    title: "Champagne swirls",
+    color: "blush",
+    design: "marble",
+    accent: "#e0a05a",
+  },
+  brush: {
+    title: "Gilded brushstrokes",
+    color: "blush",
+    design: "ribbon",
+    accent: "#9d322a",
+  },
+  pumpkin: {
+    title: "Pumpkin spice",
+    color: "champagne",
+    design: "leopard",
+    accent: "#D45C1D",
+    length: "short",
+  },
+  nails: {
+    title: "Neon confetti",
+    color: "coral",
+    design: "ribbon",
+    accent: "#ffdb29",
+  },
+  maple: {
+    title: "Copper leaf",
+    color: "onyx",
+    design: "gilded",
+    accent: "#c8753a",
+    length: "long",
+  },
+  polka: {
+    title: "Bronze dots",
+    color: "coral",
+    design: "dots",
+    accent: "#44221C",
+    length: "short",
+  },
+};

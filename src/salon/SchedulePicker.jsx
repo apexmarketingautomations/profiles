@@ -1,0 +1,235 @@
+import React, { useState, useEffect } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CalendarBlank,
+  CaretDown,
+  ArrowClockwise,
+  Check,
+} from "@phosphor-icons/react";
+import {
+  daysFor,
+  prettyTime,
+  durationFor,
+  artistsFor,
+  availableStarts,
+} from "./schedule.js";
+import "./booking.css";
+import { visits } from "./demo.js";
+
+const PAGE = 5;
+export function ArtistSelect({ service, artist, onChange }) {
+  const artists = artistsFor(service);
+  const person = artists.find((p) => p.name === artist);
+  if (!artists[0]?.id) return null;
+  return (
+    <label className="artist-label">
+      Preferred artist
+      <span className="artist-row">
+        {person?.photo && (
+          <img
+            src={"/salon/" + person.photo + "-sm.webp"}
+            width="32"
+            height="32"
+            alt=""
+          />
+        )}
+        <select value={artist} onChange={(e) => onChange(e.target.value)}>
+          <option value="">First available</option>
+          {artists.map((p) => (
+            <option key={p.id}>{p.name}</option>
+          ))}
+        </select>
+      </span>
+    </label>
+  );
+}
+
+// Read availability from this tab only. Recheck when the visitor returns.
+function useTimes(query) {
+  const [response, setResponse] = useState({});
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    function refresh() {
+      try {
+        const options = Object.fromEntries(new URLSearchParams(query));
+        setResponse({ query, slots: availableStarts(options, visits()) });
+      } catch {
+        setResponse({
+          query,
+          error: "Allow browser storage to try the sample schedule.",
+        });
+      }
+    }
+    refresh();
+    window.addEventListener("pageshow", refresh);
+    return () => window.removeEventListener("pageshow", refresh);
+  }, [query, tick]);
+  return {
+    ...(response.query === query ? response : {}),
+    retry: () => setTick((n) => n + 1),
+  };
+}
+
+export function SchedulePicker({
+  service,
+  artist,
+  date,
+  time,
+  exclude = "",
+  onChange,
+  confirmLabel,
+  onConfirm,
+  busy = false,
+  unchanged = false,
+  error = "",
+}) {
+  const [days] = useState(() => daysFor());
+  const selected = days.find((d) => d.id === date) || days[0];
+  const index = days.indexOf(selected);
+  const start = Math.floor(index / PAGE) * PAGE;
+  const visible = days.slice(start, start + PAGE);
+  const query = new URLSearchParams({
+    service,
+    artist,
+    date: selected.id,
+    exclude,
+  }).toString();
+  const { error: fetchError, slots, retry } = useTimes(query);
+  const picked =
+    date === selected.id && time && slots?.find((s) => s.time === time);
+  const noLongerAvailable = date === selected.id && time && slots && !picked;
+  const selectDate = (id) => {
+    if (id !== selected.id) onChange({ date: id, time: "" });
+  };
+  const duration = durationFor(service);
+  return (
+    <div className="slot-picker">
+      <div className="slot-label">
+        <strong>Select a date</strong>
+        <label className="all-days">
+          <CalendarBlank size={17} />
+          All dates
+          <CaretDown size={13} />
+          <select
+            aria-label="All dates"
+            value={selected.id}
+            onChange={(e) => selectDate(e.target.value)}
+            disabled={busy}
+          >
+            {days.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="dates-strip" role="group" aria-label="Appointment dates">
+        <button
+          type="button"
+          className="stepper"
+          aria-label="Earlier dates"
+          disabled={busy || start === 0}
+          onClick={() => selectDate(days[start - PAGE].id)}
+        >
+          <ArrowLeft size={18} />
+        </button>
+        {visible.map((d) => (
+          <button
+            type="button"
+            key={d.id}
+            className="day-option"
+            aria-pressed={selected.id === d.id}
+            disabled={busy}
+            onClick={() => selectDate(d.id)}
+          >
+            <span>{d.weekday}</span>
+            <b>{d.short}</b>
+            <span className="sr-only"> {d.id.slice(0, 4)}</span>
+          </button>
+        ))}
+        <button
+          type="button"
+          className="stepper"
+          aria-label="Later dates"
+          disabled={busy || start + PAGE >= days.length}
+          onClick={() => selectDate(days[start + PAGE].id)}
+        >
+          <ArrowRight size={18} />
+        </button>
+      </div>
+      <div className="slot-label times">
+        <strong>Start time</strong>
+        <span>Fort Myers, FL</span>
+      </div>
+      <span role="status" className="sr-only">
+        {selected.name}
+        {slots && " · " + slots.length + " available start times"}
+      </span>
+      {fetchError ? (
+        <div className="load-times">
+          <span role="alert">{fetchError}</span>{" "}
+          <button className="try-again" type="button" onClick={retry}>
+            <ArrowClockwise size={18} />
+            Try again
+          </button>
+        </div>
+      ) : !slots ? (
+        <p className="load-times" role="status">
+          Checking the preview schedule…
+        </p>
+      ) : !slots.length ? (
+        <p className="load-times" role="status">
+          No openings for this selection. Try another day or artist.
+        </p>
+      ) : (
+        <div
+          className="times-grid"
+          role="group"
+          aria-label="Available start times"
+        >
+          {slots.map((s) => (
+            <button
+              key={s.time}
+              type="button"
+              aria-pressed={picked?.time === s.time}
+              disabled={busy}
+              onClick={() => onChange({ date: selected.id, time: s.time })}
+            >
+              {prettyTime(s.time)}
+            </button>
+          ))}
+        </div>
+      )}
+      {noLongerAvailable ? (
+        <p role="alert" className="slot-error">
+          That time was just taken. Pick a new start time.
+        </p>
+      ) : error ? (
+        <p role="alert" className="slot-error">
+          {error}
+        </p>
+      ) : null}
+      <div className="slot-caption" aria-live="polite">
+        {picked ? (
+          <>
+            <Check weight="bold" size={15} /> {prettyTime(picked.time)} –{" "}
+            {prettyTime(picked.endTime)} · {duration} min
+          </>
+        ) : (
+          duration + " min · Sample times for this preview"
+        )}
+      </div>
+      <button
+        type="button"
+        className="cta"
+        disabled={busy || !picked || unchanged}
+        onClick={onConfirm}
+      >
+        {confirmLabel}
+        <ArrowRight weight="bold" size={18} />
+      </button>
+    </div>
+  );
+}
