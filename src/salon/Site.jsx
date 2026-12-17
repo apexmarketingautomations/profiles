@@ -1,3 +1,4 @@
+import { SalonPolicy } from "./TextChoices";
 import { tileStyle } from "./hair";
 import Concierge from "./Concierge";
 import { MotionConfig, motion } from "motion/react";
@@ -773,6 +774,10 @@ function Page({ path }) {
       return <Contact />;
     case "/book":
       return <Booking />;
+    case "/privacy":
+    case "/text-options":
+    case "/sms-terms":
+      return <SalonPolicy path={path} />;
     case "/requests":
       return <Requests />;
     default:

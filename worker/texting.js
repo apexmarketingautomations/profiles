@@ -1,3 +1,12 @@
+import {
+  inspectTelnyx,
+  handleTelnyx,
+  addHelp,
+  telnyxSend,
+  preference,
+  recipientHash,
+} from "./telnyx.js";
+import { railwayOrigin } from "../src/salon/host.js";
 import { artists } from "../src/salon/ledger.js";
 import { prettyDay, prettyTime } from "../src/salon/schedule.js";
 import { contact } from "../src/salon/data.js";
@@ -81,6 +90,23 @@ async function readLines(config) {
   ];
 }
 
+export async function textWebhook(req, env) {
+  if (
+    req.method !== "POST" ||
+    !env.SALON_TEXT_KEY ||
+    !req.headers.has("telnyx-signature-ed25519")
+  )
+    return fail("Signature required.", 401);
+  const config = await unseal(env, await record(env.DB));
+  if (config.provider !== "telnyx") return fail("Unavailable.", 404);
+  return handleTelnyx(req, env, config);
+}
+async function inspect(config) {
+  return inspectTelnyx(config).catch(() => ({
+    error: "Telnyx could not be reached. Check the connection and retry.",
+  }));
+}
+
 export async function textSettings(req, env) {
   const db = env.DB;
   if (!env.SALON_TEXT_KEY)
@@ -91,6 +117,8 @@ export async function textSettings(req, env) {
   const row = await record(db);
   const revision = row?.revision || 0;
   const current = await unseal(env, row);
+  const telnyx = current.provider === "telnyx";
+  const connected = telnyx || !!current.keyId;
   if (req.method === "GET") {
     const { results } = await db
       .prepare(
@@ -100,7 +128,14 @@ export async function textSettings(req, env) {
       .all();
     return result({
       revision,
-      connected: !!current.keyId,
+      connected,
+      provider: connected ? (telnyx ? "telnyx" : "sendblue") : null,
+      verified: !!current.verified,
+      ready: !!current.ready,
+      helpConfigured: !!current.helpConfigured,
+      canAddHelp: !!current.canAddHelp,
+      reviews: !!row?.reviews,
+      offers: !!row?.offers,
       lines: current.lines || [],
       from: current.from || "",
       routes: current.routes,
@@ -125,10 +160,42 @@ export async function textSettings(req, env) {
   }
   if (!b || b.revision !== revision)
     return fail("Settings changed. Refresh to review.", 409);
+  if (b.action === "stop") {
+    if (typeof b.number !== "string" || !/^\+1[2-9]\d{9}$/.test(b.number))
+      return fail("Enter the US mobile number with +1.");
+    await preference(env, b.number, true, Date.now());
+    return result({ ok: true });
+  }
+  let reviews = false,
+    offers = false;
   let config = current,
     guests = false,
     staff = false;
-  if (b.action === "connect") {
+  if (b.action === "connect" && connected)
+    return fail("Disconnect the current account first.");
+  if (b.action === "connect" && b.provider === "telnyx") {
+    if (
+      !validKey(b.secret) ||
+      !validKey(b.publicKey) ||
+      !validLine(b.from) ||
+      !/^\+18(00|33|44|55|66|77|88)\d{7}$/.test(b.from)
+    )
+      return fail("Enter both Telnyx keys and a US toll-free number with +1.");
+    const candidate = {
+      provider: "telnyx",
+      secret: b.secret,
+      publicKey: b.publicKey,
+      from: b.from,
+      lines: [b.from],
+      routes: {},
+    };
+    const checked = await inspect(candidate);
+    if (checked.error) return fail(checked.error);
+    config = { ...candidate, ...checked };
+  } else if (
+    b.action === "connect" &&
+    (!b.provider || b.provider === "sendblue")
+  ) {
     if (!validKey(b.keyId) || !validKey(b.secret))
       return fail("Enter both Sendblue credentials.");
     const candidate = { keyId: b.keyId, secret: b.secret };
@@ -140,12 +207,33 @@ export async function textSettings(req, env) {
     if (!lines.length)
       return fail("No sending line found. Add a line in Sendblue first.");
     config = { ...candidate, lines, from: lines[0], routes: {} };
-  } else if (b.action === "save" && current.keyId) {
+  } else if (
+    b.action === "help" &&
+    telnyx &&
+    b.dedicated === true &&
+    !row.guests &&
+    !row.staff &&
+    !row.reviews &&
+    !row.offers
+  ) {
+    if (!(await addHelp(current).catch(() => false)))
+      return fail(
+        "Check your US profile and HELP settings in Telnyx. Existing rules are kept.",
+      );
+    const checked = await inspect(current);
+    if (checked.error || !checked.helpConfigured)
+      return fail("Could not verify the HELP response. Recheck it in Telnyx.");
+    config = { ...current, ...checked };
+  } else if (b.action === "save" && connected) {
     const routes = {};
     for (const artist of artists) {
       const n = b.routes?.[artist];
       if (!n) continue;
-      if (!validLine(n) || n === b.from)
+      if (
+        !validLine(n) ||
+        n === b.from ||
+        (telnyx && !/^\+1[2-9]\d{9}$/.test(n))
+      )
         return fail("Check the number for " + artist + ". Use a country code.");
       routes[artist] = n;
     }
@@ -153,24 +241,53 @@ export async function textSettings(req, env) {
     guests = b.guests === true;
     if (staff && (!Object.keys(routes).length || b.permission !== true))
       return fail("Confirm permission for each staff number first.");
-    if ((staff || guests) && b.enable !== true)
+    reviews = telnyx && b.reviews === true;
+    offers = telnyx && b.offers === true;
+    const active = staff || guests || reviews || offers;
+    if (active && b.enable !== true)
       return fail("Confirm activation to enable automatic texts.");
-    const lines = await readLines(current).catch(() => null);
-    if (!lines?.includes(b.from))
-      return fail("The sending line could not be verified. Check Sendblue.");
-    config = { ...current, from: b.from, routes, lines };
+    if (telnyx) {
+      if (b.from !== current.from) return fail("Check the connected number.");
+      const checked = await inspect(current);
+      if (checked.error) return fail(checked.error);
+      if (active && (!checked.verified || !checked.ready))
+        return fail(
+          "Verify the toll-free line and check the enabled US-only profile and v2 webhook in Telnyx.",
+        );
+      if (active && !checked.helpConfigured)
+        return fail(
+          "Set a US HELP reply in Telnyx and allow read access to auto-responses first.",
+        );
+      if (active && b.approved !== true)
+        return fail(
+          "Confirm carrier approval for the selected programs and keyword setup.",
+        );
+      config = {
+        ...current,
+        ...checked,
+        routes,
+        staffConsent: staff ? new Date().toISOString() : null,
+      };
+    } else {
+      const lines = await readLines(current).catch(() => null);
+      if (!lines?.includes(b.from))
+        return fail("The sending line could not be verified. Check Sendblue.");
+      config = { ...current, from: b.from, routes, lines };
+    }
   } else if (b.action === "disconnect") config = null;
-  else if (b.action !== "pause" || !current.keyId)
-    return fail("Connect Sendblue first.");
+  else if (b.action !== "pause" || !connected)
+    return fail("Connect a text provider first.");
   const vault = config ? await seal(env, config) : "";
   const update = await db
     .prepare(
-      "INSERT INTO salon_text_settings(id,revision,vault,guests,staff,changed) VALUES(1,1,?,?,?,?) ON CONFLICT(id) DO UPDATE SET revision=revision+1,vault=excluded.vault,guests=excluded.guests,staff=excluded.staff,changed=excluded.changed WHERE revision=?",
+      "INSERT INTO salon_text_settings(id,revision,vault,guests,staff,reviews,offers,changed) VALUES(1,1,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET revision=revision+1,vault=excluded.vault,guests=excluded.guests,staff=excluded.staff,reviews=excluded.reviews,offers=excluded.offers,changed=excluded.changed WHERE revision=?",
     )
     .bind(
       vault,
       guests ? 1 : 0,
       staff ? 1 : 0,
+      reviews ? 1 : 0,
+      offers ? 1 : 0,
       new Date().toISOString(),
       revision,
     )
@@ -187,12 +304,15 @@ async function dispatch(
   number,
   content,
   revision,
+  consent,
 ) {
   const { id, version, event } = change;
   // Claim a specific booking revision only once. Unknown results must be
   // reconciled in the provider dashboard, never retried with a fresh send.
+  if (number === config.from) return;
+  const hash = await recipientHash(env, number);
   const claimed = await env.DB.prepare(
-    "INSERT OR IGNORE INTO salon_text_log(appointment,version,recipient,event,attempted,state) SELECT ?,?,?,?,?,'Sending' WHERE EXISTS(SELECT 1 FROM salon_appointments WHERE id=? AND version=?) AND EXISTS(SELECT 1 FROM salon_text_settings WHERE id=1 AND revision=?)",
+    "INSERT OR IGNORE INTO salon_text_log(appointment,version,recipient,event,attempted,state) SELECT ?,?,?,?,?,'Sending' WHERE EXISTS(SELECT 1 FROM salon_appointments WHERE id=? AND version=?) AND EXISTS(SELECT 1 FROM salon_text_settings WHERE id=1 AND revision=?) AND NOT EXISTS(SELECT 1 FROM salon_text_preferences WHERE recipient_hash=? AND (stopped=1 OR last_stop>=?))",
   )
     .bind(
       id,
@@ -203,35 +323,45 @@ async function dispatch(
       id,
       version,
       revision,
+      hash,
+      Date.parse(consent) || 0,
     )
     .run();
   if (!claimed.meta.changes) return;
   let state = "Unknown · check Sendblue",
     handle = null;
   try {
-    const r = await sendblue(config, "send-message", {
-      number,
-      from_number: config.from,
-      content,
-    });
-    const status = String(r.body?.status || "").toUpperCase();
-    if (typeof r.body?.message_handle === "string")
-      handle = r.body.message_handle.slice(0, 128);
-    if (r.status === 429) state = "Rate limited";
-    else if (r.body?.error_key === "contact_not_verified")
-      state = "Contact needs verification";
-    else if (
-      (r.status >= 400 && r.status < 500) ||
-      r.body?.error_code ||
-      ["ERROR", "FAILED", "DECLINED", "REJECTED", "BLOCKED"].includes(status)
-    )
-      state = "Rejected · check Sendblue";
-    else if (r.ok && handle)
-      state = ["SENT", "DELIVERED", "QUEUED", "ACCEPTED", "PENDING"].includes(
-        status,
+    if (config.provider === "telnyx") {
+      state = "Unknown · check Telnyx";
+      const sent = await telnyxSend(config, number, content);
+      state = sent.state;
+      if (sent.blocked) await preference(env, number, true, Date.now());
+      handle = sent.handle || null;
+    } else {
+      const r = await sendblue(config, "send-message", {
+        number,
+        from_number: config.from,
+        content,
+      });
+      const status = String(r.body?.status || "").toUpperCase();
+      if (typeof r.body?.message_handle === "string")
+        handle = r.body.message_handle.slice(0, 128);
+      if (r.status === 429) state = "Rate limited";
+      else if (r.body?.error_key === "contact_not_verified")
+        state = "Contact needs verification";
+      else if (
+        (r.status >= 400 && r.status < 500) ||
+        r.body?.error_code ||
+        ["ERROR", "FAILED", "DECLINED", "REJECTED", "BLOCKED"].includes(status)
       )
-        ? status
-        : "Accepted";
+        state = "Rejected · check Sendblue";
+      else if (r.ok && handle)
+        state = ["SENT", "DELIVERED", "QUEUED", "ACCEPTED", "PENDING"].includes(
+          status,
+        )
+          ? status
+          : "Accepted";
+    }
   } catch {
     /* Do not save provider responses or personal information. */
   }
@@ -245,9 +375,9 @@ async function dispatch(
 export async function sendBookingTexts(env, change) {
   if (!env.SALON_TEXT_KEY) return;
   const row = await record(env.DB);
-  if (!row?.guests && !row?.staff) return;
+  if (!row?.guests && !row?.staff && !row?.reviews) return;
   const v = await env.DB.prepare(
-    "SELECT phone,date,start,artist,status,text_consent FROM salon_appointments WHERE id=? AND version=?",
+    "SELECT phone,date,start,artist,status,text_consent,review_consent,sms_form FROM salon_appointments WHERE id=? AND version=?",
   )
     .bind(change.id, change.version)
     .first();
@@ -257,15 +387,16 @@ export async function sendBookingTexts(env, change) {
   const when = prettyDay(v.date) + " at " + prettyTime(v.start) + " ET";
   const jobs = [];
   const artistLine = config.routes[v.artist];
-  const send = (to, number, text) =>
+  const send = (to, number, text, consent = config.staffConsent) =>
     dispatch(
       env,
       config,
       change,
       to,
       number,
-      "Profiles Downtown · " + text + " Reply STOP to opt out.",
+      "Profiles Downtown: " + text + " Reply STOP to opt out.",
       row.revision,
+      consent,
     );
   if (
     row.staff &&
@@ -278,20 +409,21 @@ export async function sendBookingTexts(env, change) {
       send(
         v.artist,
         artistLine,
-        change.event + " · " + when + ". Check the salon calendar.",
+        change.event + " - " + when + ". Check the salon calendar.",
       ),
     );
   }
   if (
     row.guests &&
     v.text_consent &&
+    (config.provider !== "telnyx" || v.sms_form === "booking-v2") &&
     /^\d{10}$/.test(v.phone) &&
     ["Confirmed", "Rescheduled", "Declined", "Cancelled"].includes(change.event)
   ) {
     const text = {
       Confirmed: "Your appointment is confirmed for " + when + ".",
       Rescheduled:
-        "New time · " +
+        "New time - " +
         when +
         ". " +
         (v.status === "Pending" ? "Pending confirmation." : "Confirmed."),
@@ -303,6 +435,26 @@ export async function sendBookingTexts(env, change) {
         "Guest",
         "+1" + v.phone,
         text + " Questions? " + contact.phone + ".",
+        v.text_consent,
+      ),
+    );
+  }
+  if (
+    row.reviews &&
+    change.event === "Completed" &&
+    v.status === "Completed" &&
+    v.review_consent &&
+    v.sms_form === "booking-v2" &&
+    /^\d{10}$/.test(v.phone)
+  ) {
+    jobs.push(
+      send(
+        "Guest",
+        "+1" + v.phone,
+        "Share an honest review or private feedback at " +
+          railwayOrigin +
+          "/feedback/",
+        v.review_consent,
       ),
     );
   }

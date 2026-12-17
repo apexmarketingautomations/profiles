@@ -32,3 +32,34 @@
   font-size: 13px;
   color: var(--accent);
 }
+.office .text-guide {
+  margin: 1.25rem 0;
+  padding: 1rem 1.25rem;
+  background: #25151e;
+  border: 1px solid #613950;
+  border-radius: 1rem;
+}
+.office .salon-texts p,
+.office .text-guide {
+  font-size: 1rem;
+}
+.office .text-guide summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--accent);
+}
+.office .text-guide ol {
+  padding-left: 1.2rem;
+}
+.office .text-guide li {
+  margin: 0.8rem 0;
+}
+.office .text-guide code {
+  display: block;
+  background: #0d080b;
+  margin: 0.5rem 0;
+  padding: 0.9rem;
+  border-radius: 0.65rem;
+  user-select: all;
+  font-size: 0.9rem;
+}

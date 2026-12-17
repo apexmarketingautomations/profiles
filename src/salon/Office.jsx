@@ -1,5 +1,5 @@
 import Desk from "./Desk";
-import Sendblue from "./Sendblue";
+import TextSettings from "./TextSettings";
 import Appointments, { staffCalendar } from "./Appointments.jsx";
 import Reputation from "./Reputation";
 import Pricing, { Redeem, Receipt } from "./Pricing";
@@ -442,7 +442,7 @@ export default function Office() {
           ) : (
             <>
               {page === "Texts" && data.canPrice && (
-                <Sendblue key={calendarTick} />
+                <TextSettings key={calendarTick} />
               )}
               {page === "Appointments" && (
                 <Appointments

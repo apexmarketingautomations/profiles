@@ -1,5 +1,5 @@
 import { pilot } from "./pilot.js";
-import { textSettings, sendBookingTexts } from "./sendblue.js";
+import { textSettings, sendBookingTexts, textWebhook } from "./texting.js";
 import { publicAppointments, appointmentDesk } from "./appointments.js";
 import { alertSettings, notifyArtist } from "./artistAlerts.js";
 import { hasDrafts } from "./drafts.js";
@@ -449,12 +449,19 @@ export default {
     const path = new URL(request.url).pathname;
     const notify = async (artist, change) => {
       const task = Promise.allSettled([
-        notifyArtist(env, artist),
+        artist && notifyArtist(env, artist),
         change && sendBookingTexts(env, change),
       ]);
       if (ctx?.waitUntil) ctx.waitUntil(task);
       else await task;
     };
+    if (path === "/api/telnyx") {
+      try {
+        return await textWebhook(request, env);
+      } catch {
+        return fail("Webhook unavailable.", 503);
+      }
+    }
     if (path === "/api/appointments")
       return publicAppointments(request, env.DB, notify);
     if (["/api/pilot/guest", "/api/pilot/stripe"].includes(path))

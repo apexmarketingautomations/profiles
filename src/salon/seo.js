@@ -73,6 +73,9 @@ const pages = {
     "Request a salon appointment",
     "Request an appointment directly with Profiles Downtown in Fort Myers. Choose your service, artist and preferred time.",
   ],
+  "/privacy": ["Privacy policy", "How Profiles Downtown uses appointment details, optional design previews, feedback and mobile information."],
+  "/sms-terms": ["SMS terms", "Read the terms for Profiles Downtown text programs, including consent, message frequency, help and opt-out instructions."],
+  "/text-options": ["Text options", "Preview the separate consent choices for appointment updates, a feedback invitation and salon discounts."],
   "/requests": ["My appointment", "Use your private link to check the status of a visit."],
   "/pilot": ["Pilot checkout","Test a sample visit with multiple services and cash pricing."],
   "/feedback": ["Guest feedback", "Review Profiles Downtown or contact the salon privately."],
@@ -225,7 +228,7 @@ export function headFor(path) {
       ? "team"
       : path === "/hair-designer"
         ? "hair"
-        : ["/", "/requests", "/pilot", "/feedback", "/back-office", "/404"].includes(path)
+        : ["/", "/privacy", "/sms-terms", "/text-options", "/requests", "/pilot", "/feedback", "/back-office", "/404"].includes(path)
           ? "home"
           : path.split("/").pop()) +
     ".jpg";

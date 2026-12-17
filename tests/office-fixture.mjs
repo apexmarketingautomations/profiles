@@ -41,6 +41,12 @@ export function fixture() {
   sql.exec(
     readFileSync(new URL("../drizzle/0006_texts.sql", import.meta.url), "utf8"),
   );
+  sql.exec(
+    readFileSync(
+      new URL("../drizzle/0007_telnyx.sql", import.meta.url),
+      "utf8",
+    ),
+  );
   const DB = {
     prepare(query) {
       const stmt = sql.prepare(query);

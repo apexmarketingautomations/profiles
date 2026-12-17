@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import worker from "../worker/index.js";
-import { sendBookingTexts } from "../worker/sendblue.js";
+import { sendBookingTexts } from "../worker/texting.js";
 import { sitesOrigin, railwayOrigin } from "../src/salon/host.js";
 import { daysFor } from "../src/salon/schedule.js";
 import { fixture } from "./office-fixture.mjs";

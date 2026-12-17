@@ -241,6 +241,9 @@ export function Footer() {
             <a className="call-link" href={contact.tel}>
               {contact.phone}
             </a>
+            <a href="/privacy/">Privacy policy</a>
+            <a href="/sms-terms/">SMS terms</a>
+            <a href="/text-options/">Text options</a>
             <a className="text-link" href="/book">
               Book a visit <ArrowRight />
             </a>

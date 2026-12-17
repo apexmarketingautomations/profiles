@@ -20,10 +20,20 @@ test("Railway serves the studio pages, guest demo and seekable video", async () 
     "/nail-designer",
     "/book",
     "/pilot",
+    "/privacy",
+    "/sms-terms",
+    "/text-options",
   ]) {
     const response = await fetch(base + route);
     assert.equal(response.status, 200);
     assert.ok((await response.text()).includes('data-route="' + route + '"'));
+  }
+  for (const file of [
+    "sms-options-mockup.png",
+    "sms-appointments-mockup.png",
+  ]) {
+    const proof = await fetch(base + "/" + file);
+    assert.equal(proof.headers.get("content-type"), "image/png");
   }
   const clip = await fetch(base + "/salon/fuchsia-wave.mp4", {
     headers: { Range: "bytes=0-15" },
@@ -52,6 +62,8 @@ test("Railway sends staff and feedback links to the authenticated origin", async
 test("Railway exposes only client files and never accepts staff identity headers", async () => {
   for (const path of [
     "/api/office",
+    "/api/office/texts",
+    "/api/telnyx",
     "/api/pilot",
     "/.openai/hosting.json",
     "/server/index.js",

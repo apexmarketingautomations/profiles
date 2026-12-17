@@ -86,13 +86,17 @@ async function publicAction(req, db, notify) {
       .bind(b.service)
       .first();
     const prefs = await db
-      .prepare("SELECT guests FROM salon_text_settings WHERE id=?")
+      .prepare(
+        "SELECT guests,reviews,offers FROM salon_text_settings WHERE id=?",
+      )
       .bind(1)
       .first();
     return reply({
       slots: await slots(db, b),
       estimate: price?.cents ?? null,
       ...(prefs?.guests ? { textUpdates: true } : {}),
+      ...(prefs?.reviews ? { reviewTexts: true } : {}),
+      ...(prefs?.offers ? { offerTexts: true } : {}),
     });
   }
   if (!validToken(b.token))
@@ -167,8 +171,10 @@ async function publicAction(req, db, notify) {
   // client and limits inside the same SQL statement, including racing requests.
   const inserted = await db
     .prepare(
-      "INSERT OR IGNORE INTO salon_appointments(id,secret,name,phone,service,artist,date,start,finish,notes,design,photo,status,created,updated,bucket,estimate,text_consent) " +
-        "SELECT ?,?,?,?,?,?,?,?,?,?,?,?,'Pending',?,?,?,?,CASE WHEN (SELECT guests FROM salon_text_settings WHERE id=1)=1 THEN ? END WHERE ? IS (SELECT cents FROM salon_prices WHERE service=? AND published=1) AND NOT EXISTS (SELECT 1 FROM salon_appointments WHERE date=? AND (artist=? OR phone=?) AND " +
+      "INSERT OR IGNORE INTO salon_appointments(id,secret,name,phone,service,artist,date,start,finish,notes,design,photo,status,created,updated,bucket,estimate,text_consent,review_consent,offer_consent,sms_form) " +
+        "SELECT ?,?,?,?,?,?,?,?,?,?,?,?,'Pending',?,?,?,?,CASE WHEN (SELECT guests FROM salon_text_settings WHERE id=1)=1 THEN ? END, " +
+        "CASE WHEN (SELECT reviews FROM salon_text_settings WHERE id=1)=1 THEN ? END, " +
+        "CASE WHEN (SELECT offers FROM salon_text_settings WHERE id=1)=1 THEN ? END, ? WHERE ? IS (SELECT cents FROM salon_prices WHERE service=? AND published=1) AND NOT EXISTS (SELECT 1 FROM salon_appointments WHERE date=? AND (artist=? OR phone=?) AND " +
         occupied +
         " AND start<? AND finish>?) " +
         "AND (SELECT COUNT(*) FROM salon_appointments WHERE phone=? AND status='Pending' AND date>=?)<4 " +
@@ -192,6 +198,9 @@ async function publicAction(req, db, notify) {
       bucket,
       estimate,
       b.textConsent === true ? stamp : null,
+      b.smsForm === "booking-v2" && b.reviewConsent === true ? stamp : null,
+      b.smsForm === "booking-v2" && b.offerConsent === true ? stamp : null,
+      b.smsForm === "booking-v2" ? "booking-v2" : null,
       estimate,
       b.service,
       b.date,
@@ -409,7 +418,13 @@ export async function appointmentDesk(req, db, uid, notify = () => {}) {
     .bind(b.status, uid, stamp, b.id, b.version)
     .run();
   if (!r.meta.changes) return changed();
-  if (!["Blocked", "Completed"].includes(v.status) && b.status !== "Completed")
+  if (b.status === "Completed")
+    await notify(null, {
+      id: v.id,
+      version: v.version + 1,
+      event: "Completed",
+    });
+  else if (!["Blocked", "Completed"].includes(v.status))
     await notify(v.assignedArtist, {
       id: v.id,
       version: v.version + 1,

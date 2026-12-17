@@ -51,11 +51,20 @@ function useTimes(query) {
       loading = true;
       try {
         const options = Object.fromEntries(new URLSearchParams(query));
-        const { slots, estimate, textUpdates } = await appointment({
-          action: "times",
-          ...options,
-        });
-        if (!stopped) setResponse({ query, slots, estimate, textUpdates });
+        const { slots, estimate, textUpdates, reviewTexts, offerTexts } =
+          await appointment({
+            action: "times",
+            ...options,
+          });
+        if (!stopped)
+          setResponse({
+            query,
+            slots,
+            estimate,
+            textUpdates,
+            reviewTexts,
+            offerTexts,
+          });
       } catch (e) {
         if (!stopped)
           setResponse({
@@ -113,6 +122,8 @@ export function SchedulePicker({
     retry,
     estimate,
     textUpdates,
+    reviewTexts,
+    offerTexts,
   } = useTimes(query);
   const picked =
     date === selected.id && time && slots?.find((s) => s.time === time);
@@ -246,7 +257,9 @@ export function SchedulePicker({
         type="button"
         className="cta"
         disabled={busy || !picked || unchanged}
-        onClick={() => onConfirm(estimate, textUpdates)}
+        onClick={() =>
+          onConfirm(estimate, { textUpdates, reviewTexts, offerTexts })
+        }
       >
         {confirmLabel}
         <ArrowRight weight="bold" size={18} />
