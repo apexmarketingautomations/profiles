@@ -562,7 +562,6 @@
   margin: 12px 0;
 }
 .concierge .answers button,
-.z-try,
 .z-times button {
   color: #ffc4e0;
   background: #22101a;
@@ -575,7 +574,6 @@
   text-align: left;
 }
 .concierge .answers button:is(:hover, [aria-pressed="true"]),
-.z-try:hover,
 .z-times button:hover {
   background: #ffb5d7;
   color: #140b10;
@@ -585,31 +583,13 @@
   color: white;
   border-color: #5b5159;
 }
-.z-links a,
-.concierge .z-schedule {
+.z-links a {
   padding: 6px 0;
   margin-right: 10px;
   font-size: 14px;
   color: #ffb3d7;
   text-decoration: underline;
   text-underline-offset: 4px;
-}
-.z-try {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 10px 14px;
-  border-radius: 16px;
-}
-.z-try img {
-  border-radius: 10px;
-  object-fit: cover;
-}
-.z-try strong {
-  display: block;
-  margin-top: 3px;
-  font-size: 16px;
 }
 .z-times {
   display: grid;
@@ -630,16 +610,6 @@
   font-size: 13px;
   color: #d0bfca;
   margin: 4px 0 10px;
-}
-.chat-log .cta {
-  width: 100%;
-  font-size: 14px;
-  min-height: 44px;
-  margin-top: 8px;
-}
-.concierge .z-schedule {
-  display: block;
-  margin: 8px auto 0;
 }
 .concierge form {
   display: flex;
@@ -794,6 +764,197 @@
   }
   .concierge footer {
     padding-block: 0;
+  }
+}
+.concierge .chat-log {
+  padding: 14px 16px;
+  scroll-padding-block: 14px;
+}
+.concierge .reply {
+  font-size: 14px;
+  line-height: 1.46;
+}
+.z-primary {
+  padding: 8px 14px;
+  border-top: 1px solid #37222d;
+}
+.z-primary .cta {
+  width: 100%;
+  min-height: 44px;
+  font-size: 14px;
+}
+.z-look {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  margin: 10px 0;
+  padding: 8px 10px;
+  border: 1px solid #63384f;
+  background: #23131e;
+  border-radius: 14px;
+}
+.z-look img,
+.z-picks img,
+.z-cut {
+  object-fit: cover;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+.z-look span {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+.z-look small,
+.z-offer small {
+  font-size: 12px;
+  color: #ffbad9;
+}
+.z-look b {
+  font-size: 14px;
+  line-height: 1.3;
+}
+.z-look button,
+.z-look a,
+.z-edits button,
+.z-edits summary,
+.z-edits a,
+.z-next button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  gap: 5px;
+  color: #ffc1df;
+  font-weight: 600;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.z-look button,
+.z-look a {
+  max-width: 33%;
+  text-align: right;
+  justify-content: end;
+  line-height: 1.35;
+}
+.z-edits {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 6px 0;
+}
+.z-edits summary {
+  list-style: none;
+}
+.z-edits summary::-webkit-details-marker {
+  display: none;
+}
+.z-edits details[open] {
+  flex-basis: 100%;
+}
+.z-edits details[open] summary svg {
+  rotate: 180deg;
+}
+.z-edits .answers {
+  margin: 4px 0;
+}
+.concierge .chat-log [data-latest]:focus {outline:none;}
+.z-primary + .z-notice,
+.z-next {
+  font-size: 13px;
+  color: #ffc1df;
+}
+.z-offer {
+  padding: 12px 14px;
+  border-left: 2px solid #ff63ae;
+  background: #20141e;
+  border-radius: 0 14px 14px 0;
+  margin: 8px 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.z-offer b {
+  color: #ffdaeb;
+}
+.z-offer p {
+  margin: 5px 0;
+  font-size: 14px;
+}
+.z-offer > div {
+  display: flex;
+  gap: 12px;
+  margin-top: 7px;
+}
+.z-offer button {
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 36px;
+  color: #ffdfef;
+  border-radius: 30px;
+  padding: 6px 12px;
+}
+.z-offer button:first-child {
+  border: 1px solid #9e577e;
+}
+.z-offer button:hover {
+  background: #54253d;
+}
+.concierge .answers.z-picks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.concierge .answers.z-picks button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  padding: 7px 8px;
+  border-radius: 13px;
+  min-height: 47px;
+}
+.z-cut {
+  height: 42px;
+  width: 42px;
+}
+.z-follow {
+  margin-top: 20px;
+  border-top: 1px solid #64324a;
+  padding-top: 16px;
+}
+.z-follow strong {
+  color: #ffc1df;
+}
+@media (max-width: 390px) {
+  .concierge .answers.z-picks img,
+  .z-cut {
+    width: 32px;
+    height: 32px;
+  }
+  .concierge .z-look img {
+    height: 42px;
+    width: 42px;
+  }
+  .z-edits {
+    gap: 1px 11px;
+  }
+  .z-look button,
+  .z-edits button,
+  .z-edits summary,
+  .z-edits a {
+    font-size: 12px;
+  }
+}
+@media (max-height: 540px) {
+  .z-primary {
+    padding-block: 4px;
+  }
+  .z-primary .cta {
+    min-height: 36px;
+    padding-block: 6px;
   }
 }
 .hair-triptych span {

@@ -436,6 +436,7 @@ export function App({ embedded = false }) {
           artist,
           service: service || v.service,
           fromChat: event.detail.fromChat,
+          followUp: event.detail.followUp,
           date,
           time,
         }));

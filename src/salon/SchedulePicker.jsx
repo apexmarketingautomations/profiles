@@ -99,6 +99,7 @@ export function SchedulePicker({
   time,
   exclude = "",
   onChange,
+  recheck,
   confirmLabel,
   onConfirm,
   busy = false,
@@ -128,7 +129,33 @@ export function SchedulePicker({
   const picked =
     date === selected.id && time && slots?.find((s) => s.time === time);
   const noLongerAvailable = date === selected.id && time && slots && !picked;
+  // Only skip the duplicate date picker when the live query still validates
+  // the exact chat selection. A taken slot or a change keeps the picker open.
+  useEffect(() => {
+    if (!recheck?.current || (!slots && !fetchError)) return;
+    recheck.current = false;
+    if (
+      picked &&
+      !error &&
+      !fetchError &&
+      (!artist || picked.assignedArtist === artist)
+    )
+      onConfirm(estimate, { textUpdates, reviewTexts, offerTexts });
+  }, [
+    recheck,
+    slots,
+    fetchError,
+    picked,
+    error,
+    artist,
+    estimate,
+    textUpdates,
+    reviewTexts,
+    offerTexts,
+    onConfirm,
+  ]);
   const selectDate = (id) => {
+    if (recheck) recheck.current = false;
     if (id !== selected.id) onChange({ date: id, time: "" });
   };
   const duration = durationFor(service);

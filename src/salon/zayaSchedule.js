@@ -183,7 +183,15 @@ export async function findOpenings(
         : "I don’t see a published price for that service. Call " +
           contact.phone +
           " for a quote.";
-    if (pricingOnly) return { price, slots: [] };
+    if (pricingOnly)
+      return {
+        price,
+        amount:
+          Number.isSafeInteger(result.estimate) && result.estimate >= 0
+            ? result.estimate
+            : null,
+        slots: [],
+      };
     const valid = result.slots.filter(
       (s) =>
         s.time && s.assignedArtist && (!artist || s.assignedArtist === artist),

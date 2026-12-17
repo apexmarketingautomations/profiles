@@ -9,6 +9,114 @@ export const languages = {
 };
 export const locales = { en: "en-US", es: "es-US", pt: "pt-BR", fr: "fr-FR" };
 const words = {
+  "Find times for my look": [
+    "Ver horarios para mi estilo",
+    "Ver horários para meu visual",
+    "Voir les créneaux pour ce look",
+  ],
+  "Selected look": ["Estilo elegido", "Visual escolhido", "Look choisi"],
+  "My current look": [
+    "Mi estilo actual",
+    "Meu visual atual",
+    "Mon look actuel",
+  ],
+  Preview: ["Vista previa", "Prévia", "Aperçu"],
+  "Choose an artist": [
+    "Elegir profesional",
+    "Escolher profissional",
+    "Choisir une pro",
+  ],
+  "Change artist": [
+    "Cambiar profesional",
+    "Trocar profissional",
+    "Changer de pro",
+  ],
+  "Other looks": ["Otros estilos", "Outros visuais", "Autres looks"],
+  "Change service": [
+    "Cambiar servicio",
+    "Trocar serviço",
+    "Changer de prestation",
+  ],
+  "Full calendar": ["Calendario", "Calendário", "Calendrier"],
+  "Switch service": [
+    "Cambiar al sugerido",
+    "Trocar pela sugestão",
+    "Choisir cette option",
+  ],
+  "No thanks": ["No, gracias", "Agora não", "Non merci"],
+  "Plan it next": ["Planear después", "Planejar depois", "Prévoir ensuite"],
+  "Separate appointment": [
+    "Cita aparte",
+    "Agendamento separado",
+    "Rendez-vous séparé",
+  ],
+  "Choose a time to review your request.": [
+    "Elige una hora para revisar tu solicitud.",
+    "Escolha um horário para revisar o pedido.",
+    "Choisis un horaire pour vérifier ta demande.",
+  ],
+  "Plan after this visit": [
+    "Para después de esta cita",
+    "Depois desta visita",
+    "Après cette visite",
+  ],
+  "We’ll stick with your first choice.": [
+    "Seguimos con tu primera opción.",
+    "Ficamos com a sua primeira escolha.",
+    "On garde ton premier choix.",
+  ],
+  Remove: ["Quitar", "Remover", "Retirer"],
+  "Zaya’s suggestion": [
+    "Sugerencia de Zaya",
+    "Dica da Zaya",
+    "Conseil de Zaya",
+  ],
+  "Ask for price": [
+    "Precio a consultar",
+    "Consulte o valor",
+    "Tarif sur demande",
+  ],
+  From: ["Desde", "A partir de", "À partir de"],
+  "A fine pink French tip gives a little detail up close and still looks clean as it grows out.":
+    [
+      "Una francesa rosa finita tiene un detalle sutil y disimula el crecimiento.",
+      "Uma francesinha rosa bem fina dá um toque delicado e disfarça o crescimento.",
+      "Une fine french rose ajoute un joli détail et la repousse reste discrète.",
+    ],
+  "If your ends need a refresh, a trim can help your style hold its shape between visits.":
+    [
+      "Si quieres sanear las puntas, un corte ligero ayuda a mantener la forma.",
+      "Se as pontas pedirem um cuidado, aparar ajuda a manter o formato até a próxima visita.",
+      "Si tes pointes en ont besoin, une petite coupe aide à garder la forme entre deux visites.",
+    ],
+  "I’d pair your set with a sheer pedicure so the nail art gets the spotlight.":
+    [
+      "Elegiría una pedicura translúcida para que destaque el diseño de tus manos.",
+      "Eu combinaria com uma pedicure translúcida para destacar a arte nas mãos.",
+      "Je choisirais une pédicure translucide pour mettre le nail art en valeur.",
+    ],
+  "A matching pedicure ties the look together for sandal season.": [
+    "Una pedicura a juego queda preciosa con sandalias.",
+    "Uma pedicure combinando fica linda com sandálias.",
+    "Une pédicure assortie va à merveille avec des sandales.",
+  ],
+  "Love that polish? A matching manicure brings the color to your hands, too.":
+    [
+      "¿Te encanta ese esmalte? Con una manicura a juego lo llevas también en las manos.",
+      "Amou o esmalte? Que tal usar a mesma cor nas mãos também?",
+      "Tu adores ce vernis ? Une manucure assortie reprend la même teinte sur tes mains.",
+    ],
+  "A softly shaped brow frames a fresh lash set without extra makeup.": [
+    "Unas cejas suavemente definidas realzan las pestañas sin más maquillaje.",
+    "Sobrancelhas bem desenhadas realçam os cílios sem precisar de mais maquiagem.",
+    "Des sourcils légèrement redessinés soulignent les cils sans ajouter de maquillage.",
+  ],
+  "Face-framing highlights can make the movement in your cut stand out.": [
+    "Unas mechas que enmarquen la cara pueden resaltar el movimiento del corte.",
+    "Mechas no contorno do rosto podem realçar o movimento do corte.",
+    "Des mèches autour du visage peuvent souligner le mouvement de la coupe.",
+  ],
+
   "Platinum blonde": ["Rubio platino", "Loiro platinado", "Blond platine"],
   "Chocolate brunette": [
     "Castaño chocolate",
@@ -476,6 +584,10 @@ const phrases = [
   [
     "low-maintenance hair",
     "cabello facil de mantener|cabelo de baixa manutencao|coiffure facile a entretenir",
+  ],
+  [
+    "help me pick a look",
+    "ayudame a (?:elegir|escoger)(?: un (?:diseno|estilo))?|me ajuda a escolher(?: um visual)?|aide.moi a choisir(?: un look)?",
   ],
   ["wedding", "boda|novia|casamento|noiva|mariage|mariee"],
   ["soft", "suave|delicadas?|discret[ao]s?"],

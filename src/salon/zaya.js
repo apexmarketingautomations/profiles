@@ -34,6 +34,7 @@ const looks = [
   "Soft bridal nails",
   "Bold going-out nails",
   "Low-maintenance hair",
+  "Copper French bob",
   "A polished pedicure",
 ];
 const nailHelp =
@@ -77,9 +78,11 @@ export function greeting(path, studio) {
         "Soft bridal nails",
         "Cherry chrome",
         "Find a nail artist",
+        "Help me pick a look",
       ],
       state: {
         ...studio?.selection,
+        canvas: true,
         service: studio?.selection?.service || "Custom Nail Art",
       },
     };
@@ -94,9 +97,11 @@ export function greeting(path, studio) {
         "Low-maintenance hair",
         "Copper French bob",
         "How do I compare looks?",
+        "Help me pick a look",
       ],
       state: {
         ...studio?.selection,
+        canvas: true,
         service: studio?.selection?.service || "Cuts & Styling",
       },
     };
@@ -447,7 +452,7 @@ function facts(q, previous, path, studio, now) {
     );
   }
   if (
-    /^(help me pick a look|suggest a look|make me over|surprise me|i don.t know|i.m not sure|help)[!?. ]*$/.test(
+    /^(?:(?:can|would|could) (?:you|u) |please )?(help me (?:pick|choose)(?: a| my)?(?: nail| hair)?(?: design| look| style| hairstyle)?|pick (?:a |my )?(?:look|design)(?: for me)?|suggest a (?:look|design)|help me decide|make me over|surprise me|i don.t know|i.m not sure|help)[!?. ]*$/.test(
       q,
     )
   )
@@ -455,7 +460,21 @@ function facts(q, previous, path, studio, now) {
       "looks",
       "Let’s start with the feeling. A soft glow, a little drama, or something that looks great with almost no upkeep?",
       [],
-      looks,
+      /hair/.test(q)
+        ? [
+            "Low-maintenance hair",
+            "Copper French bob",
+            "Beach waves",
+            "Layered curls",
+          ]
+        : /nail/.test(q)
+          ? [
+              "Soft bridal nails",
+              "Bold going-out nails",
+              "Cherry blossom",
+              "Fuchsia wave",
+            ]
+          : looks,
     );
   if (
     /\b(services|service menu|what do you offer)\b/.test(q) &&
@@ -493,8 +512,8 @@ function facts(q, previous, path, studio, now) {
       "I’m looking at " + studio.summary + ". " + studio.tip,
       [],
       path === "/hair-designer"
-        ? ["Copper", "Beach waves", "Find an opening"]
-        : ["Pink French", "Cherry chrome", "Find an opening"],
+        ? ["Copper", "Beach waves"]
+        : ["Pink French", "Cherry chrome"],
     );
   }
 }
@@ -552,6 +571,23 @@ export function planQuestion(
   { path = "", studio, typed = false, ai = false, now } = {},
 ) {
   const q = question.toLowerCase().trim();
+  if (
+    /^(?:book|book it|book this|book (?:my|this) (?:current )?(?:look|design)|lets book|let.s book|i want to book|find an opening|yes please|yes)[.!? ]*$/.test(
+      q,
+    ) &&
+    !previous.service
+  )
+    return {
+      kind: "pick",
+      state: { ...previous, searching: "times" },
+      text: "What are we booking? Choose a service and I’ll check the salon calendar.",
+      options: previous.category
+        ? services
+            .find((g) => g.id === previous.category)
+            ?.items.map((i) => i.name)
+        : categories,
+    };
+
   const reply = facts(q, previous, path, studio, now);
   if (reply) return reply;
   if (

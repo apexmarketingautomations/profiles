@@ -4,11 +4,19 @@ import {
   GlobeHemisphereWest,
   ArrowCounterClockwise,
   ChatCircleDots,
-  CalendarBlank,
 } from "@phosphor-icons/react";
 import { motion } from "motion/react";
 import { Dialog } from "./Elements";
-import { greeting, answerQuestion, bookingDraft } from "./zaya.js";
+import { ZayaChoices, NextStep } from "./ZayaChoices";
+import {
+  declinesExtras,
+  pairingFor,
+  selectedSlot,
+  visitHandoff,
+  visitLook,
+  zayaMood,
+} from "./zayaVisit";
+import { greeting, answerQuestion } from "./zaya.js";
 import {
   languages,
   label,
@@ -19,9 +27,8 @@ import {
 import { ZayaVoice } from "./ZayaVoice";
 import { wantsCalendar, whenRequested } from "./zayaSchedule.js";
 import { services } from "./data";
-import { groupFor, prettyTime } from "./schedule";
-import { presets } from "./presets";
-import { cuts } from "./hair";
+import { prettyTime } from "./schedule";
+
 import { sitesOrigin } from "./host";
 const Booking = lazy(() =>
   import("./DesignBooking").then((m) => ({ default: m.DesignBooking })),
@@ -51,6 +58,8 @@ export default function Concierge({ path }) {
     [pending, setPending] = useState(null),
     [prefs, setPrefs] = useState(null),
     [notice, report] = useState("");
+  const [offerState, setOfferState] = useState(null);
+  const [studio, setStudio] = useState(null);
   const log = useRef(null),
     active = useRef(null),
     input = useRef(null);
@@ -60,31 +69,62 @@ export default function Concierge({ path }) {
   const hair = path === "/hair-designer",
     nails = path === "/nail-designer",
     designer = hair || nails;
-  const compatible =
-    designer &&
-    ![
-      "private",
-      "health",
-      "visit",
-      "move",
-      "payment",
-      "sms",
-      "privacy",
-    ].includes(current.kind) &&
-    (!state.service
-      ? !current.design || current.design.startsWith(path)
-      : hair
-        ? groupFor(state.service)?.id === "hair"
-        : groupFor(state.service)?.id === "nails" &&
-          state.service !== "Pedicures");
-  const tryName =
-    compatible &&
+  const look = visitLook(state, studio);
+  const canTry = designer && current.design?.startsWith(path);
+  const offer =
     current.book &&
-    (hair
-      ? [cuts[state.cut], state.color].filter(Boolean).map(t).join(" · ")
-      : state.look && t(presets[state.look].name));
+    !current.conflict &&
+    !current.pricingOnly &&
+    (!current.lookup || current.slots?.length) &&
+    !current.kind &&
+    !offerState
+      ? pairingFor(state)
+      : null;
+  const followUp =
+    offerState && offerState.source === state.service
+      ? offerState.followUp
+      : null;
+  function decline() {
+    setOfferState({ dismissed: true });
+  }
+  function accept() {
+    if (!offer) return;
+    setOfferState({
+      source: state.service,
+      followUp: offer.switchTo ? null : offer.service,
+    });
+    if (offer.switchTo) ask(offer.switchTo);
+  }
+  function reset() {
+    cancel();
+    setText("");
+    setOfferState(null);
+    const live = studioInfo();
+    setStudio(live);
+    setTurns([welcome(path, lang, live)]);
+  }
+  function editService() {
+    if (offerState?.followUp) decline();
+    setTurns((list) => [
+      ...list.slice(-8),
+      {
+        ...localize(
+          {
+            kind: "menu",
+            state: {},
+            text: "What would you like instead?",
+            options: services.map((g) => g.name),
+          },
+          lang,
+        ),
+        lang,
+      },
+    ]);
+  }
   function launch(language) {
-    if (turns.length <= 1) setTurns([welcome(path, language, studioInfo())]);
+    const live = studioInfo();
+    setStudio(live);
+    if (turns.length <= 1) setTurns([welcome(path, language, live)]);
     setOpen(true);
   }
   useEffect(() => {
@@ -100,6 +140,13 @@ export default function Concierge({ path }) {
     if (!log.current) return;
     const el = log.current;
     const bubble = el.querySelector("[data-latest]");
+    if (
+      !pending &&
+      !el.closest("dialog")?.contains(document.activeElement) &&
+      turns.length > 1
+    ) {
+      bubble?.focus({ preventScroll: true });
+    }
     el.scrollTop =
       turns.length === 1 && !pending
         ? 0
@@ -140,6 +187,29 @@ export default function Concierge({ path }) {
     if (!q || active.current) return;
     const language = typed ? detectLanguage(q, lang) : lang;
     const query = typed ? normalizeQuestion(q, language) : q;
+    if (typed) {
+      const slot = selectedSlot(query, current.slots);
+      if (slot) {
+        setText("");
+        book(slot);
+        return;
+      }
+      if (declinesExtras(q)) {
+        decline();
+        if (
+          /^(?:no|no thanks|no thank you|skip|pass|no gracias|non merci|nao|não)[.! ]*$/i.test(
+            q,
+          ) &&
+          offer
+        ) {
+          setText("");
+          report(label("We’ll stick with your first choice.", language));
+          return;
+        }
+      }
+    }
+    // A guest who continues past a suggestion has already made a choice.
+    if (offer && q !== offer.switchTo) decline();
     const controller = new AbortController();
     active.current = controller;
     setLang(language);
@@ -152,6 +222,7 @@ export default function Concierge({ path }) {
     let next;
     try {
       const studio = studioInfo();
+      setStudio(studio);
       const previous =
         turns.length === 1 && studio
           ? { ...state, ...studio.selection }
@@ -169,6 +240,13 @@ export default function Concierge({ path }) {
         },
         controller.signal,
       );
+      if (
+        next.book &&
+        next.state.service &&
+        next.state.service !== state.service &&
+        offerState?.followUp
+      )
+        decline();
       next = localize(next, language);
     } catch {
       next = localize(
@@ -205,8 +283,13 @@ export default function Concierge({ path }) {
     else report(t("Try again when the preview is ready."));
   }
   function book(slot) {
-    const draft = current.book ? bookingDraft(state, slot) : {};
-    if (compatible) sendStudio("profiles-book-look", draft);
+    const { draft, useStudio } = visitHandoff(
+      state,
+      slot,
+      studioInfo(),
+      followUp,
+    );
+    if (useStudio) sendStudio("profiles-book-look", draft);
     else {
       close();
       setPrefs(draft);
@@ -229,8 +312,7 @@ export default function Concierge({ path }) {
     .filter(Boolean)
     .join(". ");
   const launcherLabel = [t("Ask Zaya"), t("Multilingual")].join(" · ");
-  const links = current.links || [];
-  const actions = current.options || services.map((g) => g.name);
+
   return (
     <>
       <button
@@ -298,6 +380,7 @@ export default function Concierge({ path }) {
                 {turn.user && <div className="said">{turn.user}</div>}
                 <motion.div
                   key={turn.text}
+                  tabIndex={-1}
                   data-latest={
                     !pending && i === turns.length - 1 ? "" : undefined
                   }
@@ -314,8 +397,18 @@ export default function Concierge({ path }) {
                     </p>
                   )}
                   <div className="reply">
-                    {turn.advice && <p className="z-advice">{turn.advice}</p>}
+                    {turn.advice && (
+                      <p className="z-advice">
+                        {turn.advice}
+                        {zayaMood(turn) && (
+                          <span aria-hidden="true"> {zayaMood(turn)}</span>
+                        )}
+                      </p>
+                    )}
                     {turn.text}
+                    {!turn.advice && zayaMood(turn) && (
+                      <span aria-hidden="true"> {zayaMood(turn)}</span>
+                    )}
                   </div>
                 </motion.div>
               </div>
@@ -332,109 +425,26 @@ export default function Concierge({ path }) {
                 </div>
               </div>
             ) : (
-              <>
-                {!!current.slots?.length && (
-                  <div className="z-times">
-                    {current.slots.map((s) => (
-                      <button key={s.time} onClick={() => book(s)}>
-                        <b>{prettyTime(s.time)}</b>
-                        <small>{t(s.assignedArtist)}</small>
-                      </button>
-                    ))}
-                    <p className="z-meta">
-                      {t(
-                        "Times are in Fort Myers. The salon confirms your request.",
-                      )}
-                    </p>
-                  </div>
-                )}
-                {links.length > 0 && (
-                  <div className="z-links">
-                    {links.map(([name, url]) => (
-                      <a
-                        key={url}
-                        href={url}
-                        target={url.startsWith("https") ? "_blank" : undefined}
-                        rel="noreferrer"
-                      >
-                        {t(name)}
-                      </a>
-                    ))}
-                  </div>
-                )}
-                {tryName && (
-                  <button className="z-try" onClick={tryLook}>
-                    {!hair && (
-                      <img
-                        src={"/salon/" + state.look + "-detail.webp"}
-                        alt=""
-                        width="50"
-                        height="50"
-                      />
-                    )}
-                    <span>
-                      {t("Try this look")}
-                      <strong>{tryName}</strong>
-                    </span>
-                  </button>
-                )}
-                {actions.length > 0 && (
-                  <div className="answers">
-                    {actions.map((opt) => (
-                      <button
-                        key={opt}
-                        onClick={() => ask(opt)}
-                        aria-pressed={state.artist === opt || undefined}
-                      >
-                        {t(opt)}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {!!current.suggestions?.length && !current.slots?.length && (
-                  <div className="answers z-suggestions">
-                    {current.suggestions.map((opt) => (
-                      <button
-                        key={opt}
-                        onClick={() => ask(opt)}
-                        aria-pressed={state.notes === opt || undefined}
-                      >
-                        {t(opt)}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {current.design && !compatible && (
-                  <a className="cta secondary" href={current.design}>
-                    {t(
-                      current.design.startsWith("/hair")
-                        ? "Hair studio"
-                        : "Nail designer",
-                    )}
-                  </a>
-                )}
-                {current.book && !current.slots?.length && (
-                  <button
-                    className="cta"
-                    onClick={() => ask("Find an opening")}
-                  >
-                    <CalendarBlank size={20} />
-                    {t("Find an opening")}
-                  </button>
-                )}
-                {compatible && (
-                  <button className="cta secondary" onClick={() => book()}>
-                    {t("Book my current look")}
-                  </button>
-                )}
-                {!compatible && current.book && (
-                  <button className="z-schedule" onClick={() => book()}>
-                    {t("Check salon times")}
-                  </button>
-                )}
-              </>
+              <ZayaChoices
+                key={turns.length + ":" + current.user + ":" + state.service}
+                turn={current}
+                {...{
+                  lang,
+                  look,
+                  canTry,
+                  tryLook,
+                  book,
+                  ask,
+                  offer,
+                  accept,
+                  decline,
+                  followUp,
+                  editService,
+                }}
+              />
             )}
           </div>
+          {!pending && <NextStep turn={current} {...{ lang, ask, designer }} />}
           {notice && (
             <div role="status" className="z-notice">
               {notice}
@@ -465,13 +475,7 @@ export default function Concierge({ path }) {
             </button>
           </form>
           <footer>
-            <button
-              onClick={() => {
-                cancel();
-                setTurns([welcome(path, lang, studioInfo())]);
-                setText("");
-              }}
-            >
+            <button onClick={reset}>
               <ArrowCounterClockwise />
               {t("Start over")}
             </button>
@@ -503,9 +507,10 @@ export default function Concierge({ path }) {
           <Booking
             preferences={prefs}
             setPreferences={setPrefs}
-            onClose={() => {
+            onClose={(done) => {
               setPrefs(null);
-              setOpen(true);
+              if (done) reset();
+              else setOpen(true);
             }}
           />
         </Suspense>

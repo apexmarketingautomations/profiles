@@ -170,6 +170,7 @@ export default function HairStudio() {
   useEffect(() => {
     function read(event) {
       event.detail.studio = {
+        style: h,
         summary: [cuts[h.cut], shadeName(h.color), h.method].join(" · "),
         tip:
           h.volume > 62
@@ -215,6 +216,7 @@ export default function HairStudio() {
       service,
       notes: "Consultation for the attached style",
       fromChat: options.fromChat,
+      followUp: options.followUp,
       date:
         options.date || new URLSearchParams(location.search).get("date") || "",
       time:

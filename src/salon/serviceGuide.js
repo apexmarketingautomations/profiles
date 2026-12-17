@@ -67,14 +67,10 @@ export function interpret(raw, previous = {}, tip = {}) {
     (/wax/.test(q) ? services[3] : null);
   let service = pedi
     ? "Pedicures"
-    : hit?.name ||
-      (preset
-        ? "Custom Nail Art"
-        : cut >= 0
-          ? "Cuts & Styling"
-          : color
-            ? "Color & Highlights"
-            : "");
+    : preset
+      ? "Custom Nail Art"
+      : hit?.name ||
+        (cut >= 0 ? "Cuts & Styling" : color ? "Color & Highlights" : "");
   let group = groupFor(service) || category;
   if (!group && previous.service) {
     service = previous.service;
@@ -97,13 +93,13 @@ export function interpret(raw, previous = {}, tip = {}) {
   if (!group && requested)
     group = services.find((g) => requested.services.includes(g.id));
   const eligible = requested && group && requested.services.includes(group.id);
-  const conflict = requested && group && !eligible;
+  const conflict = named && group && !eligible;
   const artist = eligible ? requested.name : "";
   const { date, time, constraint, anchor } = whenRequested(q, previous);
   const notes = service === "Pedicures" ? pedi || previous.notes || "" : "";
   const look =
-    group?.id === "nails" && service !== "Pedicures"
-      ? preset || previous.look || ""
+    service === "Custom Nail Art"
+      ? preset || (previous.service === service && previous.look) || ""
       : "";
   const state = {
     service,
@@ -112,6 +108,13 @@ export function interpret(raw, previous = {}, tip = {}) {
     look,
     notes,
     time,
+    ...(previous.canvas &&
+    service === previous.service &&
+    !preset &&
+    cut < 0 &&
+    !color
+      ? { canvas: true }
+      : {}),
     constraint,
     anchor,
     cut: group?.id === "hair" ? (cut >= 0 ? cut : previous.cut) : undefined,
@@ -197,7 +200,7 @@ export function interpret(raw, previous = {}, tip = {}) {
     ? "Our hair team shares a calendar."
     : artist
       ? "I’ll keep " + artist + " as your pick."
-      : "Have an artist in mind, or should I find the first opening?";
+      : "Choose an artist or let me find the first opening.";
   return {
     text:
       warn +

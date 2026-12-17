@@ -1,3 +1,5 @@
+import { useLookImage } from "./ZayaChoices";
+import { nextVisitHref } from "./zayaVisit";
 import { TextChoices, PolicyLinks } from "./TextChoices";
 import { motion } from "motion/react";
 import { fluid } from "./Interactions";
@@ -41,9 +43,15 @@ export function DesignBooking({
         ? "time"
         : "design",
     ),
-    [image] = useState(
+    [studioImage] = useState(
       () => hair?.image || canvas?.toDataURL("image/jpeg", 0.87),
     );
+  const inspiration = preferences.inspiration;
+  const referenceImage = useLookImage(inspiration);
+  const image = studioImage || referenceImage;
+  const recheck = useRef(
+    !!(preferences.fromChat && preferences.date && preferences.time),
+  );
   const [error, setError] = useState(""),
     [saving, setSaving] = useState(false),
     [receipt, setReceipt] = useState(null);
@@ -88,11 +96,19 @@ export function DesignBooking({
     setPreferences((v) => ({
       ...v,
       [key]: value,
+      ...(key === "service" && v.service !== value
+        ? {
+            followUp: null,
+            inspiration: null,
+            ...(v.inspiration ? { notes: "" } : {}),
+          }
+        : {}),
       ...(key === "service" && groupFor(value) !== group ? { artist: "" } : {}),
       ...(key === "artist" || key === "service" ? { time: "" } : {}),
     }));
   }
   function go(target, message = "") {
+    recheck.current = false;
     setNotice("");
     setFallback(false);
     setError(message);
@@ -178,7 +194,9 @@ export function DesignBooking({
         estimate,
         photo: image && fields.has("preview") ? await previewJPEG(image) : null,
         design: [
-          hair?.summary || (canvas ? designText(design) : ""),
+          hair?.summary ||
+            inspiration?.summary ||
+            (canvas ? designText(design) : ""),
           options.reference,
         ]
           .filter(Boolean)
@@ -224,7 +242,7 @@ export function DesignBooking({
         time: "",
         notes: "",
       }));
-    onClose();
+    onClose(done);
   }
   const back = (target) => (
     <button
@@ -272,11 +290,17 @@ export function DesignBooking({
               src={image || "/salon/" + preview + ".webp"}
               style={image ? undefined : { objectFit: "cover" }}
               alt={
-                hair ? "Hair preview" : image ? "Your selected manicure" : ""
+                hair || inspiration?.kind === "hair"
+                  ? "Hair preview"
+                  : image
+                    ? "Your selected manicure"
+                    : ""
               }
             />
-            {hair ? (
-              <p className="chosen-look">{hair.summary}</p>
+            {hair || inspiration ? (
+              <p className="chosen-look">
+                {hair?.summary || inspiration.summary}
+              </p>
             ) : (
               children || (
                 <p className="chosen-look">
@@ -395,8 +419,10 @@ export function DesignBooking({
                 )}
                 <SchedulePicker
                   {...{ service, artist, date, time, error }}
+                  recheck={recheck}
                   onChange={pick}
                   onConfirm={(value, enabled) => {
+                    recheck.current = false;
                     offer(enabled);
                     quote(value);
                     go("review");
@@ -420,6 +446,12 @@ export function DesignBooking({
                 </p>
                 {preferences.fromChat && notes && (
                   <p className="visit-caption">{notes}</p>
+                )}
+                {preferences.followUp && (
+                  <p className="visit-caption">
+                    Only {service} is included. You can plan{" "}
+                    {preferences.followUp} separately after this request.
+                  </p>
                 )}
                 {estimate != null && (
                   <p className="visit-caption">
@@ -525,6 +557,26 @@ export function DesignBooking({
                     Copy private link
                   </button>
                 </div>
+                {preferences.followUp && (
+                  <div className="z-follow">
+                    <strong>Next up · {preferences.followUp}</strong>
+                    <p>
+                      Save your private link first. This service needs a
+                      separate request.
+                    </p>
+                    <a
+                      className="cta secondary"
+                      target="_blank"
+                      rel="noreferrer"
+                      href={nextVisitHref(
+                        preferences.followUp,
+                        receipt.assignedArtist,
+                      )}
+                    >
+                      Plan {preferences.followUp}
+                    </a>
+                  </div>
+                )}
               </div>
             )}
           </motion.div>

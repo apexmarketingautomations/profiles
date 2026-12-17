@@ -93,3 +93,9 @@ The test workspace has no access to real bookings, live charges, terminals, payr
 The sandbox stores one versioned D1 snapshot under a single salon key with a 1.4 MB guard. Writes use compare-and-swap so two sessions cannot overwrite the same calendar revision. Only the most recent 150 pilot activity entries are retained. This architecture is for a bounded evaluation. Before production, migrate to a transactional normalized ledger and durable audit trail, verify restore procedures, confirm staff schedules, prices and policies, reconcile payment events and refunds, and agree a cutover with the salon. Avoid customer contact details in pilot notes.
 
 Run npm run build and npm test before publishing. The production Worker is bundled with esbuild. Include drizzle migrations alongside dist/client and dist/server in Sites builds.
+
+### Zaya booking checks
+
+The chat keeps the selected service, artist and design together. An exact match can use the guest’s live canvas. Otherwise review uses the selected nail reference or renders the requested hair look, leaving the canvas intact. A typed time or ordinal can select one of the visible openings. The calendar rechecks it before showing review. A changed or unavailable time keeps the picker open. Only the guest’s final request submits an appointment.
+
+Zaya offers one optional suggestion at a time. Switching services replaces the original selection and checks availability for the new duration. A complementary service uses a separate booking link after the first request. It does not reserve another slot or add a charge. The guest can skip, remove or decline. Offers use published calendar estimates where available. Zaya uses decorative emoji for styling advice and greetings, outside spoken text and appointment data.
