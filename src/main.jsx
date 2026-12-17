@@ -15,3 +15,4 @@ else createRoot(root).render(site);
 import "./salon/after-dark.css";
 import "./salon/edition.css";
 import "./salon/studio.css";
+import "./salon/hover.css";

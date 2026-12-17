@@ -1,0 +1,78 @@
+/* Independent scale keeps layout stable and composes with existing transforms. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  [data-route]
+    :is(
+      button:enabled,
+      [role="button"],
+      .main-links a,
+      .cta,
+      .button,
+      .cover-links a,
+      .ribbon a,
+      .text-link,
+      .inline-link,
+      .profile-name,
+      .owner-link,
+      .artist-index a,
+      .crumb,
+      .social,
+      .menu-row,
+      .servicelist a,
+      .visit-questions summary,
+      .color-choice,
+      .tone-picker label,
+      .pattern-choice,
+      .all-days
+    ):not([aria-disabled="true"], :disabled, :has(input:disabled)) {
+    transition:
+      scale 0.18s var(--ease),
+      color var(--press),
+      background-color var(--press),
+      border-color var(--press),
+      transform var(--press),
+      padding 0.24s;
+
+    &:is(:hover, :focus-visible, :has(input:focus-visible)):not(:active) {
+      scale: var(--hover-scale, 1.06);
+    }
+  }
+
+  .main-links a,
+  .round,
+  .collect,
+  .tone-picker label,
+  .stepper,
+  .social {
+    --hover-scale: 1.14;
+  }
+  .ribbon a,
+  .color-choice,
+  .filmstrip button {
+    --hover-scale: 1.09;
+  }
+  .inline-link {
+    display: inline-block;
+  }
+
+  /* Leave room around large photos, full-width rows and tightly packed grids. */
+  .menu-row,
+  .servicelist a,
+  .roster button,
+  .feature-art button,
+  .print > button:first-child,
+  .visit-questions summary,
+  .owner-link,
+  .hair-controls > .cta,
+  .chat-log .cta,
+  .visit-fields .cta,
+  .hair-tabs button,
+  .times-grid button,
+  .day-option,
+  .tab,
+  .answers button {
+    --hover-scale: 1.025;
+  }
+  .ask-profiles {
+    transform-origin: right center;
+  }
+}
