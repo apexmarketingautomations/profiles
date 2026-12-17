@@ -1129,3 +1129,20 @@ body {
 }
 .concept-note a:hover { text-decoration: underline; text-underline-offset: 4px; }
 @media (max-width: 445px) { .demo-explainer { display: none; } }
+
+/* Scale the header controls in place without reflowing adjacent links. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .mast :is(.main-links a, .mast-tools .cta) {
+    transition:
+      scale 0.18s var(--ease),
+      color var(--press),
+      background-color var(--press),
+      transform var(--press);
+  }
+  .main-links a:is(:hover, :focus-visible) {
+    scale: 1.14;
+  }
+  .mast-tools .cta:is(:hover, :focus-visible) {
+    scale: 1.06;
+  }
+}
