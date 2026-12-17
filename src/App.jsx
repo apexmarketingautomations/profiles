@@ -435,6 +435,7 @@ export function App({ embedded = false }) {
           ...v,
           artist,
           service: service || v.service,
+          fromChat: event.detail.fromChat,
           date,
           time,
         }));
@@ -507,6 +508,46 @@ export function App({ embedded = false }) {
     { look, selected, tone, reference: preferences.reference },
     applyRevision,
   );
+  useEffect(() => {
+    if (!embedded) return;
+    function read(event) {
+      const match = Object.values(presets).find(
+        (p) => p.finish === finish.id && sameLook(normalizeLook(p), look),
+      );
+      event.detail.studio = {
+        summary: [
+          lengthOf(look).name,
+          shapeOf(look).name,
+          mixed(look) ? "mixed colors" : paletteFor(look.color)?.name,
+          finish.name,
+        ].join(" · "),
+        tip: finish.guidance,
+        selection: {
+          service: preferences.service,
+          artist: preferences.artist,
+          look: match
+            ? Object.keys(presets).find((key) => presets[key] === match)
+            : "",
+        },
+      };
+    }
+    function apply(event) {
+      const { key } = event.detail;
+      if (!Object.hasOwn(presets, key)) return;
+      const preset = presets[key];
+      applyRevision({
+        look: normalizeLook(preset),
+        selected: finishes.findIndex((f) => f.id === preset.finish),
+      });
+      event.preventDefault();
+    }
+    window.addEventListener("profiles-studio-read", read);
+    window.addEventListener("profiles-studio-try", apply);
+    return () => {
+      window.removeEventListener("profiles-studio-read", read);
+      window.removeEventListener("profiles-studio-try", apply);
+    };
+  }, [embedded, look, finish, preferences]);
   function toggleSave() {
     const next = { ...saved };
     if (isSaved) delete next[finish.id];

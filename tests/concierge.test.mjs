@@ -211,3 +211,26 @@ test("Unsafe replies and provider failures are discarded without leaking errors"
     assert.equal(await res.text(), "Bad Gateway");
   }
 });
+test("Zaya receives only a validated studio, language and recognized style details", async (t) => {
+  const { send, requests } = await serve(t);
+  const question = "¿Qué peinado me recomiendas para una boda?";
+  const response = await send({
+    question,
+    page: "/hair-designer",
+    language: "es",
+    selection: { color: "Copper", notes: "personal", artist: "Jesse" },
+  });
+  assert.equal(response.status, 200);
+  const payload = JSON.parse(requests[0].init.body);
+  assert.match(payload.instructions, /Zaya/);
+  assert.match(payload.instructions, /girl’s girl/);
+  assert.equal(payload.store, false);
+  assert.deepEqual(JSON.parse(payload.input), {
+    question,
+    selected: { color: "Copper" },
+    studio: "/hair-designer",
+    language: "es",
+  });
+  assert.equal((await send({ question: "Meu nome é Ana" })).status, 422);
+  assert.equal(requests.length, 1);
+});

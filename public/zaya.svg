@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Zaya">
+<defs>
+  <linearGradient id="rose" x2=".8" y2=".95"><stop stop-color="#ffd2df"/><stop offset=".8" stop-color="#ff4c99"/><stop offset="1" stop-color="#de1c79"/></linearGradient>
+  <linearGradient id="skin" x2=".2" y2="1"><stop stop-color="#a64f38"/><stop offset=".5" stop-color="#e3976b"/><stop offset="1" stop-color="#c2684a"/></linearGradient>
+  <linearGradient id="hair" x2=".6" y2="1"><stop stop-color="#3a1a34"/><stop offset=".7" stop-color="#120d19"/></linearGradient>
+  <clipPath id="crop"><circle cx="60" cy="60" r="60"/></clipPath>
+</defs>
+<g clip-path="url(#crop)">
+  <rect width="120" height="120" fill="url(#rose)"/>
+  <path fill="url(#hair)" d="M8 108Q-1 94 12 77C20 67 7 55 20 42Q17 20 40 13Q54 2 75 10C93 8 107 29 103 43C116 62 97 67 110 83Q126 106 97 117L30 128Z"/>
+  <path fill="#a55240" d="M47 72L45 93Q7 97 11 123H113Q112 101 76 91L73 70Z"/>
+  <path fill="#dc895f" d="M43 93Q62 112 77 91L105 106L61 121L23 105Z"/>
+  <path fill="#1d1020" d="M0 120Q15 96 34 96Q61 132 86 95Q110 101 120 120V132H0Z"/>
+  <path stroke="#ff5fa5" stroke-width="3" fill="none" d="M33 96Q58 131 86 95"/>
+  <path fill="#bc694d" d="M33 54Q23 46 24 58T34 71M86 54Q97 46 96 58T86 71"/>
+  <g fill="none" stroke="#ffe5a6" stroke-width="3"><ellipse cx="29" cy="77" rx="6" ry="12"/><ellipse cx="91" cy="77" rx="6" ry="12"/></g>
+  <path fill="url(#skin)" d="M32 42Q34 22 60 22Q88 24 88 42L85 65Q84 77 66 87Q59 91 53 87Q36 77 35 64Z"/>
+  <path fill="url(#hair)" d="M24 53Q19 29 38 20L65 14Q79 11 92 37L98 52Q78 43 72 24C67 39 50 41 40 46Q26 52 36 66Q28 62 24 53Z"/>
+  <path stroke="#784262" stroke-width="2" stroke-linecap="round" fill="none" d="M22 44C22 21 53 27 65 14M36 40Q59 32 65 23M82 19Q101 29 99 50M22 67Q8 89 19 98"/>
+  <path fill="#371322" d="M39 49Q44 44 55 49L54 52Q47 48 39 49M65 49Q76 44 81 49Q73 48 66 52Z"/>
+  <path fill="white" d="M40 55Q47 51 54 57Q46 62 40 55M66 57Q73 51 80 55Q74 62 66 57"/>
+  <g fill="#20121a"><circle cx="48" cy="56" r="3.4"/><circle cx="72" cy="56" r="3.4"/>
+  <path d="M37 52C42 56 47 48 55 57Q48 54 43 57ZM83 52C77 56 73 48 65 57Q72 54 77 57Z"/></g>
+  <g fill="#fff"><circle cx="49" cy="55" r="1"/><circle cx="73" cy="55" r="1"/></g>
+  <path d="M57 65Q60 68 63 65" stroke="#9c4237" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path fill="#9b194d" d="M48 71Q54 72 60 70Q65 72 72 71Q60 88 48 71Z"/>
+  <path fill="#ff5895" d="M51 75Q60 78 69 75Q60 85 51 75"/>
+  <path fill="#fff9ec" d="M50 72Q60 74 70 72Q60 79 50 72"/>
+  <path d="M16 26l-3-7-6-2 6-2 3-7 2 7 7 2-7 2ZM105 85l-2-6-6-2 6-2 2-6 2 6 6 2-6 2Z" fill="#fff8ea"/>
+</g></svg>

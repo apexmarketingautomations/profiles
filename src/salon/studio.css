@@ -403,130 +403,258 @@
   z-index: 8;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border-radius: 40px;
-  padding: 13px 18px;
-  background: #100c0f;
-  color: var(--accent);
+  gap: 10px;
+  background: #110e11;
+  color: #fff4f9;
   border: 1px solid var(--pink);
-  box-shadow: 0 5px 24px #2e031c42;
-  font-size: 13px;
+  border-radius: 40px;
+  padding: 5px 15px 5px 5px;
+  box-shadow: 0 6px 24px #10000b66;
+  font-size: 14px;
   font-weight: 650;
 }
 .ask-profiles:hover {
-  background: #361026;
+  background: #341226;
+}
+.z-avatar {
+  border-radius: 50%;
+  background: #f788bb;
+}
+.ask-profiles .z-avatar {
+  width: 40px;
+  height: 40px;
+}
+.ask-profiles svg {
+  color: var(--pink);
 }
 .popup.concierge[open] {
   position: fixed;
   inset: auto 20px 20px auto;
-  margin: 0;
   display: flex;
   flex-direction: column;
+  margin: 0;
   width: min(440px, 94vw);
-  max-height: 88dvh;
-  background: var(--black);
-  color: var(--ink);
+  height: min(730px, 90dvh);
+  color: #fff8fc;
+  background: #100e11;
+  border-color: #593047;
   overflow: hidden;
-  border: 0;
+  box-shadow: 0 18px 80px #0007;
+  --hover-scale: 1.025;
 }
 .concierge header {
-  background: #1c0d15;
-  color: #fff;
-  padding: 22px 60px 20px 22px;
+  padding: 16px 16px 12px;
+  background: linear-gradient(115deg, #401026, #1c1019 77%);
+  border-bottom: 1px solid #53273d;
 }
-.concierge header b {
-  font: italic 480 36px var(--face);
-}
-.concierge header small {
-  display: block;
-  margin-top: 6px;
-  color: #ffc1d8;
-}
-.concierge .style-tips {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 12px;
-  cursor: pointer;
-  font-size: 14px;
-}
-.style-tips input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--pink);
-}
-.concierge .reply strong {
-  display: block;
-  color: #ffc1d8;
-  font-size: 12px;
-}
-.concierge form button:disabled {
-  opacity: 0.55;
-}
-.chat-log {
-  padding: 18px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  min-height: 110px;
-  font-size: 14px;
-  line-height: 1.55;
-}
-.said,
-.reply {
-  border-radius: 16px 16px 16px 2px;
-  background: #211d21;
-  padding: 12px 15px;
-  margin-bottom: 10px;
-  width: fit-content;
-  max-width: 94%;
-  overflow-wrap: anywhere;
-}
-.said {
-  margin-left: auto;
-  border-radius: 16px 16px 2px 16px;
-  background: #47132c;
-  color: white;
-}
-.answers {
+.z-head {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-right: 48px;
+}
+.z-head b {
+  font: italic 500 34px/1 var(--face);
+}
+.z-head small {
+  display: block;
+  color: #ffcbe2;
+  margin-top: 4px;
+  font-size: 13px;
+}
+.z-tools,
+.z-lang,
+.z-voice,
+.concierge footer,
+.concierge footer button,
+.concierge .style-tips {
+  display: flex;
+  align-items: center;
   gap: 6px;
 }
-.answers button {
-  font-size: 13px;
-  border: 1px solid #a96f84;
-  border-radius: 20px;
-  padding: 10px 13px;
+.z-tools {
+  margin-top: 12px;
+  flex-wrap: wrap;
 }
-.answers button:is(:hover, [aria-pressed="true"]),
-.chat-log .cta {
-  background: var(--pink);
-  color: var(--black);
-}
-.chat-log .cta {
-  display: flex;
-  width: 100%;
-  margin-top: 10px;
-}
-.concierge form,
+.z-lang,
+.z-voice,
 .concierge footer {
+  font-size: 12px;
+  font-weight: 600;
+}
+.z-voice,
+.z-lang {
+  min-height: 36px;
+  border: 1px solid #704057;
+  border-radius: 22px;
+  background: #110d10a1;
+  padding: 6px 10px;
+  color: #ffddee;
+}
+.z-tools svg,
+.concierge footer svg {
+  font-size: 17px;
+}
+.z-lang select {
+  font: inherit;
+  background: #1b1017;
+  color: inherit;
+  border: none;
+  cursor: pointer;
+  max-width: 105px;
+}
+.z-voice:hover,
+.z-voice[aria-pressed="true"] {
+  background: #ffb5d7;
+  color: #171114;
+}
+.concierge .chat-log {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #633449 transparent;
+  padding: 18px;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.concierge .said,
+.concierge .reply {
+  width: fit-content;
+  white-space: pre-line;
+  padding: 11px 15px;
+  margin: 0 0 14px;
+  border-radius: 17px 17px 17px 4px;
+  background: #271e26;
+  max-width: 95%;
+}
+.concierge .said {
+  margin: 18px 0 12px auto;
+  background: #ffc0dd;
+  color: #20111b;
+  border-radius: 17px 17px 4px 17px;
+  max-width: 85%;
+}
+.concierge .z-advice {
+  margin: 0 0 10px;
+  color: #ffd5e9;
+  font: inherit;
+}
+.concierge .answers,
+.z-links {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.concierge .answers button,
+.z-try,
+.z-times button {
+  color: #ffc4e0;
+  background: #22101a;
+  border: 1px solid #8a4465;
+  min-height: 40px;
+  font-size: 14px;
+  line-height: 1.25;
+  border-radius: 22px;
+  padding: 8px 14px;
+  text-align: left;
+}
+.concierge .answers button:is(:hover, [aria-pressed="true"]),
+.z-try:hover,
+.z-times button:hover {
+  background: #ffb5d7;
+  color: #140b10;
+}
+.concierge .z-suggestions button {
+  background: #1d1b1e;
+  color: white;
+  border-color: #5b5159;
+}
+.z-links a,
+.concierge .z-schedule {
+  padding: 6px 0;
+  margin-right: 10px;
+  font-size: 14px;
+  color: #ffb3d7;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.z-try {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 12px 18px;
-  gap: 10px;
-  border-top: 1px solid var(--rule, #ff66b14a);
+  gap: 12px;
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 16px;
+}
+.z-try img {
+  border-radius: 10px;
+  object-fit: cover;
+}
+.z-try strong {
+  display: block;
+  margin-top: 3px;
+  font-size: 16px;
+}
+.z-times {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.z-times button {
+  padding: 12px 3px;
+  border-radius: 12px;
+  text-align: center;
+}
+.z-times small {
+  display: block;
+  margin-top: 4px;
+}
+.concierge .z-meta {
+  grid-column: 1/-1;
+  font-size: 13px;
+  color: #d0bfca;
+  margin: 4px 0 10px;
+}
+.chat-log .cta {
+  width: 100%;
+  font-size: 14px;
+  min-height: 44px;
+  margin-top: 8px;
+}
+.concierge .z-schedule {
+  display: block;
+  margin: 8px auto 0;
+}
+.concierge form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 14px;
+  border-radius: 30px;
+  border: 1px solid #785166;
+  padding: 4px;
+  background: #1b171b;
+}
+.concierge form:focus-within {
+  border-color: var(--pink);
 }
 .concierge form input {
-  font: inherit;
-  color: var(--ink);
-  background: #171417;
-  border: 1px solid #ac6288;
-  min-width: 0;
   flex: 1;
-  padding: 12px;
-  border-radius: 10px;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  color: white;
+  padding: 8px 0 8px 12px;
+  font-size: 16px;
+}
+.concierge form input::placeholder {
+  color: #cdbecc;
+  font-size: 14px;
 }
 .concierge form button {
   background: var(--pink);
@@ -537,31 +665,63 @@
   display: grid;
   place-items: center;
 }
+.concierge button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
 .concierge footer {
-  font-size: 13px;
-  font-weight: 620;
-  padding-block: 16px;
+  justify-content: space-between;
+  padding: 4px 18px;
+  color: #ffc8e3;
+}
+.concierge footer button,
+.concierge .style-tips {
+  min-height: 38px;
+  cursor: pointer;
+}
+.concierge .style-tips input {
+  accent-color: var(--pink);
+  width: 16px;
+  height: 16px;
+}
+.z-info,
+.z-notice {
+  color: #c9bbc5;
+  font-size: 12px;
+  line-height: 1.35;
+  padding: 0 18px 12px;
+}
+.z-notice {
+  color: #ffa8d3;
 }
 .concierge :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid #ffb3d7;
   outline-offset: 2px;
 }
 @media (max-width: 950px) {
+  .ask-profiles {
+    padding: 3px;
+    right: 10px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+  }
   .ask-profiles span {
     display: none;
   }
-  .ask-profiles {
-    width: 46px;
-    height: 46px;
-    padding: 0;
-    bottom: calc(12px + env(safe-area-inset-bottom));
-    right: 9px;
+  .ask-profiles svg {
+    position: absolute;
+    right: -5px;
+    bottom: 0;
+    background: #110e11;
+    border-radius: 50%;
+    padding: 2px;
   }
   .has-quick .ask-profiles {
     bottom: calc(76px + env(safe-area-inset-bottom));
   }
   .popup.concierge[open] {
-    inset: auto 3vw 3dvh;
+    inset: auto 3vw 2dvh auto;
+    max-height: 96dvh;
+    height: min(760px, 96dvh);
   }
 }
 @media (max-width: 740px) {
@@ -570,8 +730,49 @@
     position: absolute;
     bottom: auto;
     top: 106px;
-    width: 40px;
-    height: 40px;
+    padding: 1px;
+  }
+  .concierge header {
+    padding: 12px;
+  }
+  .z-tools {
+    gap: 4px;
+  }
+  .z-lang,
+  .z-voice {
+    padding-inline: 8px;
+  }
+  .concierge .chat-log {
+    padding: 14px;
+  }
+}
+@media (max-height: 540px) {
+  .concierge header {
+    padding: 6px 54px 6px 10px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .z-head {
+    margin: 0;
+  }
+  .z-head b {
+    font-size: 24px;
+  }
+  .z-head .z-avatar,
+  .z-head small {
+    display: none;
+  }
+  .z-tools {
+    margin: 0;
+  }
+  .z-info {
+    padding-bottom: 4px;
+    font-size: 11px;
+  }
+  .concierge footer {
+    padding-block: 0;
   }
 }
 .hair-triptych span {
@@ -616,28 +817,6 @@
     scroll-margin-top: 190px;
   }
 }
-@media (min-width: 951px) {
-  .ask-profiles {
-    padding: 10px;
-    right: 6px;
-    gap: 0;
-  }
-  .ask-profiles span {
-    white-space: nowrap;
-    overflow: hidden;
-    max-width: 0;
-  }
-  .ask-profiles:is(:hover, :focus-visible) span {
-    max-width: 10em;
-    margin-inline: 8px;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .ask-profiles span {
-      transition: max-width var(--flow) var(--ease), margin var(--flow) var(--ease);
-    }
-  }
-}
-
 .visit-questions {
   background: var(--black);
   color: var(--ink);

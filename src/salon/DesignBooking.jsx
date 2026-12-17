@@ -36,7 +36,11 @@ export function DesignBooking({
   preferences,
   setPreferences,
 }) {
-  const [stage, setStage] = useState("design"),
+  const [stage, setStage] = useState(
+      preferences.fromChat && preferences.date && preferences.time
+        ? "time"
+        : "design",
+    ),
     [image] = useState(
       () => hair?.image || canvas?.toDataURL("image/jpeg", 0.87),
     );
@@ -386,6 +390,9 @@ export function DesignBooking({
                 <p className="visit-summary">
                   {service} · {artist || "First available"}
                 </p>
+                {preferences.fromChat && notes && (
+                  <p className="visit-caption">{notes}</p>
+                )}
                 <SchedulePicker
                   {...{ service, artist, date, time, error }}
                   onChange={pick}
@@ -411,6 +418,9 @@ export function DesignBooking({
                 <p className="visit-artist">
                   {service} · {artist || "First available artist"}
                 </p>
+                {preferences.fromChat && notes && (
+                  <p className="visit-caption">{notes}</p>
+                )}
                 {estimate != null && (
                   <p className="visit-caption">
                     From ${(estimate / 100).toFixed(2)} · Your artist will

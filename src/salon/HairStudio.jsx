@@ -23,7 +23,6 @@ import {
   describe,
 } from "./hair";
 
-
 const storage = "profiles.hair.v1";
 function read() {
   try {
@@ -168,6 +167,38 @@ export default function HairStudio() {
     window.addEventListener("profiles-book-look", attach);
     return () => window.removeEventListener("profiles-book-look", attach);
   }, [h, image]);
+  useEffect(() => {
+    function read(event) {
+      event.detail.studio = {
+        summary: [cuts[h.cut], shadeName(h.color), h.method].join(" · "),
+        tip:
+          h.volume > 62
+            ? "That extra volume gives the ends movement. I’d keep the finish soft so the shape still shows."
+            : "Try a touch more gloss to bring out the shade, then compare it with your original.",
+        selection: {
+          service: "Cuts & Styling",
+          cut: h.cut,
+          color: shadeName(h.color),
+        },
+      };
+    }
+    function apply(event) {
+      const { cut, color } = event.detail;
+      const patch = {};
+      if (Number.isInteger(cut) && cuts[cut]) patch.cut = cut;
+      if (Object.hasOwn(shades, color)) patch.color = shades[color];
+      if (!Object.keys(patch).length) return;
+      setCompare("off");
+      change(patch);
+      event.preventDefault();
+    }
+    window.addEventListener("profiles-studio-read", read);
+    window.addEventListener("profiles-studio-try", apply);
+    return () => {
+      window.removeEventListener("profiles-studio-read", read);
+      window.removeEventListener("profiles-studio-try", apply);
+    };
+  }, [h]);
   function book(options = {}) {
     const requested =
       options.service || new URLSearchParams(location.search).get("service");
@@ -183,6 +214,7 @@ export default function HairStudio() {
       artist: "",
       service,
       notes: "Consultation for the attached style",
+      fromChat: options.fromChat,
       date:
         options.date || new URLSearchParams(location.search).get("date") || "",
       time:
@@ -470,7 +502,9 @@ export default function HairStudio() {
           Plan a hair consultation <ArrowRight />
         </button>
         <p>
-          Style previews use generated models. Colors are approximate. Send your look directly to the salon’s hair team when requesting your consultation.
+          Style previews use generated models. Colors are approximate. Send your
+          look directly to the salon’s hair team when requesting your
+          consultation.
         </p>
       </div>
       {full && (

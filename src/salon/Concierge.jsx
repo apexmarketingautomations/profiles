@@ -1,121 +1,474 @@
 import React, { useRef, useState, useEffect, lazy, Suspense } from "react";
-import { ChatCircleDots, ArrowRight } from "@phosphor-icons/react";
+import {
+  PaperPlaneTilt,
+  GlobeHemisphereWest,
+  ArrowCounterClockwise,
+  ChatCircleDots,
+  CalendarBlank,
+} from "@phosphor-icons/react";
+import { motion } from "motion/react";
 import { Dialog } from "./Elements";
-import { interpret } from "./serviceGuide.js";
-import { askForAdvice, canAskForAdvice } from "./askProfiles.js";
-import { officialBooking, services } from "./data";
-import { groupFor } from "./schedule";
+import { greeting, answerQuestion, bookingDraft } from "./zaya.js";
+import {
+  languages,
+  label,
+  localize,
+  detectLanguage,
+  normalizeQuestion,
+} from "./zayaLanguages.js";
+import { ZayaVoice } from "./ZayaVoice";
+import { wantsCalendar, whenRequested } from "./zayaSchedule.js";
+import { services } from "./data";
+import { groupFor, prettyTime } from "./schedule";
+import { presets } from "./presets";
+import { cuts } from "./hair";
 import { sitesOrigin } from "./host";
 const Booking = lazy(() =>
   import("./DesignBooking").then((m) => ({ default: m.DesignBooking })),
 );
-const welcome = {
-  text: "Hi! I can help you choose a service, design a look and request an appointment. What are you planning?",
-  state: {},
-};
 const hasStyleTips =
   import.meta.env?.VITE_RAILWAY === "true" ||
   globalThis.location?.origin === sitesOrigin;
+const avatar = (
+  <img className="z-avatar" alt="" width="54" height="54" src="/zaya.svg" />
+);
+function studioInfo() {
+  const detail = {};
+  window.dispatchEvent(new CustomEvent("profiles-studio-read", { detail }));
+  return detail.studio;
+}
+function welcome(path, lang, studio) {
+  const step = greeting(path, studio);
+  return { ...localize({ ...step, kind: "welcome" }, lang), lang };
+}
+
 export default function Concierge({ path }) {
   const [open, setOpen] = useState(false),
-    [turns, setTurns] = useState([welcome]),
+    [turns, setTurns] = useState([]),
     [text, setText] = useState(""),
+    [lang, setLang] = useState("en"),
     [ai, setAI] = useState(hasStyleTips),
-    [pending, setPending] = useState(""),
-    [prefs, setPrefs] = useState(null);
-  const log = useRef(null);
-  const active = useRef(null);
-  const current = turns.at(-1),
-    state = current.state;
-  const designer = path === "/hair-designer" || path === "/nail-designer";
-  useEffect(() => {
-    if (log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [open, turns, pending]);
-  useEffect(() => () => active.current?.abort(), []);
-  function cancel() {
-    active.current?.abort();
-    active.current = null;
-    setPending("");
-  }
-  async function ask(q, typed = false) {
-    q = q.trim();
-    if (!q || active.current) return;
-    setText("");
-    let next = interpret(q, state);
-    if (typed && hasStyleTips && ai && canAskForAdvice(q)) {
-      const controller = new AbortController();
-      active.current = controller;
-      setPending(q);
-      try {
-        next = await askForAdvice(
-          q,
-          state,
-          AbortSignal.any([controller.signal, AbortSignal.timeout(11000)]),
-        );
-      } catch {
-        next.fallback = true;
-      }
-      if (active.current !== controller) return;
-      active.current = null;
-      setPending("");
-    }
-    if (
-      path === "/nail-designer" &&
-      next.state.artist &&
-      !next.state.service &&
-      next.design?.startsWith("/nail-designer")
-    )
-      next.book = true;
-    setTurns((t) => [...t.slice(-7), { ...next, user: q }]);
-  }
-  function useLook() {
-    const event = new CustomEvent("profiles-book-look", {
-      detail: current.book ? state : {},
-      cancelable: true,
-    });
-    window.dispatchEvent(event);
-    if (event.defaultPrevented) setOpen(false);
-    else
-      setTurns((t) => [
-        ...t,
-        {
-          ...current,
-          user: "Use my look",
-          text: "Let the preview finish loading, then use the booking button in your designer.",
-        },
-      ]);
-  }
+    [pending, setPending] = useState(null),
+    [prefs, setPrefs] = useState(null),
+    [notice, report] = useState("");
+  const log = useRef(null),
+    active = useRef(null),
+    input = useRef(null);
+  const t = (key) => label(key, lang);
+  const current = turns.at(-1) || welcome(path, lang);
+  const state = current.state;
+  const hair = path === "/hair-designer",
+    nails = path === "/nail-designer",
+    designer = hair || nails;
   const compatible =
     designer &&
+    ![
+      "private",
+      "health",
+      "visit",
+      "move",
+      "payment",
+      "sms",
+      "privacy",
+    ].includes(current.kind) &&
     (!state.service
       ? !current.design || current.design.startsWith(path)
-      : path === "/hair-designer"
+      : hair
         ? groupFor(state.service)?.id === "hair"
         : groupFor(state.service)?.id === "nails" &&
           state.service !== "Pedicures");
+  const tryName =
+    compatible &&
+    current.book &&
+    (hair
+      ? [cuts[state.cut], state.color].filter(Boolean).map(t).join(" · ")
+      : state.look && t(presets[state.look].name));
+  function launch(language) {
+    if (turns.length <= 1) setTurns([welcome(path, language, studioInfo())]);
+    setOpen(true);
+  }
+  useEffect(() => {
+    const browser = navigator.language?.slice(0, 2);
+    const search = new URLSearchParams(location.search);
+    const pref = search.get("lang") || browser;
+    const language = Object.hasOwn(languages, pref) ? pref : "en";
+    setLang(language);
+    if (search.get("chat") === "zaya") launch(language);
+    return () => active.current?.abort();
+  }, []);
+  useEffect(() => {
+    if (!log.current) return;
+    const el = log.current;
+    const bubble = el.querySelector("[data-latest]");
+    el.scrollTop =
+      turns.length === 1 && !pending
+        ? 0
+        : Math.min(
+            el.scrollHeight - el.clientHeight,
+            Math.max(0, (bubble?.offsetTop || 0) - 10),
+          );
+  }, [open, turns, pending]);
+  function cancel() {
+    active.current?.abort();
+    active.current = null;
+    setPending(null);
+    report("");
+  }
+  function changeLanguage(next) {
+    cancel();
+    setLang(next);
+    const start = welcome(path, next, studioInfo());
+    if (turns.length <= 1) setTurns([start]);
+    else {
+      const change = {
+        ...current,
+        kind: "switch",
+        user: undefined,
+        advice: undefined,
+        lang: next,
+        text:
+          "Of course! Let’s continue in English." +
+          (state.service
+            ? "\n" + state.service + (state.artist ? " · " + state.artist : "")
+            : ""),
+      };
+      setTurns((list) => [...list.slice(-7), localize(change, next)]);
+    }
+  }
+  async function ask(raw, typed = false) {
+    const q = raw.trim();
+    if (!q || active.current) return;
+    const language = typed ? detectLanguage(q, lang) : lang;
+    const query = typed ? normalizeQuestion(q, language) : q;
+    const controller = new AbortController();
+    active.current = controller;
+    setLang(language);
+    setText("");
+    report("");
+    const shown = typed ? q : label(q, language);
+    const calendar = wantsCalendar(query) || whenRequested(query).specified;
+    setPending({ user: shown, calendar });
+    const timeout = window.setTimeout(() => controller.abort(), 16000);
+    let next;
+    try {
+      const studio = studioInfo();
+      const previous =
+        turns.length === 1 && studio
+          ? { ...state, ...studio.selection }
+          : state;
+      next = await answerQuestion(
+        query,
+        previous,
+        {
+          path,
+          studio,
+          typed,
+          ai: ai && hasStyleTips,
+          original: q,
+          lang: language,
+        },
+        controller.signal,
+      );
+      next = localize(next, language);
+    } catch {
+      next = localize(
+        {
+          kind: "offline",
+          text: "That didn’t go through. Let’s try again.",
+          state,
+          options: ["Find an opening", "Help me pick a look"],
+        },
+        language,
+      );
+    }
+    window.clearTimeout(timeout);
+    if (active.current !== controller) return;
+    active.current = null;
+    setPending(null);
+    setTurns((list) => [
+      ...list.slice(-9),
+      {
+        ...next,
+        lang: language,
+        user: next.kind === "private" ? "•••" : shown,
+      },
+    ]);
+  }
+  function close() {
+    cancel();
+    setOpen(false);
+  }
+  function sendStudio(name, detail) {
+    const event = new CustomEvent(name, { detail, cancelable: true });
+    window.dispatchEvent(event);
+    if (event.defaultPrevented) close();
+    else report(t("Try again when the preview is ready."));
+  }
+  function book(slot) {
+    const draft = current.book ? bookingDraft(state, slot) : {};
+    if (compatible) sendStudio("profiles-book-look", draft);
+    else {
+      close();
+      setPrefs(draft);
+    }
+  }
+  function tryLook() {
+    sendStudio("profiles-studio-try", {
+      key: state.look,
+      cut: state.cut,
+      color: state.color,
+    });
+  }
+  const speech = [
+    current.advice,
+    current.text,
+    ...(current.slots || []).map(
+      (s) => prettyTime(s.time) + " " + t(s.assignedArtist),
+    ),
+  ]
+    .filter(Boolean)
+    .join(". ");
+  const links = current.links || [];
+  const actions = current.options || services.map((g) => g.name);
   return (
     <>
       <button
         className="ask-profiles"
-        onClick={() => setOpen(true)}
-        aria-label="Open salon assistant"
+        onClick={() => launch(lang)}
+        aria-label={t("Ask Zaya")}
         aria-haspopup="dialog"
+        title={t("Ask Zaya")}
       >
-        <ChatCircleDots size={25} />
-        <span>Ask Profiles</span>
+        {avatar}
+        <span>{t("Ask Zaya")}</span>
+        <ChatCircleDots weight="fill" size={21} />
       </button>
       {open && (
-        <Dialog
-          label="Salon assistant"
-          extra="concierge"
-          onClose={() => {
-            cancel();
-            setOpen(false);
-          }}
-        >
+        <Dialog label={t("Ask Zaya")} extra="concierge" onClose={close}>
           <header>
-            <b>Ask Profiles</b>
-            <small>Request a visit directly with the salon</small>
+            <div className="z-head">
+              {avatar}
+              <div>
+                <b>Zaya</b>
+                <small>{t("AI beauty concierge")}</small>
+              </div>
+            </div>
+            <div className="z-tools">
+              <label className="z-lang">
+                <GlobeHemisphereWest />
+                <select
+                  aria-label="Language / Idioma / Langue"
+                  value={lang}
+                  onChange={(e) => changeLanguage(e.target.value)}
+                >
+                  {Object.entries(languages).map(([k, name]) => (
+                    <option key={k} value={k}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <ZayaVoice
+                language={lang}
+                message={speech}
+                disabled={!!pending}
+                report={report}
+                onDictate={(value) => {
+                  setText(value);
+                  input.current?.focus();
+                }}
+              />
+            </div>
+          </header>
+          <div
+            className="chat-log"
+            ref={log}
+            role="log"
+            aria-live="polite"
+            lang={lang}
+          >
+            {turns.map((turn, i) => (
+              <div key={i} lang={turn.lang}>
+                {turn.user && <div className="said">{turn.user}</div>}
+                <motion.div
+                  key={turn.text}
+                  data-latest={
+                    !pending && i === turns.length - 1 ? "" : undefined
+                  }
+                  initial={{ opacity: 0.5, y: 5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.17 }}
+                >
+                  {turn.fallback && (
+                    <p className="z-meta">
+                      {label(
+                        "AI tips are offline. I can still help with the menu.",
+                        turn.lang,
+                      )}
+                    </p>
+                  )}
+                  <div className="reply">
+                    {turn.advice && <p className="z-advice">{turn.advice}</p>}
+                    {turn.text}
+                  </div>
+                </motion.div>
+              </div>
+            ))}
+            {pending ? (
+              <div data-latest="">
+                <div className="said">{pending.user}</div>
+                <div className="reply" role="status">
+                  {t(
+                    pending.calendar
+                      ? "Checking the salon calendar…"
+                      : "Thinking it through…",
+                  )}
+                </div>
+              </div>
+            ) : (
+              <>
+                {!!current.slots?.length && (
+                  <div className="z-times">
+                    {current.slots.map((s) => (
+                      <button key={s.time} onClick={() => book(s)}>
+                        <b>{prettyTime(s.time)}</b>
+                        <small>{t(s.assignedArtist)}</small>
+                      </button>
+                    ))}
+                    <p className="z-meta">
+                      {t(
+                        "Times are in Fort Myers. The salon confirms your request.",
+                      )}
+                    </p>
+                  </div>
+                )}
+                {links.length > 0 && (
+                  <div className="z-links">
+                    {links.map(([name, url]) => (
+                      <a
+                        key={url}
+                        href={url}
+                        target={url.startsWith("https") ? "_blank" : undefined}
+                        rel="noreferrer"
+                      >
+                        {t(name)}
+                      </a>
+                    ))}
+                  </div>
+                )}
+                {tryName && (
+                  <button className="z-try" onClick={tryLook}>
+                    {!hair && (
+                      <img
+                        src={"/salon/" + state.look + "-detail.webp"}
+                        alt=""
+                        width="50"
+                        height="50"
+                      />
+                    )}
+                    <span>
+                      {t("Try this look")}
+                      <strong>{tryName}</strong>
+                    </span>
+                  </button>
+                )}
+                {actions.length > 0 && (
+                  <div className="answers">
+                    {actions.map((opt) => (
+                      <button
+                        key={opt}
+                        onClick={() => ask(opt)}
+                        aria-pressed={state.artist === opt || undefined}
+                      >
+                        {t(opt)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {!!current.suggestions?.length && !current.slots?.length && (
+                  <div className="answers z-suggestions">
+                    {current.suggestions.map((opt) => (
+                      <button
+                        key={opt}
+                        onClick={() => ask(opt)}
+                        aria-pressed={state.notes === opt || undefined}
+                      >
+                        {t(opt)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {current.design && !compatible && (
+                  <a className="cta secondary" href={current.design}>
+                    {t(
+                      current.design.startsWith("/hair")
+                        ? "Hair studio"
+                        : "Nail designer",
+                    )}
+                  </a>
+                )}
+                {current.book && !current.slots?.length && (
+                  <button
+                    className="cta"
+                    onClick={() => ask("Find an opening")}
+                  >
+                    <CalendarBlank size={20} />
+                    {t("Find an opening")}
+                  </button>
+                )}
+                {compatible && (
+                  <button className="cta secondary" onClick={() => book()}>
+                    {t("Book my current look")}
+                  </button>
+                )}
+                {!compatible && current.book && (
+                  <button className="z-schedule" onClick={() => book()}>
+                    {t("Check salon times")}
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+          {notice && (
+            <div role="status" className="z-notice">
+              {notice}
+            </div>
+          )}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              ask(text, true);
+            }}
+          >
+            <input
+              ref={input}
+              aria-label={t("Ask Zaya")}
+              lang={lang}
+              autoComplete="off"
+              maxLength={180}
+              placeholder={t("Ask me anything about the salon…")}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
+            <button
+              type="submit"
+              aria-label={t("Send")}
+              disabled={!!pending || !text.trim()}
+            >
+              <PaperPlaneTilt size={21} weight="fill" />
+            </button>
+          </form>
+          <footer>
+            <button
+              onClick={() => {
+                cancel();
+                setTurns([welcome(path, lang, studioInfo())]);
+                setText("");
+              }}
+            >
+              <ArrowCounterClockwise />
+              {t("Start over")}
+            </button>
             {hasStyleTips && (
               <label className="style-tips">
                 <input
@@ -124,163 +477,23 @@ export default function Concierge({ path }) {
                   disabled={!!pending}
                   onChange={(e) => setAI(e.target.checked)}
                 />
-                AI style tips
+                {t("AI style tips")}
               </label>
             )}
-            {ai && (
-              <small>
-                Style questions and selected looks go to OpenAI. Leave out
-                personal details or turn off AI to use the guide.
-              </small>
-            )}
-          </header>
-          <div className="chat-log" ref={log} role="log">
-            {turns.map((t, i) => (
-              <React.Fragment key={i}>
-                {t.user && <div className="said">{t.user}</div>}
-                {t.advice && (
-                  <div className="reply">
-                    <strong>AI style tip</strong>
-                    {t.advice}
-                  </div>
-                )}
-                {t.fallback && (
-                  <p>
-                    AI tips are unavailable. You can still use the salon guide.
-                  </p>
-                )}
-                <div className="reply">{t.text}</div>
-              </React.Fragment>
-            ))}
-            {pending ? (
-              <>
-                <div className="said">{pending}</div>
-                <div role="status" className="reply">
-                  Choosing a look…
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="answers">
-                  {(current.options || services.map((g) => g.name)).map(
-                    (opt) => (
-                      <button
-                        key={opt}
-                        onClick={() => ask(opt)}
-                        aria-pressed={state.artist === opt}
-                      >
-                        {opt}
-                      </button>
-                    ),
-                  )}
-                </div>
-                {!compatible && !!current.suggestions?.length && (
-                  <>
-                    <p>
-                      {state.service === "Pedicures"
-                        ? "Add a finish to your notes"
-                        : "Choose a starting look"}
-                    </p>
-                    <div className="answers">
-                      {current.suggestions.map((opt) => (
-                        <button
-                          key={opt}
-                          onClick={() => ask(opt)}
-                          aria-pressed={state.notes === opt}
-                        >
-                          {opt}
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                )}
-                {compatible && (
-                  <button className="cta" onClick={useLook}>
-                    Book my current look <ArrowRight />
-                  </button>
-                )}
-                {current.design && !compatible && (
-                  <a className="cta" href={current.design}>
-                    {current.design.startsWith("/hair")
-                      ? "Design your hair"
-                      : "Design your nails"}{" "}
-                    <ArrowRight />
-                  </a>
-                )}
-                {current.book &&
-                  !compatible &&
-                  !state.look &&
-                  !(
-                    current.design?.startsWith("/hair") &&
-                    (state.color || state.cut != null)
-                  ) && (
-                    <button
-                      className="cta"
-                      onClick={() => {
-                        setOpen(false);
-                        setPrefs({ ...state, notes: state.notes || "" });
-                      }}
-                    >
-                      Check salon times
-                      {state.artist ? " with " + state.artist : ""}{" "}
-                      <ArrowRight />
-                    </button>
-                  )}
-                {designer && (
-                  <p>
-                    {path === "/hair-designer"
-                      ? "Choose a model and cut. Open Color to mix a shade, then Finish to tune volume and gloss. Save a style card or book your current look."
-                      : "Choose a finish and shape. Tap a nail to edit it individually. Pick a color, add art or lettering, then book your look."}
-                  </p>
-                )}
-                {state.service === "Pedicures" && (
-                  <p>
-                    Pedicure preferences go into your booking notes. The
-                    designer previews hands only.
-                  </p>
-                )}
-              </>
-            )}
-          </div>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              ask(text, true);
-            }}
-          >
-            <input
-              aria-label="Ask about services"
-              maxLength={180}
-              placeholder={
-                ai
-                  ? "Try “Soft nails for a wedding”"
-                  : "Try “Pedicure with Jesse”"
-              }
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-            />
-            <button aria-label="Send question" disabled={!!pending}>
-              <ArrowRight size={22} />
-            </button>
-          </form>
-          <footer>
-            <button
-              onClick={() => {
-                cancel();
-                setTurns([welcome]);
-                setText("");
-              }}
-            >
-              Start over
-            </button>
-            <a href={officialBooking} target="_blank" rel="noopener noreferrer">
-              Request a visit ↗
-            </a>
           </footer>
+          {ai && (
+            <small className="z-info">
+              {t(
+                "Style questions and selected looks go to OpenAI. Omit personal details.",
+              )}
+            </small>
+          )}
         </Dialog>
       )}
       {prefs && (
-        <Suspense fallback={<p>Loading schedule…</p>}>
+        <Suspense
+          fallback={<p role="status">{t("Checking the salon calendar…")}</p>}
+        >
           <Booking
             preferences={prefs}
             setPreferences={setPrefs}

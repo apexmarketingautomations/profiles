@@ -2,7 +2,7 @@
 
 ## Direct appointment calendar
 
-Guests can request appointments from [/book/](/book/), the designers, team pages and Ask Profiles. The server checks salon hours, artist eligibility, existing reservations and overlapping visits for the same phone. New requests reserve the requested time as pending. The guest can use a private receipt link to view the current status or cancel a future visit. The link is a bearer credential and should stay private.
+Guests can request appointments from [/book/](/book/), the designers, team pages and Zaya. The server checks salon hours, artist eligibility, existing reservations and overlapping visits for the same phone. New requests reserve the requested time as pending. The guest can use a private receipt link to view the current status or cancel a future visit. The link is a bearer credential and should stay private.
 
 Approved staff use [/back-office/?calendar=1](/back-office/?calendar=1). Add existing appointments and days off with **Reserve time**. The calendar starts without imported records. Review pending visits, confirm availability with the artist, and confirm, move or decline each request. Approved visits can be saved as client records. Staff can mark started visits complete. The inbox groups pending alerts by artist and refreshes while open. Staff should call guests about changes. Automatic guest texts are off by default. Service durations are planning estimates. Check them before confirming.
 
@@ -72,13 +72,17 @@ Use a dedicated Profiles sandbox and Sample guest. Register the webhook on the S
 
 Run `node --test tests/stripe-pilot.test.mjs tests/pilot.test.mjs` for isolated synthetic events. These tests use a stubbed Checkout endpoint, a temporary SQLite database and generated signing secrets. They cannot verify Stripe account credentials, deployed webhook delivery or Dashboard configuration.
 
-## Ask Profiles and manager drafts
+## Zaya and manager drafts
 
 Both salon addresses use the Railway style service. Only the published Sites origin is allowed to make cross-origin style requests. Staff drafts use a separate server connection. Set the same secret `SALON_DRAFT_TOKEN` on Sites and Railway. Managers can request a briefing from counts, a reply draft from a rating and topic, and a rebooking draft from a service name. Staff review and send messages themselves.
 
+Zaya is the AI beauty concierge. Open /?chat=zaya or add &lang=es, &lang=pt or &lang=fr. Guests can change languages during a chat. The browser provides optional dictation and read-aloud when supported. Dictation starts on a tap, may use a device provider’s speech service, and puts editable text in the composer. No audio goes to the salon API.
+
+Salon facts use the public menu and team profiles. Calendar checks only read availability and published estimates. A suggested design needs a guest tap to try it. A selected time opens the regular English request form, which rechecks availability. The guest must submit it and the salon must confirm.
+
 The public chat has optional AI style tips. It uses Railway's server-only `OPEN_AI_API` or `OPENAI_API_KEY`, with `gpt-4.1-mini` as the default model. Keep these secrets out of all `VITE_` variables.
 
-Guests can turn off style suggestions before sending a typed question. Only the current style question and recognized menu and look selections go to OpenAI with `store: false`. Guests should omit personal details. Menu buttons work locally. The model has no booking, messaging, payment or CRM tools. The salon guide handles requests when AI is unavailable.
+Guests can turn off style suggestions before sending a typed question. Only the current style question, language, recognized studio or service page and menu and look selections go to OpenAI with `store: false`. Guests should omit personal details. Menu buttons work locally. The model has no booking, messaging, payment or CRM tools. The salon guide handles requests when AI is unavailable.
 
 The server allows six requests per IP per minute, three in flight and 200 attempts per UTC day per process. Set `ASK_PROFILES_DAILY_LIMIT` to change the daily allowance or set it to zero to disable calls. These counters reset on restart and are separate per replica. They cannot guarantee a billing cap.
 

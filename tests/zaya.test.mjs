@@ -1,0 +1,234 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  greeting,
+  planQuestion,
+  answerQuestion,
+  bookingDraft,
+} from "../src/salon/zaya.js";
+import { whenRequested, findOpenings } from "../src/salon/zayaSchedule.js";
+import { services, profiles } from "../src/salon/data.js";
+import {
+  label,
+  localize,
+  normalizeQuestion,
+  detectLanguage,
+} from "../src/salon/zayaLanguages.js";
+import { canAskForAdvice } from "../src/salon/askProfiles.js";
+const fixed = new Date("2026-03-06T03:59:00Z"); // Thursday evening in Florida.
+const slots = ["10:00", "14:00", "16:30", "17:00", "17:30", "18:00"].map(
+  (time) => ({ time, assignedArtist: "Jesse" }),
+);
+const read = async (data) => {
+  assert.equal(data.action, "times");
+  return { estimate: 4500, slots };
+};
+const speak = async (q, previous = {}, current = "en") => {
+  const lang = detectLanguage(q, current);
+  const result = await answerQuestion(
+    normalizeQuestion(q, lang),
+    previous,
+    { typed: true, lang, original: q },
+    undefined,
+    read,
+  );
+  return { ...localize(result, lang), lang };
+};
+
+test("Zaya introduces herself and offers relevant actions on the page being viewed", () => {
+  assert.match(greeting("/").text, /Zaya/);
+  assert.match(planQuestion("who are you?").text, /AI beauty concierge/);
+  assert.match(
+    greeting("/nail-designer", { summary: "Short · Almond" }).text,
+    /Almond/,
+  );
+  assert.equal(greeting("/team/jesse").state.artist, "Jesse");
+  assert.equal(greeting("/team/randi-jo").state.artist, "");
+  assert.equal(greeting("/services/hair").options.length, 4);
+  for (const p of profiles) {
+    const step = planQuestion("Tell me about " + p.name);
+    assert.ok(step.text.includes(p.bio));
+    assert.equal(step.links[0][1], "/team/" + p.id + "/");
+  }
+});
+test("Menu, details, artist matching and safe design choices use the actual salon catalog", () => {
+  for (const g of services)
+    for (const service of g.items) {
+      const step = planQuestion("What is " + service.name + "?");
+      assert.equal(step.state.service, service.name);
+      assert.ok(step.text.includes(service.description), service.name);
+      for (const lang of ["es", "pt", "fr"]) {
+        assert.ok(label(service.name, lang));
+        assert.doesNotMatch(localize(step, lang).text, /undefined/);
+      }
+    }
+  assert.equal(planQuestion("Who does glitter nails?").state.artist, "Alisa");
+  assert.equal(planQuestion("Who does a pedicure?").state.artist, "Jesse");
+  assert.equal(planQuestion("Who does lashes?").state.artist, "Sarah");
+  assert.match(planQuestion("Who does hair?").text, /shared|shares/);
+  assert.equal(planQuestion("Book a manicure with Sarah").lookup, undefined);
+  assert.equal(planQuestion("Book a manicure with Sarah").state.artist, "");
+  assert.match(planQuestion("Soft bridal nails").design, /look=blush/);
+  assert.match(planQuestion("Copper French bob").design, /cut=1&color=Copper/);
+  assert.match(
+    planQuestion(
+      "What do you think?",
+      {},
+      { studio: { summary: "Copper bob", tip: "Try less gloss." } },
+    ).text,
+    /Copper bob/,
+  );
+});
+test("Salon calendar is read-only and slot handoff preserves the preferred artist and finish", async () => {
+  const first = await speak("Find an opening");
+  const category = await speak("Nails + Pedicures", first.state);
+  const pedi = await speak("Pedicures", category.state);
+  assert.ok(pedi.slots.length);
+  const who = await speak("Jesse", pedi.state);
+  assert.equal(who.state.artist, "Jesse");
+  const styled = await speak("Glossy red", who.state);
+  const match = await speak("Friday after 4", styled.state);
+  assert.deepEqual(
+    match.slots.map((s) => s.time),
+    ["16:30", "17:00", "17:30"],
+  );
+  assert.match(match.text, /From \$45.00/);
+  assert.deepEqual(bookingDraft(match.state, match.slots[0]), {
+    service: "Pedicures",
+    artist: "Jesse",
+    date: match.state.date,
+    time: "16:30",
+    notes: "Glossy red",
+    fromChat: true,
+  });
+  assert.equal(bookingDraft(match.state).fromChat, false);
+});
+test("Calendar uses Florida time and gives truthful alternatives, including closed dates", async () => {
+  const fri = whenRequested("tomorrow after 4", {}, fixed);
+  assert.equal(fri.date, "2026-03-06");
+  assert.equal(fri.time, "16:00");
+  const sunday = whenRequested("Sunday at 14:00", {}, fixed);
+  const state = { ...sunday, service: "Pedicures", artist: "Jesse" };
+  const next = await findOpenings(state, { read, now: fixed });
+  assert.equal(next.date, "2026-03-10");
+  assert.match(next.message, /closed.*alternative/);
+  assert.equal(next.slots[0].time, "14:00");
+  const alt = await findOpenings(
+    { ...state, date: fri.date, time: "13:30" },
+    { read, now: fixed },
+  );
+  assert.match(alt.message, /nearby/);
+  assert.equal(alt.slots[0].time, "14:00");
+  let reads = 0;
+  const none = await findOpenings(
+    { ...state, artist: "Alisa" },
+    {
+      read: async () => {
+        reads++;
+        return { slots, estimate: null };
+      },
+      now: fixed,
+    },
+  );
+  assert.equal(reads, 5);
+  assert.deepEqual(none.slots, []);
+  assert.match(none.price, /published price/);
+  const invalid = await findOpenings(
+    { ...state, date: "2026-02-30" },
+    { read, now: fixed },
+  );
+  assert.equal(invalid.invalid, true);
+});
+test("Switching languages keeps the visit context and answers in the new language", async () => {
+  const request = await speak(
+    "Quiero una pedicura con Jesse el viernes después de las 4.",
+  );
+  assert.equal(request.lang, "es");
+  assert.match(request.text, /Pedicura.*Jesse/);
+  assert.equal(request.slots[0].time, "16:30");
+  const fr = await speak("Et samedi à 14h ?", request.state, request.lang);
+  assert.equal(fr.lang, "fr");
+  assert.equal(fr.slots[0].time, "14:00");
+  assert.match(fr.text, /Pédicure.*Jesse/);
+  const pt = await speak("Quanto custa?", fr.state, fr.lang);
+  assert.equal(pt.lang, "pt");
+  assert.match(pt.text, /A partir de \$45.00/);
+  assert.equal(pt.state.artist, "Jesse");
+  assert.equal(pt.slots.length, 0);
+  const en = await speak("Friday at noon", pt.state, pt.lang);
+  assert.equal(en.lang, "en");
+  assert.match(en.text, /Pedicures with Jesse/);
+  assert.equal(detectLanguage("Jesse", "es"), "es");
+});
+test("Localized questions cover the staff, menu, directions and calendar", async () => {
+  assert.match((await speak("Qui est Sarah ?")).text, /Cils/);
+  assert.match((await speak("Fale sobre a Alisa")).text, /glitter/);
+  assert.match((await speak("¿Qué incluye la pedicura?")).text, /esmalte/);
+  assert.match((await speak("¿Qué servicios ofrecen?")).text, /categoría/);
+  assert.match((await speak("¿Dónde están?")).text, /Fort Myers/);
+  assert.match((await speak("Qual o horário de sexta?")).text, /sexta-feira/);
+  assert.match((await speak("¿Abren el lunes?")).text, /Cerrado/);
+  const pt = await speak(
+    "Quero marcar uma pedicure com Jesse na sexta-feira às 14h",
+  );
+  assert.match(pt.text, /Horários livres/);
+  assert.equal(pt.slots[0].time, "14:00");
+});
+test("Personal data, cancellations, payments and health questions never trigger the model or a calendar write", async (t) => {
+  let calls = 0;
+  const denied = () => {
+    calls++;
+    throw Error("Unexpected request");
+  };
+  t.mock.method(globalThis, "fetch", denied);
+  for (const q of [
+    "Me llamo Maria",
+    "my phone is 555-555-0199",
+    "Je m’appelle Marie",
+    "Meu nome é Ana",
+    "https://example.test/#visit=abc",
+  ]) {
+    assert.equal(canAskForAdvice(q), false);
+    assert.equal(planQuestion(q).kind, "private");
+  }
+  for (const q of [
+    "Cancel my appointment",
+    "How do I reschedule?",
+    "Can I pay online?",
+    "Is this safe with an allergy?",
+    "Me llamo Maria",
+    "¿Cómo cancelo mi cita?",
+    "Je veux annuler mon rendez-vous",
+  ]) {
+    const lang = detectLanguage(q);
+    const step = await answerQuestion(
+      normalizeQuestion(q, lang),
+      { service: "Manicures" },
+      { original: q, typed: true, ai: true, lang },
+      null,
+      denied,
+    );
+    assert.ok(
+      ["private", "visit", "move", "payment", "health"].includes(step.kind),
+      q,
+    );
+    assert.ok(!step.book);
+  }
+  assert.equal(calls, 0);
+});
+test("No claimed slots when the salon is offline, local suggestions still work", async (t) => {
+  const fail = () => {
+    throw Error("unavailable");
+  };
+  t.mock.method(globalThis, "fetch", fail);
+  const offline = await answerQuestion("Book a manicure", {}, {}, null, fail);
+  assert.equal(offline.kind, "offline");
+  assert.equal(offline.slots, undefined);
+  const tip = await answerQuestion(
+    "Which hair color would go with a navy dress?",
+    {},
+    { typed: true, ai: true },
+  );
+  assert.ok(tip.fallback);
+  assert.equal(tip.state.service, "Color & Highlights");
+});

@@ -1,16 +1,17 @@
 import { team, services, contact } from "./data.js";
-import { artistsFor, daysFor, durationFor, groupFor } from "./schedule.js";
+import { whenRequested } from "./zayaSchedule.js";
+import { artistsFor, durationFor, groupFor } from "./schedule.js";
 import { cuts, shades } from "./hair.js";
 import { presets } from "./presets.js";
 const patterns = [
-  /manicure|\bmani\b/,
-  /pedicure|\bpedi\b|toenail/,
-  /acrylic|gel extension/,
-  /nail art|design.*nail|custom nail|french tip|chrome|glitter/,
+  /manicure|\bmanis?\b|gel polish/,
+  /pedicure|\bpedis?\b|toe(?:s|nail)/,
+  /acrylic|gel extension|gel[ -]x/,
+  /nail art|design.*nail|custom nail|french tip|chrome|glitter|nail design/,
   /repair|^(?!.*lash).*\bfills?\b/,
-  /highlight|balayage|ombr[eé]|hair colou?r|dye/,
+  /highlight|balayage|hair colou?r|colou?r my hair|dye/,
   /gr[ea]y coverage/,
-  /haircut|hair cut|styling|trim/,
+  /haircut|hair cut|styling|trim|\bbob\b|\bbangs\b|\bpixie\b/,
   /blowout|blow dry/,
   /facial(?! wax)/,
   /dermaplan/,
@@ -21,9 +22,12 @@ const patterns = [
   /body wax|leg wax/,
 ];
 const catalog = services.flatMap((g) => g.items);
+export const namedArtist = (q) =>
+  team.find((p) => new RegExp("\\b" + p.id + "\\b", "i").test(q));
 export function interpret(raw, previous = {}, tip = {}) {
   const q = raw.toLowerCase().trim();
-  const named = team.find((p) => new RegExp("\\b" + p.id + "\\b").test(q));
+  const named = namedArtist(q);
+  const preferNails = /nail|mani|pedi|toe/.test(q);
   const cut = tip.cut
     ? cuts.indexOf(tip.cut)
     : cuts.findIndex((c) =>
@@ -41,9 +45,15 @@ export function interpret(raw, previous = {}, tip = {}) {
       q.includes(n.toLowerCase()),
     );
   const color =
-    tip.color || Object.keys(shades).find((c) => q.includes(c.toLowerCase()));
+    tip.color ||
+    (!preferNails &&
+      Object.keys(shades).find((c) => q.includes(c.toLowerCase()))) ||
+    "";
+
   const exact = catalog.find((s) => q.includes(s.name.toLowerCase()));
-  const categoryOnly = services.find((g) => q === g.name.toLowerCase());
+  const categoryOnly = services.find(
+    (g) => q === g.name.toLowerCase() || q === g.shortName.toLowerCase(),
+  );
   const hit =
     catalog.find((s) => s.name === tip.service) ||
     (categoryOnly
@@ -77,9 +87,11 @@ export function interpret(raw, previous = {}, tip = {}) {
     !categoryOnly
   )
     service = previous.service;
+  if (!service && group?.id === "hair" && /colou?r|ombre|ombré/.test(q))
+    service = "Color & Highlights";
   const requested =
     named ||
-    (!/first available/.test(q) && previous.artist
+    (!/first available|anyone|any artist|whoever/.test(q) && previous.artist
       ? team.find((p) => p.name === previous.artist)
       : null);
   if (!group && requested)
@@ -87,23 +99,7 @@ export function interpret(raw, previous = {}, tip = {}) {
   const eligible = requested && group && requested.services.includes(group.id);
   const conflict = requested && group && !eligible;
   const artist = eligible ? requested.name : "";
-  const day = daysFor().find(
-    (d) =>
-      q.includes(d.id) ||
-      new RegExp(
-        "\\b" + d.weekday.toLowerCase() + "(day|sday|nesday|rsday|urday)?\\b",
-      ).test(q),
-  );
-  const time = q.match(/\b(1[0-2]|[1-9])(?::([0-5]\d))?\s*(am|pm)\b/);
-  const chosenTime = time
-    ? String((Number(time[1]) % 12) + (time[3] === "pm" ? 12 : 0)).padStart(
-        2,
-        "0",
-      ) +
-      ":" +
-      (time[2] || "00")
-    : "";
-  const date = day?.id || previous.date || "";
+  const { date, time, constraint, anchor } = whenRequested(q, previous);
   const notes = service === "Pedicures" ? pedi || previous.notes || "" : "";
   const look =
     group?.id === "nails" && service !== "Pedicures"
@@ -115,11 +111,13 @@ export function interpret(raw, previous = {}, tip = {}) {
     date,
     look,
     notes,
-    time: chosenTime || previous.time || "",
-    cut: cut >= 0 ? cut : previous.cut,
-    color: color || previous.color,
+    time,
+    constraint,
+    anchor,
+    cut: group?.id === "hair" ? (cut >= 0 ? cut : previous.cut) : undefined,
+    color: group?.id === "hair" ? color || previous.color : undefined,
   };
-  if (/\bhours|open|closing/.test(q) && !hit)
+  if (/\b(hours|open|closing)\b/.test(q) && !hit && !previous.service)
     return {
       text:
         contact.hours
@@ -129,14 +127,6 @@ export function interpret(raw, previous = {}, tip = {}) {
     };
   if (/phone|address|location|directions/.test(q))
     return { text: contact.address + " · " + contact.phone, state: previous };
-  if (/price|cost|how much/.test(q))
-    return {
-      text:
-        "For current prices call " +
-        contact.phone +
-        " or ask your artist when requesting a visit.",
-      state,
-    };
   if (/real booking|official|live booking/.test(q))
     return {
       text: "Request your visit here. Choose a service and preferred artist, then save your private link to check for confirmation.",
@@ -147,8 +137,8 @@ export function interpret(raw, previous = {}, tip = {}) {
     : "";
   if (!group)
     return {
-      text: "I can help you pick a service, design a look or request a visit. What would you like to explore?",
-      state: {},
+      text: "Let’s narrow it down. Are we thinking nails, hair, skin or lashes?",
+      state,
     };
   const options = group.items.map((i) => i.name);
   const hair = group.id === "hair";
@@ -183,7 +173,7 @@ export function interpret(raw, previous = {}, tip = {}) {
         " service would you like?" +
         (artist ? " I’ll keep " + artist + " selected." : ""),
       options,
-      state,
+      state: { ...state, category: group.id },
       design,
     };
   const suggestions =
@@ -199,15 +189,15 @@ export function interpret(raw, previous = {}, tip = {}) {
   const prompt = notes
     ? "Finish preference · " + notes + ". "
     : look
-      ? "Open the nail designer to customize " + presets[look].name + ". "
+      ? presets[look].name + " is ready to try. "
       : hair
         ? "Try a cut or shade in the hair studio before you book. "
         : "";
   const ask = hair
     ? "Our hair team shares a calendar."
     : artist
-      ? "Your artist is " + artist + "."
-      : "Pick an artist or choose first available.";
+      ? "I’ll keep " + artist + " as your pick."
+      : "Have an artist in mind, or should I find the first opening?";
   return {
     text:
       warn +
@@ -216,8 +206,8 @@ export function interpret(raw, previous = {}, tip = {}) {
       durationFor(service) +
       " min estimated. " +
       prompt +
-      ask +
-      (state.time ? " Check the calendar for that time." : ""),
+      ask,
+    conflict: !!conflict,
     options: hair
       ? []
       : [...artistsFor(service).map((p) => p.name), "First available"],
