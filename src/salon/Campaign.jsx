@@ -8,6 +8,7 @@ import {
 import React, { useEffect, useState, useRef } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "@phosphor-icons/react";
 import { Image } from "./Elements";
+import useCoverFilm from "./useCoverFilm";
 import { presets } from "./presets";
 import { useSwipe } from "./gestures";
 
@@ -84,6 +85,7 @@ export function Campaign() {
     setIndex((i) => (i + delta + chapters.length) % chapters.length);
   };
   const swipe = useSwipe(move);
+  const film = useCoverFilm(index === 0, () => move(-index));
   const paint = (i, back = false) => (
     <div
       key={i}
@@ -150,6 +152,7 @@ export function Campaign() {
               ready !== index &&
               paint(last, true)}
             {paint(index)}
+            {film.video}
             {failed && <span role="status">Photo unavailable</span>}
           </div>
           <svg className="orbit" viewBox="0 0 120 120" aria-hidden="true">
@@ -199,6 +202,7 @@ export function Campaign() {
           >
             <ArrowRight size={18} />
           </button>
+          {film.control}
           <div className="filmstrip">
             {chapters.map((c, i) => (
               <button
