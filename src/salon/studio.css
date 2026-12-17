@@ -106,7 +106,6 @@
 .hair-triptych span {
   width: 33%;
   height: 86%;
-  background-size: 500% 300%;
   border-radius: 150px 150px 6px 6px;
   transition: translate 0.32s;
 }
@@ -247,7 +246,6 @@
   width: 54px;
   height: 54px;
   border-radius: 50%;
-  background-size: 500% 300%;
   background-position: 25% 50%;
   border: 2px solid transparent;
 }
@@ -301,7 +299,6 @@
   width: 100%;
   aspect-ratio: 1;
   border-radius: 6px;
-  background-size: 500% 300%;
 }
 .hair-swatches,
 .hair-methods {

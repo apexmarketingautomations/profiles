@@ -200,7 +200,7 @@ export default function HairStudio() {
             key={h.model + "-" + h.cut + "-" + h.color + "-" + h.method}
             src={image.url}
             alt={describe(h)}
-            initial={{ opacity: 0.8, scale: reduce ? 1 : 1.02 }}
+            initial={{ opacity: reduce ? 1 : 0.94, scale: reduce ? 1 : 1.012 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.24 }}
           />
@@ -469,8 +469,9 @@ export default function HairStudio() {
           Plan a hair consultation <ArrowRight />
         </button>
         <p>
-          Approximate front views on generated models. Demo requests include
-          your look. The salon lists no individual hair stylist.
+          Style previews use generated models. Colors are approximate. Demo
+          requests include your look. The salon lists no individual hair
+          stylist.
         </p>
         <a href={officialBooking} rel="noopener noreferrer" target="_blank">
           Book on STX ↗

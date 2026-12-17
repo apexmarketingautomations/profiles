@@ -1,3 +1,4 @@
+import { tileStyle } from "./hair";
 import Concierge from "./Concierge";
 import { MotionConfig, motion } from "motion/react";
 import { fluid } from "./Interactions";
@@ -580,15 +581,35 @@ function Designer() {
     </>
   );
 }
+function HairDesigner() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  const intro = (
+    <section className="wrap hair-studio">
+      <div className="hair-title">
+        <div className="overline">Interactive hair designer</div>
+        <h1 className="display">
+          Find your <em>style.</em>
+        </h1>
+        <p role="status">Loading hair studio…</p>
+      </div>
+      <div className="hair-left">
+        <div className="hair-frame" style={tileStyle(2, 10)} />
+      </div>
+    </section>
+  );
+  return ready ? (
+    <Suspense fallback={intro}>
+      <HairStudio />
+    </Suspense>
+  ) : (
+    intro
+  );
+}
 function Page({ path }) {
   const profile = profiles.find((p) => path === "/team/" + p.id);
   if (profile) return <ArtistPage person={profile} />;
-  if (path === "/hair-designer")
-    return (
-      <Suspense fallback={<p className="wrap">Loading hair studio…</p>}>
-        <HairStudio />
-      </Suspense>
-    );
+  if (path === "/hair-designer") return <HairDesigner />;
   const service = services.find((s) => s.path === path);
   if (service) return <ServicePage service={service} />;
   switch (path) {

@@ -76,117 +76,185 @@ export function valid(h) {
   );
 }
 const clamp = (n) => Math.max(0, Math.min(1, n));
-const cache = new Map();
-function sheet(i) {
-  if (!cache.has(i))
-    cache.set(
-      i,
-      new Promise((resolve, reject) => {
-        const image = new Image();
-        image.onload = () => resolve(image);
-        image.onerror = () => {
-          cache.delete(i);
-          reject(new Error("Portrait unavailable"));
-        };
-        image.src = "/studio/look-" + i + ".webp";
-      }),
-    );
-  return cache.get(i);
-}
-// Portrait rows have slightly different margins on the first two sheets.
-function rowStart(model, cut) {
-  return [1, 320, model === 2 ? 645 : 629][Math.floor(cut / 5)];
-}
+const path = (model, cut) => "/studio/editorial/" + model + "-" + cut;
 export function tileStyle(model, cut) {
   return {
-    backgroundImage: "url(/studio/look-" + model + ".webp)",
-    backgroundSize: "500% " + (971 / 310) * 100 + "%",
-    backgroundPosition:
-      (cut % 5) * 25 + "% " + (rowStart(model, cut) / (971 - 310)) * 100 + "%",
+    backgroundImage: "url(" + path(model, cut) + ".webp)",
+    backgroundSize: "cover",
+    backgroundPosition: "center",
   };
 }
-// Keep skin, clothing and background separate from the neutral graphite hair.
+const cache = new Map();
+async function load(url) {
+  const img = new Image();
+  img.src = url;
+  await img.decode();
+  return img;
+}
+// Precomputed hair confidence keeps all processing on the device.
+async function prepare(id) {
+  const [img, mask] = await Promise.all([
+    load(id + ".webp"),
+    load(id + "-mask.webp"),
+  ]);
+  const size = img.naturalWidth;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  function pixels(image, blur = 0) {
+    ctx.filter = blur ? "blur(" + blur + "px)" : "none";
+    ctx.drawImage(image, 0, 0);
+    const data = ctx.getImageData(0, 0, size, size).data;
+    ctx.clearRect(0, 0, size, size);
+    return data;
+  }
+  const src = pixels(img),
+    matte = pixels(mask),
+    area = pixels(mask, 12),
+    soft = pixels(img, 2);
+  const bounds = [];
+  // Track face-framing strands along the inner edges of the hair.
+  let left = 0.3,
+    right = 0.7;
+  for (let y = 0; y < size; y++) {
+    const line = y * size;
+    const anchor = Math.round(size * 0.53);
+    let a = anchor,
+      b = anchor;
+    while (a > 0 && matte[4 * (line + a)] < 160) a--;
+    while (b < size && matte[4 * (line + b)] < 160) b++;
+    if (b - a > size * 0.12) {
+      if (a > 0) left += 0.14 * (a / size - left);
+      if (b < size) right += 0.14 * (b / size - right);
+    }
+    bounds.push([left, right]);
+  }
+  return { img, src, matte, area, soft, bounds, size };
+}
+function layer(id) {
+  if (!cache.has(id)) {
+    if (cache.size >= 4) cache.delete(cache.keys().next().value);
+    cache.set(
+      id,
+      prepare(id).catch((e) => {
+        cache.delete(id);
+        throw e;
+      }),
+    );
+  }
+  return cache.get(id);
+}
+const luma = (buf, i) => buf[i] * 0.27 + buf[i + 1] * 0.64 + buf[i + 2] * 0.09;
 export async function portrait(h, original = false) {
-  const img = await sheet(h.model);
-  const c = document.createElement("canvas"),
-    size = 320;
-  c.width = c.height = size;
-  const ctx = c.getContext("2d", { willReadFrequently: true });
-  ctx.drawImage(
-    img,
-    Math.round(((h.cut % 5) * img.width) / 5) + 2,
-    rowStart(h.model, h.cut),
-    319,
-    310,
-    0,
-    0,
-    size,
-    size,
+  const { img, src, matte, area, soft, bounds, size } = await layer(
+    path(h.model, h.cut),
   );
-  if (original) return c;
-  const frame = ctx.getImageData(0, 0, size, size),
-    src = frame.data,
-    dst = ctx.createImageData(size, size);
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  const ctx = c.getContext("2d");
+  if (original) {
+    ctx.drawImage(img, 0, 0);
+    return c;
+  }
+  const frame = ctx.createImageData(size, size),
+    out = frame.data;
   const pigment = h.color
     .slice(1)
     .match(/../g)
     .map((x) => parseInt(x, 16));
-  for (let y = 0; y < size; y++)
+  const brunette = h.color === initial.color;
+  const tone = luma(pigment, 0);
+  const short = h.cut < 5;
+  const strength = h.method;
+  // A luminance curve lifts shadows for lighter dyes while retaining dark roots and specular detail.
+  const curve = new Float32Array(256 * 3);
+  for (let i = 0; i < 256; i++) {
+    const t = clamp((i - 6) / 249);
+    const lift =
+      Math.pow(t, 1.32 - 1.02 * clamp(tone / 225)) *
+      (1 - 0.25 * clamp((tone - 145) / 70) * clamp((44 - i) / 40));
+    const mid = 4 * lift * (1 - lift);
+    for (let k = 0; k < 3; k++)
+      curve[3 * i + k] = 255 * lift + (pigment[k] - tone) * mid * 0.94;
+  }
+  const dyed = new Uint8ClampedArray(src.length);
+  for (let y = 0; y < size; y++) {
+    const v = y / size,
+      [left, right] = bounds[y];
     for (let x = 0; x < size; x++) {
-      const u = x / size - 0.5,
-        v = y / size,
-        i = (y * size + x) * 4;
-      const edge = clamp((Math.abs(u) - 0.105) * 9),
-        top = clamp((0.32 - v) * 10);
-      const weight = Math.max(edge, top);
-      const dx =
-        (h.volume - 50) * 0.25 * Math.sign(u) * edge +
-        h.curl * 0.068 * Math.sin(26 * v) * edge +
-        (h.part - 50) * 0.4 * top * clamp((0.4 - Math.abs(u)) * 5);
-      const sx = Math.min(319, Math.max(0, Math.round(x - dx * weight)));
-      const j = (y * size + sx) * 4,
-        r = src[j],
-        g = src[j + 1],
-        b = src[j + 2],
-        lum = (r + 2 * g + b) / 4;
-      const mask =
-        clamp((185 - lum) / 55) *
-        clamp((34 - (r - b)) / 19) *
-        clamp((26 - (r - g)) / 14) *
-        Math.max(weight, clamp((0.345 - v) * 28));
-      const strand = Math.sin(
-        sx * 0.32 + Math.sin(v * 10) * 1.4 + Math.sin(sx * 0.87) * 0.28,
-      );
-      const ends = clamp((v - 0.17) * 1.55);
-      const mix = {
-        "All over": 1,
-        Balayage: clamp(ends + 0.28 * strand + 0.12),
-        Ombré: ends,
-        Highlights: clamp(0.32 + 0.84 * strand),
-        Lowlights: clamp(0.34 - 0.8 * strand),
-        "Money pieces": clamp(1 - Math.abs(Math.abs(u) - 0.182) * 16),
-        "Root shadow": clamp((v - 0.07) * 4),
-      }[h.method];
-      const sheen =
-        Math.exp(-Math.pow((v - 0.19 - 0.9 * u * u) * 15, 2)) * h.shine * 0.41;
-      const light = clamp((lum - 15) / 115);
-      for (let k = 0; k < 3; k++) {
-        const base = src[j + k],
-          tint = pigment[k] * (0.24 + light * 0.96) + (lum - 58) * 0.54;
-        const toned = h.method === "Lowlights" ? tint * 0.42 : tint;
-        const natural = h.method === "Lowlights" ? base * 1.32 : base;
-        dst.data[i + k] =
-          base +
-          mask *
-            ((toned - natural) * mix +
-              natural -
-              base +
-              sheen +
-              strand * h.texture * 0.08 +
-              (h.shine - 40) * light * 0.22);
+      const i = 4 * (y * size + x),
+        u = x / size;
+      const alpha = clamp((matte[i] - 14) / 208);
+      if (!alpha) continue;
+      const light = luma(src, i),
+        local = luma(soft, i);
+      const detail = light - local;
+      const glint = clamp((light - 44) / 110);
+      const ends = clamp((v - 0.085) * (short ? 3.9 : 1.55));
+      const ribbon = clamp((local - 35 + detail * 0.52) / 85);
+      let amount = 1;
+      switch (strength) {
+        case "Balayage":
+          amount = clamp(ends * 0.78 + 0.65 * ribbon - 0.16);
+          break;
+        case "Ombré":
+          amount = ends * ends * (3 - 2 * ends);
+          break;
+        case "Highlights":
+          amount = ribbon;
+          break;
+        case "Lowlights":
+          amount = 1 - ribbon;
+          break;
+        case "Money pieces":
+          amount =
+            clamp(1 - Math.min(Math.abs(u - left), Math.abs(u - right)) * 10) *
+            clamp(v * 7);
+          break;
+        case "Root shadow":
+          amount = clamp((v - 0.045) * 6.5);
+          break;
       }
-      dst.data[i + 3] = 255;
+      const finish =
+        detail * (h.texture - 25) * 0.013 +
+        (h.shine - 45) * (0.62 * glint - 0.085);
+      for (let k = 0; k < 3; k++) {
+        const base = src[i + k];
+        let dye = brunette
+          ? base
+          : curve[Math.round(light) * 3 + k] + detail * 0.23;
+        if (strength === "Lowlights") dye *= 0.58;
+        else if (brunette && strength !== "All over") dye += light * 0.25;
+        const shade = strength === "Root shadow" ? base * 0.58 : base;
+        dyed[i + k] =
+          base + alpha * (shade + (dye - shade) * amount - base + finish);
+      }
     }
-  ctx.putImageData(dst, 0, 0);
+  }
+  for (let y = 0; y < size; y++) {
+    const v = y / size,
+      top = clamp((0.32 - v) * 7);
+    for (let x = 0; x < size; x++) {
+      const i = (y * size + x) * 4,
+        u = x / size - 0.5;
+      const edge = clamp((Math.abs(u) - 0.08) * 8);
+      const shift =
+        (area[i] / 255) *
+        ((h.volume - 50) * 0.27 * Math.sign(u) * edge +
+          h.curl * 0.08 * Math.sin(v * 24) * edge +
+          (h.part - 50) * 0.32 * top);
+      const pos = Math.max(0, Math.min(size - 1, x - shift)),
+        low = Math.floor(pos),
+        fraction = pos - low;
+      const j = (y * size + low) * 4,
+        b = low === size - 1 ? j : j + 4;
+      const first = matte[j] > 14 ? dyed : src,
+        second = matte[b] > 14 ? dyed : src;
+      for (let k = 0; k < 3; k++)
+        out[i + k] = first[j + k] * (1 - fraction) + second[b + k] * fraction;
+      out[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(frame, 0, 0);
   return c;
 }
