@@ -232,3 +232,85 @@ test("No claimed slots when the salon is offline, local suggestions still work",
   assert.ok(tip.fallback);
   assert.equal(tip.state.service, "Color & Highlights");
 });
+
+test("Repeating the guest's exact closing question gives today's time without an AI or appointment lookup", async (t) => {
+  const denied = () => assert.fail("Hours must come from the salon schedule");
+  t.mock.method(globalThis, "fetch", denied);
+  const ctx = {
+    typed: true,
+    ai: true,
+    path: "/nail-designer",
+    now: new Date("2026-03-06T01:00:00Z"),
+  }; // Thursday 8 PM ET
+  const q = "what time do you close";
+  const first = await answerQuestion(
+    q,
+    { service: "Manicures", artist: "Jesse" },
+    ctx,
+    null,
+    denied,
+  );
+  const second = await answerQuestion(q, first.state, ctx, null, denied);
+  for (const a of [first, second]) {
+    assert.equal(a.kind, "hours");
+    assert.match(a.text, /Today \(Thursday\).*close at 6 PM/);
+    assert.match(a.text, /Fort Myers/);
+    assert.equal(a.lookup, undefined);
+    assert.equal(a.state.artist, "Jesse");
+  }
+  const follow = await answerQuestion(
+    "what about Friday?",
+    second.state,
+    ctx,
+    null,
+    denied,
+  );
+  assert.match(follow.text, /Friday.*close at 8 PM/);
+  assert.match(
+    planQuestion("and Sunday?", follow.state, ctx).text,
+    /Sunday.*Closed/,
+  );
+  assert.equal(planQuestion("Find an opening", second.state, ctx).lookup, true);
+  assert.equal(
+    planQuestion("Open slots for a pedicure?", second.state, ctx).lookup,
+    true,
+  );
+  assert.equal(
+    planQuestion("Weekly hours", second.state, ctx).hours.days.length,
+    0,
+  );
+});
+test("Open now, closed days and opening hours use the Fort Myers clock even across DST", () => {
+  const reply = (q, iso) => planQuestion(q, {}, { now: new Date(iso) }).text;
+  assert.match(
+    reply("when do you open?", "2026-03-06T15:00Z"),
+    /open at 10 AM/,
+  );
+  assert.match(reply("are you open now?", "2026-03-06T15:00Z"), /open now/);
+  assert.match(
+    reply("are you open now?", "2026-03-07T01:00Z"),
+    /closed right now.*\n.*\nNext opening · Saturday 10 AM/,
+  );
+  assert.match(
+    reply("what time do you close", "2026-03-08T15:00Z"),
+    /Sunday.*Closed.*\nNext opening · Tuesday 10 AM/,
+  );
+  assert.match(reply("are you open now?", "2026-03-10T14:00Z"), /open now/);
+  assert.match(
+    reply("how late are you open on Wednesday?", "2026-03-08T15:00Z"),
+    /Wednesday.*8 PM/,
+  );
+});
+test("Closing time and the multilingual caption are translated in all four languages", () => {
+  for (const [q, lang, phrase, caption] of [
+    ["what time do you close", "en", /close at 6 PM/, "Multilingual"],
+    ["¿A qué hora cierran?", "es", /Cerramos a las 6 PM/, "Multilingüe"],
+    ["Que horas vocês fecham?", "pt", /Fechamos às 6 PM/, "Multilíngue"],
+    ["À quelle heure fermez-vous ?", "fr", /Fermeture à 6 PM/, "Multilingue"],
+  ]) {
+    assert.equal(detectLanguage(q), lang);
+    const answer = planQuestion(normalizeQuestion(q, lang), {}, { now: fixed });
+    assert.match(localize(answer, lang).text, phrase);
+    assert.equal(label("Multilingual", lang), caption);
+  }
+});

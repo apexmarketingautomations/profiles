@@ -1,3 +1,4 @@
+import { hoursQuestion, hoursText } from "./zayaHours.js";
 import { privateDetails } from "./zayaPrivacy.js";
 // The live menu, profiles and calendar are the authority for salon facts.
 // Only optional styling advice is delegated to the language model.
@@ -124,7 +125,7 @@ export function greeting(path, studio) {
   };
 }
 
-function facts(q, previous, path, studio) {
+function facts(q, previous, path, studio, now) {
   const answer = (kind, text, links = [], options = []) => ({
     kind,
     text,
@@ -270,38 +271,20 @@ function facts(q, previous, path, studio) {
         " before you head over so there are no surprises.",
       [call, directions],
     );
-  if (
-    /\b(hours?|when (do|are) you (open|close)|closing|close|open late|late nights?|are you open|what time do you open)\b/.test(
-      q,
-    ) &&
-    !/how many hours/.test(q)
-  ) {
-    const h = contact.hours;
-    const day = h.find((d) => q.includes(d.day.toLowerCase()));
-    const { date } = whenRequested(q);
-    const target =
-      day || (date && h[(new Date(date + "T12:00:00Z").getUTCDay() + 6) % 7]);
-    const hours = target
-      ? target.day + " · " + target.label
-      : h.map((d) => d.day.slice(0, 3) + " " + d.label).join("\n");
+  const hours = hoursQuestion(q, previous, now);
+  if (hours)
     return {
       ...answer(
         "hours",
-        (/direction|address|located/.test(q) ? contact.address + "\n" : "") +
-          hours +
-          "\nFort Myers time. " +
-          h
-            .filter((d) => d.closes > "18:00")
-            .map((d) => d.day)
-            .join(" and ") +
-          " are our late nights.",
+        hoursText(hours),
         [directions, call],
-        ["Find an opening"],
+        hours.days.length
+          ? ["Weekly hours", "Find an opening"]
+          : ["Find an opening"],
       ),
-      weekday: target?.day,
-      showAddress: /direction|address|located/.test(q),
+      state: { ...previous, hoursFocus: hours.focus },
+      hours,
     };
-  }
   if (
     /\b(where (are you|is profiles|is the salon)|address|located|location|directions?|phone|call|contact|number|talk to (a )?(human|person)|map)\b/.test(
       q,
@@ -566,10 +549,10 @@ function localStyle(q, previous) {
 export function planQuestion(
   question,
   previous = {},
-  { path = "", studio, typed = false, ai = false } = {},
+  { path = "", studio, typed = false, ai = false, now } = {},
 ) {
   const q = question.toLowerCase().trim();
-  const reply = facts(q, previous, path, studio);
+  const reply = facts(q, previous, path, studio, now);
   if (reply) return reply;
   if (
     /^(yes|sure|yes please|please do|sure thing|ok|okay|si|sim|oui|claro|por favor)[!. ]*$/.test(

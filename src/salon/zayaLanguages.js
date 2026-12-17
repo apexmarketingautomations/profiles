@@ -1,3 +1,4 @@
+import { hoursText } from "./zayaHours.js";
 import { services, contact, profiles } from "./data.js";
 import { durationFor } from "./schedule.js";
 export const languages = {
@@ -61,6 +62,11 @@ const words = {
     "Ondulations effet plage",
   ],
   "Ask Zaya": ["Pregúntale a Zaya", "Fale com a Zaya", "Parler à Zaya"],
+  "Weekly hours": [
+    "Horario semanal",
+    "Horário semanal",
+    "Horaires de la semaine",
+  ],
   Multilingual: ["Multilingüe", "Multilíngue", "Multilingue"],
   "AI beauty concierge": [
     "Asistente de belleza con IA",
@@ -325,20 +331,20 @@ export function detectLanguage(q, current = "en") {
   )
     return "fr";
   if (
-    /\b(ola|oi|obrigad[ao]|voce|quero|penteados|servicos|preciso|amanha|quarta|segunda|depois das|salao|fazer|gostei|fale|quem|dias livres|marcar|meu|minha|quinta|escolher|consigo|cabelo|unhas?|onde|salao|tenho|posso|gostaria|amanha|custa|horarios? livres|agendar|cilios|sobrancelhas|sexta|terca|quinta|escova|quanto|voces|abrem|preco|pedicure com)\b/.test(
+    /\b(ola|oi|fecham?|fechamento|que horas|hoje|obrigad[ao]|voce|quero|penteados|servicos|preciso|amanha|quarta|segunda|depois das|salao|fazer|gostei|fale|quem|dias livres|marcar|meu|minha|quinta|escolher|consigo|cabelo|unhas?|onde|salao|tenho|posso|gostaria|amanha|custa|horarios? livres|agendar|cilios|sobrancelhas|sexta|terca|quinta|escova|quanto|voces|abrem|preco|pedicure com)\b/.test(
       s,
     )
   )
     return "pt";
   if (
-    /\b(hola|peinados|servicios|me llamo|mi nombre|mi numero|mi cita|dime|hablame|horario|cuando|cuestan|despues de las|buen[ao]s|quiero|quisiera|necesito|precio|una|usted|gracias|donde|cuanto|cuesta|cita|unas|pelo|cabello|pedicura|manicura|pestan[ao]s|cejas|tienen|abren|horarios|manana|lunes|martes|miercoles|jueves|viernes|sabado|puedo|quien|recomiendas)\b/.test(
+    /\b(hola|cierran?|cierre|hoy|hasta que hora|peinados|servicios|me llamo|mi nombre|mi numero|mi cita|dime|hablame|horario|cuando|cuestan|despues de las|buen[ao]s|quiero|quisiera|necesito|precio|una|usted|gracias|donde|cuanto|cuesta|cita|unas|pelo|cabello|pedicura|manicura|pestan[ao]s|cejas|tienen|abren|horarios|manana|lunes|martes|miercoles|jueves|viernes|sabado|puedo|quien|recomiendas)\b/.test(
       s,
     ) ||
     /[¿¡]/.test(q)
   )
     return "es";
   if (
-    /\b(bonjour|coiffures|salut|merci|qui|est.ce|deplacer|annuler|mes|c.est|prestations|lundi|mardi|mercredi|jeudi|dimanche|ou se trouve|vous|je|j.aimerais|une|mes|ouvert|combien|coiffeuse|cheveux|ongles|cils|sourcils|manucure|demain|vendredi|samedi|rendez|horaires|prix|quelle|pourrais|quel|est-ce|conseilles)\b/.test(
+    /\b(bonjour|ferme[ezs]?|fermeture|ouverture|coiffures|salut|merci|qui|est.ce|deplacer|annuler|mes|c.est|prestations|lundi|mardi|mercredi|jeudi|dimanche|ou se trouve|vous|je|j.aimerais|une|mes|ouvert|combien|coiffeuse|cheveux|ongles|cils|sourcils|manucure|demain|vendredi|samedi|rendez|horaires|prix|quelle|pourrais|quel|est-ce|conseilles)\b/.test(
       s,
     )
   )
@@ -369,10 +375,17 @@ const phrases = [
     "appointment",
     "marcar (um )?horario|agendar (um )?horario|horarios? (libres?|disponibles?|disponiveis)|citas? disponibles|hora livre|horarios? livres?|disponibilidade|marcar hora|rendez.vous disponible",
   ],
+  ["hours", "horario de atencion|horario de funcionamento|horarios?|horaires"],
   [
-    "hours",
-    "horario de atencion|horario de funcionamento|horarios?|a que hora|horaires|abri[sr]|abren|abre|abertos?|abiert[oa]s?|ouvr(ez|e)|ouvert[es]*|cierra[n]?|fecha[m]?",
+    "close",
+    "cierran?|cierre|hasta que hora|fecham?|fechamento|fermez|ferme|fermeture",
   ],
+  [
+    "open",
+    "abri[sr]|abren|abre[m]?|abertos?|abiert[oa]s?|ouvr(ez|e)|ouvert[es]*|ouverture",
+  ],
+  ["now", "ahora|agora|maintenant"],
+  ["closed", "cerrad[oa]s?|fechad[oa]s?|fermee?s?"],
   [
     "directions",
     "ou se trouve|ou est le salon|donde|direccion|ubicacion|como llegar|onde|endereco|como chegar|adresse|ou etes.vous|itineraire",
@@ -837,23 +850,7 @@ export function localize(step, lang) {
     : "";
   const who = state.artist ? " · " + state.artist : "";
   let text = msg(kind);
-  if (kind === "hours")
-    text =
-      (step.showAddress ? contact.address + "\n" : "") +
-      contact.hours
-        .map((d, i) =>
-          step.weekday && step.weekday !== d.day
-            ? ""
-            : new Intl.DateTimeFormat(locales[lang], {
-                weekday: "long",
-                timeZone: "UTC",
-              }).format(Date.UTC(2024, 0, 1 + i)) +
-              " · " +
-              (d.opens ? d.label : say("Cerrado", "Fechado", "Fermé")),
-        )
-        .filter(Boolean)
-        .join("\n") +
-      "\nFort Myers, FL";
+  if (kind === "hours") text = hoursText(step.hours, lang);
   if (kind === "switch")
     text =
       say(
