@@ -84,7 +84,7 @@ test("the presentation has working local links, only the official external booki
         ? "404.html"
         : (path === "/" ? "" : path.slice(1) + "/") + "index.html";
     const doc = await readFile("dist/client/" + file, "utf8");
-    const excluded = ["/book", "/requests", "/404"].includes(path);
+    const excluded = ["/book", "/requests", "/back-office", "/404"].includes(path);
     assert.match(
       doc,
       excluded

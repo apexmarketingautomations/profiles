@@ -1,0 +1,651 @@
+import React, { useEffect, useState } from "react";
+import QRCode from "qrcode";
+import { services } from "./data";
+import "./office.css";
+
+const value = (p) =>
+  (p.kind === "percent" ? p.amount + "%" : "$" + p.amount) + " off";
+const date = (s) =>
+  new Date(s + "T12:00:00").toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+const parseCode = (s) =>
+  s.trim().split("#pass=").pop().replace(/[ -]/g, "").toUpperCase();
+const initialCode = parseCode(location.hash);
+const signout = "/signout-with-chatgpt?return_to=/back-office/";
+
+function Ticket({ pass }) {
+  const [src, set] = useState("");
+  useEffect(() => {
+    QRCode.toDataURL(location.origin + "/back-office/#pass=" + pass.code, {
+      width: 600,
+      margin: 4,
+    })
+      .then(set)
+      .catch(() => set("error"));
+  }, [pass.code]);
+  return (
+    <div className="ticket">
+      {src === "error"
+        ? "Use the manual code"
+        : src && (
+            <>
+              <img
+                width="200"
+                height="200"
+                src={src}
+                alt="Single-use discount QR"
+              />
+              <a download={"Profiles-" + pass.code + ".png"} href={src}>
+                Download QR ↓
+              </a>
+            </>
+          )}
+      <code>{pass.code}</code>
+    </div>
+  );
+}
+
+async function scan(file) {
+  const { default: read } = await import("jsqr");
+  const bitmap = await createImageBitmap(file);
+  const canvas = document.createElement("canvas");
+  const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
+  canvas.width = bitmap.width * scale;
+  canvas.height = bitmap.height * scale;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return (
+    read(
+      ctx.getImageData(0, 0, canvas.width, canvas.height).data,
+      canvas.width,
+      canvas.height,
+    )?.data || ""
+  );
+}
+
+export default function Office() {
+  const [data, set] = useState(null),
+    [auth, gate] = useState(0),
+    [busy, wait] = useState(true),
+    [error, warn] = useState("");
+  const [page, view] = useState("Clients"),
+    [id, select] = useState(""),
+    [code, pick] = useState(""),
+    [query, search] = useState(""),
+    [confirm, ask] = useState("");
+  const [kind, unit] = useState("percent");
+  const client = data?.clients.find((c) => c.id === id);
+  const pass = data?.passes.find((p) => p.code === code);
+  const status = (p) =>
+    p.state === "active" && p.expires < data.today ? "expired" : p.state;
+  const active = data?.passes.filter((p) => status(p) === "active").length;
+  const owner = (p) => data.clients.find((c) => c.id === p.client);
+  function go(next, c = "", p = "") {
+    view(next);
+    select(c);
+    pick(p);
+    ask("");
+    warn("");
+    search("");
+    window.scrollTo(0, 0);
+  }
+  function lookup(input, db = data) {
+    const p = db.passes.find((p) => p.code === parseCode(input));
+    if (p) go("Review", p.client, p.code);
+    else {
+      go("Verify");
+      warn("No matching discount. Check the code or try another photo.");
+    }
+  }
+  async function sync(payload, first = false) {
+    wait(true);
+    warn("");
+    ask("");
+    try {
+      const request = async (body) => {
+        const r = await fetch(
+          "/api/office",
+          body
+            ? {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(body),
+              }
+            : { cache: "no-store" },
+        );
+        if ([401, 403].includes(r.status)) {
+          gate(r.status);
+          set(null);
+          throw Error("");
+        }
+        const result = await r.json();
+        if (!r.ok)
+          throw Object.assign(Error(result.error), { status: r.status });
+        return result;
+      };
+      let saved, conflict;
+      if (payload)
+        try {
+          saved = await request(payload);
+        } catch (e) {
+          if (e.status !== 409) throw e;
+          conflict = e.message;
+        }
+      const db = await request();
+      set(db);
+      gate(0);
+      if (first) {
+        const pending = initialCode || sessionStorage.getItem("officePass");
+        sessionStorage.removeItem("officePass");
+        if (pending) {
+          history.replaceState(null, "", location.pathname);
+          lookup(pending, db);
+        }
+      } else if (saved?.id) go("Client", saved.id);
+      else if (saved?.code || code) lookup(saved?.code || code, db);
+      else if (conflict) go("Clients");
+      if (conflict) warn(conflict);
+    } catch (e) {
+      warn(
+        e.message
+          ? e.status
+            ? e.message
+            : "Connection interrupted. Refresh and check the record before retrying."
+          : "",
+      );
+    } finally {
+      wait(false);
+    }
+  }
+  useEffect(() => {
+    if (/^[A-F0-9]{20}$/.test(initialCode))
+      sessionStorage.setItem("officePass", initialCode);
+    sync(null, true);
+    const restore = (e) => {
+      if (e.persisted) location.reload();
+    };
+    window.addEventListener("pageshow", restore);
+    return () => window.removeEventListener("pageshow", restore);
+  }, []);
+  const button = (text, fn, cls = "") => (
+    <button type="button" className={cls} disabled={busy} onClick={fn}>
+      {text}
+    </button>
+  );
+  const rows = (list) =>
+    list.length ? (
+      list.map((p) => (
+        <button
+          key={p.code}
+          className="record"
+          onClick={() => go("Review", p.client, p.code)}
+        >
+          <span>
+            {p.title} · {value(p)}
+            <small>
+              {owner(p)?.name} · {p.service} · Through {date(p.expires)}
+            </small>
+          </span>
+          <b data-state={status(p)}>{status(p)}</b>
+        </button>
+      ))
+    ) : (
+      <p>No discounts to show.</p>
+    );
+  const matches = (...fields) =>
+    fields.join(" ").toLowerCase().includes(query.trim().toLowerCase());
+  const editing = page === "Edit discount";
+  const profile = page === "New client" || page === "Edit client";
+  return (
+    <div className="office">
+      <div className="office-bar">
+        <a href="/" className="word">
+          Profiles <em>Downtown</em>
+        </a>
+        {data ? (
+          <a target="_top" href={signout}>
+            Sign out
+          </a>
+        ) : (
+          <a href="/">← Salon</a>
+        )}
+      </div>
+      <main>
+        <div className="eyebrow">Staff only &nbsp; / &nbsp; Fort Myers</div>
+        <h1>
+          Back <em>office.</em>
+        </h1>
+        {data && (
+          <>
+            <div className="office-bar office-tabs">
+              {["Clients", "Discounts", "Verify"].map((n) => (
+                <React.Fragment key={n}>
+                  {button(n, () => go(n), page === n ? "pink" : "")}
+                </React.Fragment>
+              ))}
+              {button("Refresh", () => sync(), "link")}
+            </div>
+            <p>
+              {data.clients.length}{" "}
+              {data.clients.length === 1 ? "client" : "clients"} &nbsp; · &nbsp;{" "}
+              {active} active {active === 1 ? "discount" : "discounts"}
+              &nbsp; · &nbsp;{" "}
+              {data.passes.filter((p) => p.state === "redeemed").length}{" "}
+              redeemed
+            </p>
+          </>
+        )}
+        {error && <p role="alert">{error}</p>}
+        <div className="panel" aria-busy={busy}>
+          {!data ? (
+            <>
+              <h2>
+                {auth === 403
+                  ? "Account not authorized"
+                  : auth === 401
+                    ? "Staff sign-in"
+                    : busy
+                      ? "Checking access…"
+                      : "Connection unavailable"}
+              </h2>
+              {auth ? (
+                <>
+                  <p>
+                    Only approved salon accounts can access client records and
+                    discounts.
+                  </p>
+                  <a
+                    className="pink"
+                    target="_top"
+                    href={
+                      auth === 403
+                        ? signout
+                        : "/signin-with-chatgpt?return_to=/back-office/"
+                    }
+                  >
+                    {auth === 403
+                      ? "Sign out to switch accounts"
+                      : "Sign in with ChatGPT"}
+                  </a>
+                </>
+              ) : (
+                !busy && button("Retry", () => sync(null, true))
+              )}
+            </>
+          ) : (
+            <>
+              {["Clients", "Discounts"].includes(page) && (
+                <>
+                  <div className="office-bar">
+                    <h2>{page}</h2>
+                    {button(
+                      page === "Clients" || !data.clients.length
+                        ? "+ New client"
+                        : "+ Issue discount",
+                      () => {
+                        unit("percent");
+                        go(
+                          page === "Clients" || !data.clients.length
+                            ? "New client"
+                            : "Issue discount",
+                        );
+                      },
+                      "pink",
+                    )}
+                  </div>
+                  <input
+                    type="search"
+                    aria-label="Search records"
+                    placeholder={
+                      page === "Clients"
+                        ? "Search name or contact"
+                        : "Search client, offer, service or code"
+                    }
+                    value={query}
+                    onChange={(e) => search(e.target.value)}
+                  />
+                  {page === "Clients" ? (
+                    data.clients.some((c) => matches(c.name, c.contact)) ? (
+                      data.clients
+                        .filter((c) => matches(c.name, c.contact))
+                        .map((c) => (
+                          <button
+                            key={c.id}
+                            className="record"
+                            onClick={() => go("Client", c.id)}
+                          >
+                            <span>
+                              {c.name}
+                              <small>{c.contact}</small>
+                            </span>
+                            ›
+                          </button>
+                        ))
+                    ) : (
+                      <p>
+                        {query
+                          ? "No clients found."
+                          : "Add a client to issue the first single-use discount."}
+                      </p>
+                    )
+                  ) : (
+                    rows(
+                      data.passes.filter((p) =>
+                        matches(owner(p)?.name, p.title, p.service, p.code),
+                      ),
+                    )
+                  )}
+                </>
+              )}
+              {profile && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    sync({
+                      action: "client",
+                      id: client?.id,
+                      version: client?.version,
+                      ...Object.fromEntries(new FormData(e.target)),
+                    });
+                  }}
+                >
+                  <h2>{page}</h2>
+                  <label>
+                    Name
+                    <input
+                      name="name"
+                      required
+                      maxLength={90}
+                      defaultValue={client?.name}
+                    />
+                  </label>
+                  <label>
+                    Phone or email
+                    <input
+                      name="contact"
+                      maxLength={150}
+                      defaultValue={client?.contact}
+                    />
+                  </label>
+                  <label>
+                    Service preferences
+                    <textarea
+                      name="notes"
+                      maxLength={600}
+                      placeholder="Leave out payment and health information"
+                      defaultValue={client?.notes}
+                    />
+                  </label>
+                  <div className="office-actions">
+                    <button className="pink" disabled={busy}>
+                      Save client
+                    </button>
+                    {button("Cancel", () =>
+                      go(client ? "Client" : "Clients", id),
+                    )}
+                  </div>
+                </form>
+              )}
+              {page === "Client" && client && (
+                <>
+                  <div className="office-bar">
+                    <h2>{client.name}</h2>
+                    {button("Edit client", () => go("Edit client", id))}
+                  </div>
+                  <p>{client.contact}</p>
+                  <p>{client.notes}</p>
+                  <div className="office-bar">
+                    <h3>Discount history</h3>
+                    {button(
+                      "+ Issue discount",
+                      () => {
+                        unit("percent");
+                        go("Issue discount", id);
+                      },
+                      "pink",
+                    )}
+                  </div>
+                  {rows(data.passes.filter((p) => p.client === id))}
+                </>
+              )}
+              {(editing || page === "Issue discount") && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const fields = Object.fromEntries(new FormData(e.target));
+                    sync({
+                      ...fields,
+                      amount: Number(fields.amount),
+                      kind,
+                      action: editing ? "edit" : "issue",
+                      code,
+                      version: pass?.version,
+                    });
+                  }}
+                >
+                  <h2>{page}</h2>
+                  {editing ? (
+                    <p>
+                      {client.name} · Changes apply to the existing QR code.
+                    </p>
+                  ) : (
+                    <label>
+                      Client
+                      <select required name="client" defaultValue={id}>
+                        <option value="">Choose a client</option>
+                        {data.clients.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name} {c.contact}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  <label>
+                    Offer name
+                    <input
+                      name="title"
+                      required
+                      maxLength={60}
+                      placeholder="Birthday treat"
+                      defaultValue={pass?.title}
+                    />
+                  </label>
+                  <div className="office-actions">
+                    <label>
+                      Amount
+                      <input
+                        name="amount"
+                        required
+                        type="number"
+                        min="1"
+                        max={kind === "percent" ? 100 : 9999}
+                        defaultValue={pass?.amount}
+                      />
+                    </label>
+                    <label>
+                      Type
+                      <select
+                        value={kind}
+                        onChange={(e) => unit(e.target.value)}
+                      >
+                        <option value="percent">% off</option>
+                        <option value="dollars">$ off</option>
+                      </select>
+                    </label>
+                  </div>
+                  <label>
+                    Service
+                    <select name="service" defaultValue={pass?.service}>
+                      <option>All services</option>
+                      {services.map((g) => (
+                        <optgroup key={g.id} label={g.name}>
+                          {g.items.map((i, j) => (
+                            <option key={j}>{i.name}</option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Valid through (Fort Myers time)
+                    <input
+                      required
+                      type="date"
+                      name="expires"
+                      min={data.today}
+                      defaultValue={
+                        pass?.expires >= data.today ? pass.expires : ""
+                      }
+                    />
+                  </label>
+                  <div className="office-actions">
+                    <button disabled={busy} className="pink">
+                      {editing ? "Save changes" : "Create single-use QR"}
+                    </button>
+                    {button("Cancel", () =>
+                      go(
+                        pass ? "Review" : client ? "Client" : "Discounts",
+                        id,
+                        code,
+                      ),
+                    )}
+                  </div>
+                </form>
+              )}
+              {page === "Verify" && (
+                <>
+                  <h2>Verify a discount</h2>
+                  <p>
+                    Scan with your phone camera or choose a QR image here.
+                    Scanning only opens the offer for review.
+                  </p>
+                  <label>
+                    QR photo
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={busy}
+                      onChange={async (e) => {
+                        const f = e.target.files[0];
+                        if (!f) return;
+                        e.target.value = "";
+                        wait(true);
+                        try {
+                          lookup(await scan(f));
+                        } catch {
+                          warn("Could not read photo. Enter the code below.");
+                        } finally {
+                          wait(false);
+                        }
+                      }}
+                    />
+                  </label>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      lookup(e.target.elements.manual.value);
+                    }}
+                  >
+                    <label>
+                      Code or QR link
+                      <input name="manual" required />
+                    </label>
+                    <button className="pink" disabled={busy}>
+                      Look up discount
+                    </button>
+                  </form>
+                </>
+              )}
+              {page === "Review" && pass && (
+                <div className="review">
+                  <div>
+                    <b data-state={status(pass)}>{status(pass)}</b>
+                    <h2>{value(pass)}</h2>
+                    <h3>{pass.title}</h3>
+                    <p>
+                      {pass.service} · Valid through {date(pass.expires)}
+                    </p>
+                    {button(
+                      client.name + " · View client",
+                      () => go("Client", id),
+                      "link",
+                    )}
+                    <p>{client.contact}</p>
+                    {pass.closed && (
+                      <p>
+                        Closed{" "}
+                        {new Date(pass.closed).toLocaleString("en-US", {
+                          timeZone: "America/New_York",
+                        })}{" "}
+                        ET
+                      </p>
+                    )}
+                    {status(pass) === "active" &&
+                      (confirm ? (
+                        <>
+                          <p>
+                            Confirm{" "}
+                            {confirm === "redeem"
+                              ? "redemption"
+                              : "cancellation"}{" "}
+                            for {client.name}? This permanently closes the code.
+                          </p>
+                          <div className="office-actions">
+                            {button(
+                              "Confirm " + confirm,
+                              () =>
+                                sync({
+                                  action: confirm,
+                                  code,
+                                  version: pass.version,
+                                }),
+                              "pink",
+                            )}
+                            {button("Cancel", () => ask(""))}
+                          </div>
+                        </>
+                      ) : (
+                        <div className="office-actions">
+                          {button("Redeem", () => ask("redeem"), "pink")}
+                          {button("Edit discount", () => {
+                            unit(pass.kind);
+                            go("Edit discount", id, code);
+                          })}
+                          {button("Void", () => ask("void"))}
+                        </div>
+                      ))}
+                    {!confirm &&
+                      button(
+                        "Copy offer to a new QR",
+                        () => {
+                          unit(pass.kind);
+                          go("Issue discount", "", code);
+                        },
+                        "link",
+                      )}
+                  </div>
+                  {status(pass) === "active" ? (
+                    <Ticket key={code} pass={pass} />
+                  ) : (
+                    <code>{code}</code>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+        {data && (
+          <p>
+            Apply the discount manually at checkout. This workspace does not
+            update STX or process payments.
+          </p>
+        )}
+      </main>
+    </div>
+  );
+}

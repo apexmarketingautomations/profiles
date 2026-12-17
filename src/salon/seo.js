@@ -75,11 +75,12 @@ const pages = {
     "Try a sample appointment. Real appointments are handled separately through the salon’s STX portal.",
   ],
   "/requests": ["Demo inbox", "Sample requests in this browser tab only."],
+  "/back-office": ["Staff back office","Private client and discount management."],
   "/404": ["Page not found", "Return to the salon guide."],
 };
 export const routes = Object.keys(pages);
 const discoverable = routes.filter(
-  (p) => !["/book", "/requests", "/404"].includes(p),
+  (p) => !["/book", "/requests", "/back-office", "/404"].includes(p),
 );
 const escape = (s) =>
   s
@@ -218,7 +219,7 @@ export function headFor(path) {
       ? "team"
       : path === "/hair-designer"
         ? "hair"
-        : ["/", "/requests", "/404"].includes(path)
+        : ["/", "/requests", "/back-office", "/404"].includes(path)
           ? "home"
           : path.split("/").pop()) +
     ".jpg";

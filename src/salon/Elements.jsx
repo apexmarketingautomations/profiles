@@ -249,6 +249,7 @@ export function Footer() {
         <small>
           Profiles Downtown · Website concept ·{" "}
           <a href="/requests">Demo inbox</a>
+          <a href="/back-office/" rel="nofollow">Staff sign-in</a>
         </small>
       </div>
     </footer>

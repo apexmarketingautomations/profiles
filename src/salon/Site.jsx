@@ -791,7 +791,7 @@ function Page({ path }) {
       );
   }
 }
-export function Site({ path }) {
+function PublicSite({ path }) {
   useEffect(() => enterSections(), []);
   const designer = path === "/nail-designer";
   const quick =
@@ -843,4 +843,18 @@ export function Site({ path }) {
       </div>
     </MotionConfig>
   );
+}
+
+function OfficeShell() {
+  const [Editor, setEditor] = useState(null);
+  useEffect(() => {
+    import("./Office.jsx")
+      .then((module) => setEditor(() => module.default))
+      .catch(() => setEditor(() => () => <a href="/back-office/">Retry staff access</a>));
+  }, []);
+  return <div data-route="/back-office">{Editor ? <Editor /> : <p role="status">Opening staff workspace…</p>}</div>;
+}
+
+export function Site({ path }) {
+  return path === "/back-office" ? <OfficeShell /> : <PublicSite path={path} />;
 }

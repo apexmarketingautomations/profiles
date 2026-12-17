@@ -1,0 +1,22 @@
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+export function fixture() {
+  const sql = new DatabaseSync(":memory:");
+  sql.exec(
+    readFileSync(
+      new URL("../drizzle/0000_salon_crm.sql", import.meta.url),
+      "utf8",
+    ),
+  );
+  const DB = {
+    prepare(query) {
+      const stmt = sql.prepare(query);
+      return {
+        bind: (...args) => ({ run: () => ({ meta: stmt.run(...args) }) }),
+        select: () => ({ results: stmt.all() }),
+      };
+    },
+    batch: (items) => items.map((item) => item.select()),
+  };
+  return { sql, DB, SALON_STAFF_EMAILS: "staff@example.test" };
+}

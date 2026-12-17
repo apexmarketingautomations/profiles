@@ -1,0 +1,224 @@
+.office {
+  min-height: 100svh;
+  background:
+    radial-gradient(ellipse 64% 430px at 92% 0, #420c28, transparent), #090809;
+  color: #fffafd;
+  padding: 0 5vw 72px;
+  font:
+    500 15px/1.55 Montserrat,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.office .office-bar,
+.office .office-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.office > .office-bar {
+  padding: 24px 0;
+  border-bottom: 1px solid #ffffff26;
+}
+.office .word {
+  font: italic 28px var(--face, Georgia);
+  letter-spacing: -1px;
+  color: white;
+}
+.office main {
+  max-width: 960px;
+  margin: clamp(30px, 6vw, 84px) auto;
+}
+.office .eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.office h1,
+.office h2 {
+  font: 400 clamp(56px, 9vw, 108px)/1 var(--face, Georgia);
+  letter-spacing: -0.055em;
+  margin: 10px 0 32px;
+  color: white;
+  text-transform: none;
+}
+.office h2 {
+  font-size: clamp(32px, 5vw, 52px);
+  margin: 12px 0 20px;
+}
+.office h3 {
+  font:
+    600 19px/1.4 Montserrat,
+    sans-serif;
+  margin: 16px 0;
+}
+.office em,
+.office a,
+.office button.link {
+  color: var(--accent);
+}
+.office p,
+.office small {
+  display: block;
+  color: #d6cbd2;
+  margin: 16px 0;
+  white-space: pre-wrap;
+  font-size: 14px;
+}
+.office small {
+  margin: 4px 0 0;
+  font-weight: 400;
+}
+.office .panel {
+  padding: clamp(18px, 4vw, 44px);
+  border: 1px solid #41353c;
+  border-radius: 24px;
+  background: #151215;
+  box-shadow: 0 24px 80px #0006;
+}
+.office button,
+.office a.pink {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 40px;
+  min-height: 44px;
+  border: 1px solid #ffffff42;
+  padding: 11px 20px;
+  background: transparent;
+  color: white;
+  font:
+    650 14px/1.4 Montserrat,
+    sans-serif;
+  cursor: pointer;
+  text-decoration: none;
+}
+.office .office-actions {
+  justify-content: flex-start;
+  margin: 16px 0;
+}
+.office .office-tabs {
+  justify-content: flex-start;
+}
+.office .office-tabs .link {
+  margin-left: auto;
+}
+.office button.link {
+  border: none;
+  padding-inline: 0;
+}
+.office button.pink,
+.office a.pink {
+  background: var(--accent);
+  border-color: transparent;
+  color: #160210;
+}
+.office button:hover {
+  border-color: var(--accent);
+}
+.office button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.office label {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+  margin: 16px 0;
+  flex: 1 1 130px;
+  min-width: 0;
+}
+.office .office-actions label {
+  margin: 0;
+}
+.office :is(input, select, textarea) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 8px 0 16px;
+  background: #080708;
+  color: white;
+  border: 1px solid #574752;
+  padding: 13px;
+  font:
+    500 16px/1.4 Montserrat,
+    sans-serif;
+  border-radius: 12px;
+}
+.office :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.office .record {
+  --hover-scale: 1.01;
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  gap: 12px;
+  border: 0;
+  border-top: 1px solid #fff2;
+  border-radius: 0;
+  padding: 20px 4px;
+  font-size: 16px;
+}
+.office .record:hover {
+  color: var(--accent);
+}
+.office [data-state] {
+  display: inline-block;
+  font-size: 11px;
+  color: #ccc;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-radius: 30px;
+  background: #ffffff10;
+  padding: 6px 11px;
+}
+.office [data-state="active"] {
+  background: #472036;
+  color: #ff9dcf;
+}
+.office .review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 230px;
+  gap: 28px;
+  align-items: center;
+}
+.office .ticket {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+.office .ticket img {
+  border-radius: 14px;
+  max-width: 100%;
+  height: auto;
+}
+.office [role="alert"] {
+  color: #ffadd2;
+}
+@media (max-width: 680px) {
+  .office .review {
+    grid-template-columns: 100%;
+  }
+  .office .office-tabs {
+    gap: 5px;
+  }
+  .office .office-tabs button {
+    padding: 8px;
+    font-size: 12px;
+  }
+  .office .word {
+    font-size: 22px;
+  }
+  .office > .office-bar {
+    font-size: 12px;
+  }
+  .office .office-tabs .link {
+    margin-left: 0;
+  }
+}
