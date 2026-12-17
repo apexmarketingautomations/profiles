@@ -862,13 +862,20 @@
   margin: 4px 0;
 }
 .concierge .chat-log [data-latest]:focus {outline:none;}
+.concierge .z-advice:last-child {margin:0;}
+.z-edits .answers button {text-decoration:none;}
+.z-picks button:last-child:nth-child(odd) {grid-column:1/-1;justify-content:center;}
+.concierge .answers button:is(:hover,:focus-visible){background:#511a35;color:#fff6fb;border-color:#ffabcb;}
+.visit-fields .z-separate {margin:0 0 14px;border-left:2px solid #ec73ab;padding-left:10px;}
+.z-proof{padding:28px 12px;color:#f9cbdf;background:#24131d;border-radius:14px;}
+
 .z-primary + .z-notice,
 .z-next {
   font-size: 13px;
   color: #ffc1df;
 }
 .z-offer {
-  padding: 12px 14px;
+  padding: 9px 12px;
   border-left: 2px solid #ff63ae;
   background: #20141e;
   border-radius: 0 14px 14px 0;

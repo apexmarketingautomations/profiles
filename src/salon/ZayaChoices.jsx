@@ -35,15 +35,41 @@ function Thumb({ name }) {
 }
 
 // The same salon render is used for the chat thumbnail, review and optional attachment.
+// Only built-in preset names and tone choices are cached, never a guest's canvas.
+const nailRenders = new Map();
+function presetImage(key) {
+  if (!nailRenders.has(key)) {
+    const { preset, tone } = JSON.parse(key);
+    const render = import("../Photo")
+      .then((m) => m.renderManicure(presets[preset], tone))
+      .then((c) => c.toDataURL("image/jpeg", 0.94))
+      .catch((error) => {
+        nailRenders.delete(key);
+        throw error;
+      });
+    if (nailRenders.size >= 4)
+      nailRenders.delete(nailRenders.keys().next().value);
+    nailRenders.set(key, render);
+  }
+  return nailRenders.get(key);
+}
 export function useLookImage(look) {
   const [render, setRender] = useState(null);
-  const key = look?.style ? JSON.stringify(look.style) : "";
+  const key = look?.preset
+    ? JSON.stringify({ preset: look.preset, tone: look.tone })
+    : look?.style
+      ? JSON.stringify(look.style)
+      : "";
   useEffect(() => {
     if (!key) return;
     let active = true;
-    portrait(JSON.parse(key))
-      .then((c) => {
-        if (active) setRender({ key, url: c.toDataURL("image/jpeg", 0.94) });
+    const config = JSON.parse(key);
+    const work = config.preset
+      ? presetImage(key)
+      : portrait(config).then((c) => c.toDataURL("image/jpeg", 0.94));
+    work
+      .then((url) => {
+        if (active) setRender({ key, url });
       })
       .catch(() => {
         if (active) setRender({ key, url: "" });
@@ -52,10 +78,10 @@ export function useLookImage(look) {
       active = false;
     };
   }, [key]);
-  return look?.image || (render?.key === key ? render.url : "");
+  return render?.key === key ? render.url : "";
 }
 
-function Suggestion({ look, t, tryLook, canTry, design }) {
+function Suggestion({ look, t, tryLook, canTry, design, service, compact }) {
   const image = useLookImage(look);
   const title =
     look.kind === "hair"
@@ -69,7 +95,11 @@ function Suggestion({ look, t, tryLook, canTry, design }) {
         <CheckCircle size={24} />
       )}
       <span>
-        <small>{t("Selected look")}</small>
+        <small>
+          {compact
+            ? t(service) + " · " + durationFor(service) + " min"
+            : t("Selected look")}
+        </small>
         <b>{title}</b>
       </span>
       {!look.matches &&
@@ -170,7 +200,11 @@ export function ZayaChoices({
   return (
     <>
       {turn.book && look && (
-        <Suggestion {...{ look, t, canTry, tryLook }} design={href} />
+        <Suggestion
+          {...{ look, t, canTry, tryLook, service }}
+          compact={!!turn.advice}
+          design={href}
+        />
       )}
       {slots.length > 0 && (
         <div className="z-times">
@@ -243,7 +277,9 @@ export function ZayaChoices({
                 )}
               </a>
             )}
-            <button onClick={() => book()}>{t("Full calendar")}</button>
+            {(!look || turn.lookup) && (
+              <button onClick={() => book()}>{t("Full calendar")}</button>
+            )}
           </div>
           {offer && (
             <SuggestExtra
@@ -253,8 +289,7 @@ export function ZayaChoices({
           )}
           {followUp && (
             <div className="z-next" role="status">
-              {t("Plan after this visit")} · {t(followUp)} ·{" "}
-              {durationFor(followUp)} min. {t("Separate appointment")}.{" "}
+              {t(followUp)} · {t("Separate appointment")}{" "}
               <button onClick={decline}>{t("Remove")}</button>
             </div>
           )}

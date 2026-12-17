@@ -46,7 +46,8 @@ test("The live bridal path carries Pink French into time selection and review ev
   );
   assert.equal(calls, 1);
   assert.equal(useStudio, false);
-  assert.equal(draft.inspiration.image, "/salon/blush.webp");
+  assert.equal(draft.inspiration.preset, "blush");
+  assert.equal(draft.inspiration.tone, "Caramel");
   assert.match(draft.inspiration.summary, /Pink French/);
   assert.equal(draft.notes, "Pink French");
   assert.equal(draft.time, "10:30");

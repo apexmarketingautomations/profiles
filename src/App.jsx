@@ -516,6 +516,7 @@ export function App({ embedded = false }) {
         (p) => p.finish === finish.id && sameLook(normalizeLook(p), look),
       );
       event.detail.studio = {
+        tone,
         summary: [
           lengthOf(look).name,
           shapeOf(look).name,
@@ -548,7 +549,7 @@ export function App({ embedded = false }) {
       window.removeEventListener("profiles-studio-read", read);
       window.removeEventListener("profiles-studio-try", apply);
     };
-  }, [embedded, look, finish, preferences]);
+  }, [embedded, look, finish, preferences, tone]);
   function toggleSave() {
     const next = { ...saved };
     if (isSaved) delete next[finish.id];

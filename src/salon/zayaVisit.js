@@ -18,7 +18,8 @@ export function visitLook(state, studio) {
     return {
       title: preset.name,
       kind: "nails",
-      image: "/salon/" + look + ".webp",
+      preset: look,
+      tone: studio?.tone || "Caramel",
       summary: [preset.name, preset.length, preset.shape, preset.finish].join(
         " · ",
       ),

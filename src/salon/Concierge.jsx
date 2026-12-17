@@ -405,7 +405,14 @@ export default function Concierge({ path }) {
                         )}
                       </p>
                     )}
-                    {turn.text}
+                    {!(
+                      i === turns.length - 1 &&
+                      turn.advice &&
+                      turn.book &&
+                      look &&
+                      !turn.conflict &&
+                      !turn.state.artist
+                    ) && turn.text}
                     {!turn.advice && zayaMood(turn) && (
                       <span aria-hidden="true"> {zayaMood(turn)}</span>
                     )}

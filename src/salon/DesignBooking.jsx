@@ -285,18 +285,24 @@ export function DesignBooking({
             onClickCapture={rememberGalleryPosition}
             onFocusCapture={restoreGalleryPosition}
           >
-            <img
-              className="preview-shot"
-              src={image || "/salon/" + preview + ".webp"}
-              style={image ? undefined : { objectFit: "cover" }}
-              alt={
-                hair || inspiration?.kind === "hair"
-                  ? "Hair preview"
-                  : image
-                    ? "Your selected manicure"
-                    : ""
-              }
-            />
+            {inspiration && !image ? (
+              <div className="z-proof" role="status">
+                Style reference · {inspiration.title}
+              </div>
+            ) : (
+              <img
+                className="preview-shot"
+                src={image || "/salon/" + preview + ".webp"}
+                style={image ? undefined : { objectFit: "cover" }}
+                alt={
+                  hair || inspiration?.kind === "hair"
+                    ? "Hair preview"
+                    : image
+                      ? "Your selected manicure"
+                      : ""
+                }
+              />
+            )}
             {hair || inspiration ? (
               <p className="chosen-look">
                 {hair?.summary || inspiration.summary}
@@ -414,7 +420,7 @@ export function DesignBooking({
                 <p className="visit-summary">
                   {service} · {artist || "First available"}
                 </p>
-                {preferences.fromChat && notes && (
+                {preferences.fromChat && notes && !inspiration && (
                   <p className="visit-caption">{notes}</p>
                 )}
                 <SchedulePicker
@@ -444,13 +450,13 @@ export function DesignBooking({
                 <p className="visit-artist">
                   {service} · {artist || "First available artist"}
                 </p>
-                {preferences.fromChat && notes && (
+                {preferences.fromChat && notes && !inspiration && (
                   <p className="visit-caption">{notes}</p>
                 )}
                 {preferences.followUp && (
-                  <p className="visit-caption">
-                    Only {service} is included. You can plan{" "}
-                    {preferences.followUp} separately after this request.
+                  <p className="visit-caption z-separate">
+                    {preferences.followUp} will need a separate request. Only{" "}
+                    {service} is included here.
                   </p>
                 )}
                 {estimate != null && (

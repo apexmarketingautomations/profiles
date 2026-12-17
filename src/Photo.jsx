@@ -2,7 +2,7 @@ import { artwork, inlay } from "./surfaceArt";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { paint, pigments, paletteFor, designFor } from "./looks";
 import { asset } from "./assets";
-import { lengthOf, shapeOf, styleAt } from "./manicure";
+import { lengthOf, shapeOf, styleAt, normalizeLook } from "./manicure";
 
 import { beds, crops, clamp, sq, skinPhoto, surface } from "./geometry.js";
 let imageReady;
@@ -137,6 +137,25 @@ function prepare(photo, look, tone, done) {
     finish();
   }
   return stop;
+}
+
+// Render a preset without changing the designer or copying its current canvas.
+export async function renderManicure(preset, tone) {
+  const look = normalizeLook(preset);
+  const photo = await loadMacro();
+  const prepared = await new Promise((resolve) =>
+    prepare(photo, look, tone, resolve),
+  );
+  const canvas = document.createElement("canvas");
+  render(
+    canvas,
+    photo,
+    prepared?.skin ?? skinPhoto(photo, tone),
+    prepared?.model ?? surface(photo, look),
+    preset.finish,
+    look,
+  );
+  return canvas;
 }
 
 export default function Photo({
