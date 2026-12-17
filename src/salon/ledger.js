@@ -1,6 +1,6 @@
 import { services, team, contact } from "./data.js";
 import {
-  artistsFor,
+  automaticArtistsFor,
   durationFor,
   floridaToday,
   asMinutes,
@@ -9,7 +9,7 @@ import {
 
 export const tester = { id: "pilot-guest", name: "Sample guest", contact: "" };
 export const menu = services.flatMap((s) => s.items.map((i) => i.name));
-// Keep unverified owner services out of the separate sales pilot.
+// The sales pilot needs configured shifts and commission rates.
 export const artists = [
   ...team.filter((p) => !p.requestOnly).map((p) => p.name),
   "Hair stylist",
@@ -178,7 +178,7 @@ export function itinerary(db, items, start) {
       artist = item?.artist;
     check(
       menu.includes(service) &&
-        artistsFor(service).some((p) => p.name === artist),
+        automaticArtistsFor(service).some((p) => p.name === artist),
       "Choose a qualified artist for each service.",
     );
     const begin = cursor;

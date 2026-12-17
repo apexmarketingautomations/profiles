@@ -73,6 +73,22 @@ test("Every published profile and original gallery image is reachable from the p
     assert.ok(team.includes("/salon/" + p.photo + ".webp"));
     assert.ok(gallery.includes("/salon/" + p.photo + ".webp"));
   }
+  assert.match(owner, /every service on the menu/);
+  assert.match(owner, /"knowsAbout"/);
+  for (const studio of ["hair", "nail"])
+    assert.ok(
+      owner.includes('href="/' + studio + '-designer?artist=randi-jo"'),
+    );
+  for (const s of services) {
+    const html = await read("services/" + s.id + "/index.html");
+    const href = 'href="/book/?artist=randi-jo&amp;service=' + s.id;
+    assert.ok(html.includes(href + '&amp;start=1"'), s.name);
+    for (const [index, item] of s.items.entries())
+      assert.ok(
+        owner.includes(href + "&amp;item=" + index + '&amp;start=1"'),
+        item.name,
+      );
+  }
   for (const page of [home, team, owner])
     assert.ok(page.includes('href="/book/?artist=randi-jo&amp;start=1"'));
   assert.equal(

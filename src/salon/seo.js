@@ -1,6 +1,7 @@
 import {
   contact as salon,
   profiles,
+  owner,
   services,
   officialBooking,
   shop,
@@ -155,6 +156,11 @@ function graph(path, title, description, image) {
       jobTitle: person.role,
       image: origin + "/salon/" + person.photo + ".webp",
       description: person.bio,
+      ...(person === owner && {
+        knowsAbout: services
+          .filter((g) => person.services.includes(g.id))
+          .flatMap((g) => g.items.map((item) => item.name)),
+      }),
       worksFor: ref,
     };
   if (group)
@@ -305,7 +311,7 @@ export const guide = () =>
     "",
     "## People",
     "",
-    "Randi-Jo is the owner and a licensed cosmetologist. Guests may request her by name. The salon confirms the service and time. Her personal schedule and specialties are not published.",
+    "Randi-Jo, owner and licensed cosmetologist, offers the entire menu, including nails, pedicures, haircuts, color, skin and body treatments, lashes, brows and waxing. Guests can request her by name. The salon confirms her availability.",
     ...profiles.map(
       (p) => "- [" + p.name + "](" + url("/team/" + p.id) + ") — " + p.role,
     ),

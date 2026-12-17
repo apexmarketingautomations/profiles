@@ -43,6 +43,7 @@ const BookingDialog = lazy(() =>
   import("./DesignBooking.jsx").then((m) => ({ default: m.DesignBooking })),
 );
 
+import { MenuPrice, useMenuPrices } from "./MenuPrice";
 import { ArtistPage, HairFeature } from "./StudioLinks";
 const HairStudio = lazy(() => import("./HairStudio"));
 import { Campaign, TryOn } from "./Campaign";
@@ -197,6 +198,7 @@ function VisitBand() {
   );
 }
 function ServicePage({ service: s }) {
+  const prices = useMenuPrices();
   const nail = s.id === "nails";
   return (
     <>
@@ -238,7 +240,9 @@ function ServicePage({ service: s }) {
                   href={"/book?service=" + s.id + "&item=" + i}
                 >
                   <div>
-                    <h2>{item.name}</h2>
+                    <h2>
+                      {item.name} <MenuPrice cents={prices[item.name]} />
+                    </h2>
                     <p>{item.description}</p>
                   </div>
                   <ArrowUpRight size={19} />
@@ -269,8 +273,8 @@ function ServicePage({ service: s }) {
             <h2>Find your facial</h2>
             <p>
               The salon’s guide features C2O2, Calming, Luxe Lift, Dream,
-              Radiance C and SWiCH. Ask Sarah which options are available for
-              your visit.
+              Radiance C and SWiCH. Ask Sarah or Randi-Jo which options are
+              available for your visit.
             </p>
             <TextLink href="/book/?artist=sarah&service=skin&item=0&start=1">
               Request a facial with Sarah
@@ -278,13 +282,20 @@ function ServicePage({ service: s }) {
           </div>
         </section>
       )}
-      {s.id !== "hair" && (
-        <div className="wrap related">
+      <div className="wrap related cta-row">
+        {s.id !== "hair" ? (
           <TextLink href={nail ? "/team?service=nails" : "/team/sarah"}>
             {nail ? "Meet our nail artists" : "Meet Sarah, our esthetician"}
           </TextLink>
-        </div>
-      )}
+        ) : (
+          <TextLink href="/team/randi-jo">Meet Randi-Jo</TextLink>
+        )}
+        {owner.services.includes(s.id) && (
+          <TextLink href={profileBooking(owner, s.id)}>
+            Request Randi-Jo
+          </TextLink>
+        )}
+      </div>
       <VisitBand />
     </>
   );
@@ -296,11 +307,8 @@ function Team() {
   useEffect(() => {
     if (team.some((p) => p.id === location.hash.slice(1)))
       setSelected(location.hash.slice(1));
-    if (
-      new URLSearchParams(location.search).get("service") === "nails" &&
-      !location.hash
-    )
-      setArea("nails");
+    const group = new URLSearchParams(location.search).get("service");
+    if (!location.hash && services.some((s) => s.id === group)) setArea(group);
   }, []);
   const filtered = profiles.filter(
     (p) => area === "all" || p.services.includes(area),
@@ -317,8 +325,7 @@ function Team() {
           <div className="filters" role="group" aria-label="Specialty">
             {[
               ["all", "All artists"],
-              ["nails", "Nails"],
-              ["skin", "Skin & lashes"],
+              ...services.map((s) => [s.id, s.shortName]),
             ].map(([id, label]) => (
               <button
                 key={id}
@@ -358,7 +365,7 @@ function Team() {
             <a className="profile-name" href={"/team/" + person.id}>
               View {person.name}’s profile <ArrowUpRight />
             </a>
-            <BookLink href={profileBooking(person)}>
+            <BookLink href={profileBooking(person, area)}>
               {person.requestOnly ? "Request " : "Book with "}
               {person.name}
             </BookLink>
@@ -412,7 +419,7 @@ function Team() {
                 {services.find((s) => s.id === id).name}
               </TextLink>
             ))}
-            <BookLink href={profileBooking(profile)}>
+            <BookLink href={profileBooking(profile, area)}>
               {profile.requestOnly ? "Request " : "Book with "}
               {profile.name}
             </BookLink>
@@ -544,7 +551,7 @@ function Booking() {
     const artist = team.find(
       (p) =>
         p.id === query.get("artist") &&
-        (p.requestOnly || p.services.includes(service?.id)),
+        (service ? p.services.includes(service.id) : p.requestOnly),
     );
     const item = service?.items.find((_, i) => String(i) === query.get("item"));
     setChoice({ service, artist, item });
@@ -764,8 +771,8 @@ function Page({ path }) {
                   Meet the <em>artists.</em>
                 </h2>
                 <p className="owner-intro">
-                  Meet Randi-Jo, our owner and licensed cosmetologist, and the
-                  artists at Profiles Downtown.
+                  Our owner, Randi-Jo, is a licensed cosmetologist who offers
+                  every service on our menu.
                 </p>
                 <div className="cta-row">
                   <BookLink href={ownerBooking}>Request Randi-Jo</BookLink>

@@ -317,6 +317,52 @@ test("Closing time and the multilingual caption are translated in all four langu
   }
 });
 
+test("Randi-Jo can be requested for the entire menu without assuming a service or shift", () => {
+  const pick = planQuestion("book with Randi");
+  assert.equal(pick.state.service, "");
+  assert.deepEqual(
+    pick.options,
+    services.map((g) => g.name),
+  );
+  for (const group of services) {
+    const category = planQuestion(group.name, pick.state);
+    assert.deepEqual(
+      category.options,
+      group.items.map((item) => item.name),
+    );
+    for (const item of group.items) {
+      const request = planQuestion(item.name, category.state);
+      assert.equal(request.state.artist, "Randi-Jo", item.name);
+      assert.equal(request.state.service, item.name);
+      assert.equal(request.lookup, true);
+      assert.equal(
+        request.options.filter((name) => name === "Randi-Jo").length,
+        1,
+      );
+    }
+  }
+  assert.match(planQuestion("Who does hair?").text, /Randi-Jo/);
+  assert.match(planQuestion("Who does lashes?").text, /Sarah.*Randi-Jo/);
+  assert.match(planQuestion("Does Randi do hair?").text, /every service/);
+  assert.match(
+    planQuestion("What hours does Randi work?").text,
+    /personal hours/,
+  );
+  assert.match(
+    planQuestion("What are her hours?", pick.state).text,
+    /personal hours/,
+  );
+  for (const [lang, q, phrase] of [
+    ["es", "¿Qué servicios ofrece Randi-Jo?", /todos los servicios/],
+    ["fr", "Quelles prestations propose Randi-Jo ?", /toutes les prestations/],
+    ["pt", "Quais serviços Randi-Jo oferece?", /todos os serviços/],
+  ]) {
+    const answer = planQuestion(normalizeQuestion(q, lang));
+    assert.match(localize(answer, lang).text, phrase);
+    assert.equal(answer.state.artist, "Randi-Jo");
+  }
+});
+
 test("Zaya respects named owner requests, design context and explicit changes of artist", async () => {
   const owner = "Randi-Jo";
   const read = async ({ artist }) => ({

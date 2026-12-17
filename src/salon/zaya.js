@@ -9,6 +9,7 @@ import {
   shop,
   owner,
   ownerBooking,
+  profileBooking,
   ownerNotice,
 } from "./data.js";
 import { groupFor, artistsFor, durationFor } from "./schedule.js";
@@ -65,7 +66,7 @@ export function greeting(path, studio) {
       kind: "owner",
       text:
         intro +
-        "Randi-Jo is the owner and a licensed cosmetologist. " +
+        "Randi-Jo owns the salon and offers every service on our menu. " +
         ownerNotice,
       state: { artist: person.name },
       links: [ownerLink, call],
@@ -253,6 +254,31 @@ function facts(q, previous, path, studio, now) {
       "I’d love to know how your visit went. You can leave an honest Google review or tell the salon privately. Both choices are open to everyone.",
       [["Share feedback", "/feedback/"]],
     );
+  const ownerQuestion =
+    p === owner ||
+    (!p && previous.artist === owner.name && /\b(she|her)\b/.test(q));
+  if (
+    ownerQuestion &&
+    !wantsCalendar(q) &&
+    !prices.test(q) &&
+    /\b(what (?:services|does|can)|special\w*|does .* (?:do|offer|perform|cut|color|take)|can .* (?:do|cut|color|style|wax)|hace|faz|fait|ofrece|oferece|propose)\b/.test(
+      q,
+    )
+  ) {
+    const choice = interpret(q);
+    const group =
+      groupFor(choice.state.service) ||
+      services.find((g) => g.id === choice.state.category);
+    return {
+      ...answer(
+        "owner",
+        owner.bio + " " + ownerNotice,
+        [nameLink(owner), ownerLink],
+        group ? group.items.map((i) => i.name) : categories,
+      ),
+      state: { ...previous, artist: owner.name },
+    };
+  }
   if (
     /\b(qr|coupons?|promo\w*|discounts?|gift cards?|deals?|offers?|rewards?|memberships?)\b/.test(
       q,
@@ -295,6 +321,20 @@ function facts(q, previous, path, studio, now) {
       [call, directions],
     );
   const hours = hoursQuestion(q, previous, now);
+  if (
+    ownerQuestion &&
+    (hours || /\b(work(?:s|ing)?|shift[s]?|what days|schedule)\b/.test(q)) &&
+    !/\b(book|request|reserve|appointment|schedule (?:a|my|me))\b/.test(q)
+  )
+    return {
+      ...answer(
+        "ownerHours",
+        "Randi-Jo’s personal hours aren’t published. Choose a service and a preferred time, and the salon will confirm it with her.",
+        [ownerLink, call],
+        categories,
+      ),
+      state: { ...previous, artist: owner.name },
+    };
   if (hours)
     return {
       ...answer(
@@ -342,10 +382,11 @@ function facts(q, previous, path, studio, now) {
   ) {
     return answer(
       "facials",
-      "The salon’s Circadia guide shows C2O2, Calming, Luxe Lift, Dream, Radiance C and SWiCH. Ask Sarah which treatments are available.",
+      "The salon’s Circadia guide shows C2O2, Calming, Luxe Lift, Dream, Radiance C and SWiCH. Ask Sarah or Randi-Jo which treatments are available.",
       [
         ["Skin services", "/services/skin/"],
         ["Meet Sarah", "/team/sarah/"],
+        nameLink(owner),
       ],
       ["Circadia Signature Facials"],
     );
@@ -360,7 +401,8 @@ function facts(q, previous, path, studio, now) {
     /who owns|who is|who.s|about|tell me|special\w*|experience|how long has|bio|profile|what does|what can .* do/.test(
       q,
     ) &&
-    !wantsCalendar(q)
+    !wantsCalendar(q) &&
+    !prices.test(q)
   )
     return {
       ...answer(
@@ -372,9 +414,11 @@ function facts(q, previous, path, studio, now) {
           "\n" +
           p.bio,
         p.requestOnly ? [nameLink(p), ownerLink, call] : [nameLink(p)],
-        (p.services || []).flatMap((id) =>
-          services.find((g) => g.id === id).items.map((i) => i.name),
-        ),
+        p === owner
+          ? categories
+          : p.services.flatMap((id) =>
+              services.find((g) => g.id === id).items.map((i) => i.name),
+            ),
       ),
       state: p === owner ? previous : { artist: p.name },
     };
@@ -651,13 +695,19 @@ export function planQuestion(
     return {
       ...step,
       kind: "owner",
-      text:
-        "Randi-Jo is our owner and a licensed cosmetologist. " + ownerNotice,
+      text: step.state.category
+        ? step.text
+        : "Randi-Jo owns the salon and offers every service on our menu. " +
+          ownerNotice,
       options: step.options || categories,
       links: [nameLink(owner), ownerLink, call],
       state: {
         ...step.state,
-        searching: timing || previous.searching ? "times" : "",
+        searching: price
+          ? "price"
+          : timing
+            ? "times"
+            : previous.searching || "",
       },
     };
   }
@@ -666,7 +716,9 @@ export function planQuestion(
       group || services.find((g) => g.id === step.state.category);
     if (category) {
       const eligible = artistsFor(step.state.service || category.items[0].name);
-      const preferred = eligible.find(
+      const byName = eligible.filter((a) => a.id);
+      const specialists = byName.filter((a) => !a.requestOnly);
+      const preferred = specialists.find(
         (a) =>
           a.name ===
           (/glitter/.test(q)
@@ -679,28 +731,32 @@ export function planQuestion(
                   ? "Taylor"
                   : /trends/.test(q)
                     ? "Lily"
-                    : eligible.length === 1
-                      ? eligible[0].name
+                    : specialists.length === 1
+                      ? specialists[0].name
                       : ""),
       );
-      const byName = eligible.filter((a) => a.id);
+      const hair = category.id === "hair";
       return {
         ...step,
         kind: "match",
-        text: !byName.length
-          ? "Our hair team shares a calendar. There isn’t a named stylist on the site, so I’ll use the hair team’s openings."
+        text: hair
+          ? "Randi-Jo offers cuts, styling, color, highlights, gray coverage and blowouts. Request her by name or choose first available on the shared hair calendar."
           : preferred
-            ? "I’d start with " + preferred.name + ". " + preferred.bio
+            ? "I’d start with " +
+              preferred.name +
+              ". " +
+              preferred.bio +
+              (byName.includes(owner) ? " You can also request Randi-Jo." : "")
             : "For " +
               (step.state.service || category.shortName).toLowerCase() +
               ", your options are " +
               byName.map((a) => a.name).join(", ") +
               ". Who caught your eye?",
-        links: preferred?.id
-          ? [nameLink(preferred)]
-          : byName.length
-            ? [teamLink]
-            : [["Hair services", "/services/hair/"]],
+        links: hair
+          ? [nameLink(owner), [ownerLink[0], profileBooking(owner, "hair")]]
+          : preferred
+            ? [nameLink(preferred), nameLink(owner)]
+            : [teamLink],
         options: step.state.service
           ? step.options
           : category.items.map((i) => i.name),
@@ -820,7 +876,7 @@ export async function answerQuestion(
             : "Preferred times") +
           " · " +
           date +
-          " (ET). The salon will confirm the service and time with Randi-Jo."
+          " (ET). The salon will confirm your time with Randi-Jo."
         : message;
       const state = { ...step.state, date: date || step.state.date };
       return {

@@ -167,8 +167,7 @@ export const services = [
   },
 ];
 
-// Only associate professionals with services named in their /team bios.
-// No staff member is listed there specifically for hair appointments.
+// Specialist categories come from the salon’s published team bios.
 const specialists = [
   {
     id: "lily",
@@ -246,11 +245,10 @@ export const owner = {
   name: "Randi-Jo",
   role: "Owner & Licensed Cosmetologist",
   photo: "owner",
-  // The official Team and About pages give a license and role only.
-  // Guests can ask for a visit, but never auto-assign this artist.
-  services: [],
+  // The salon confirmed the full menu. Her shifts still require confirmation.
+  services: ["nails", "hair", "skin", "lashes"],
   requestOnly: true,
-  bio: "Randi-Jo owns Profiles Downtown and is a licensed cosmetologist. She loves helping people express their individuality through beauty.",
+  bio: "Randi-Jo is our ace of all trades. This licensed cosmetologist and salon owner offers every service on the menu, from nail art and pedicures to cuts and color, facials, lashes, brows and waxing.",
   story:
     "When Randi-Jo took over the salon on First Street, it already had a loyal following. She wanted to keep that sense of community while giving every guest the freedom to try something new. Her goal is for first-time visitors to feel as welcome as longtime regulars.",
 };
@@ -266,8 +264,15 @@ export const team = [...specialists, owner];
 export const profiles = [owner, ...specialists];
 export const ownerBooking = "/book/?artist=" + owner.id + "&start=1";
 export const ownerNotice =
-  "Choose the service and time you’d like to request. The salon will check both with Randi-Jo before confirming.";
-export const profileBooking = (person) =>
-  person.requestOnly
-    ? ownerBooking
-    : "/book?artist=" + person.id + "&service=" + person.services[0];
+  "Choose any service and your preferred time. The salon will confirm Randi-Jo’s availability.";
+export function profileBooking(person, group) {
+  const service = person.services.includes(group) ? group : "";
+  if (person.requestOnly && !service) return ownerBooking;
+  return (
+    "/book/?artist=" +
+    person.id +
+    "&service=" +
+    (service || person.services[0]) +
+    (person.requestOnly ? "&start=1" : "")
+  );
+}

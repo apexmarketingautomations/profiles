@@ -4,7 +4,7 @@ import { cuts, portrait, tileStyle } from "./hair";
 import { services, owner } from "./data";
 import { presets } from "./presets";
 import { ZayaCalendar } from "./ZayaCalendar";
-import { requestArtistsFor, durationFor } from "./schedule";
+import { artistsFor, durationFor } from "./schedule";
 import { findOpenings } from "./zayaSchedule";
 import { label } from "./zayaLanguages";
 
@@ -189,7 +189,7 @@ export function ZayaChoices({
       event.currentTarget.scrollIntoView({ block: "nearest" });
   }
   const service = state.service;
-  const roster = service ? requestArtistsFor(service).filter((p) => p.id) : [];
+  const roster = service ? artistsFor(service).filter((p) => p.id) : [];
   const chips = (items, photo = false) => (
     <div className={"answers" + (photo ? " z-picks" : "")}>
       {items.map((name) => (

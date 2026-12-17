@@ -14,9 +14,8 @@ import { appointment } from "./appointments.js";
 
 const PAGE = 5;
 export function ArtistSelect({ service, artist, onChange }) {
-  const artists = artistsFor(service);
-  const person =
-    artist === owner.name ? owner : artists.find((p) => p.name === artist);
+  const artists = service ? artistsFor(service) : [owner];
+  const person = artists.find((p) => p.name === artist);
   return (
     <label className="artist-label">
       Preferred artist
@@ -38,11 +37,11 @@ export function ArtistSelect({ service, artist, onChange }) {
           {artists
             .filter((p) => p.id)
             .map((p) => (
-              <option key={p.id}>{p.name}</option>
+              <option key={p.id} value={p.name}>
+                {p.name}
+                {p.requestOnly ? " · owner, by request" : ""}
+              </option>
             ))}
-          <optgroup label="By request only">
-            <option value={owner.name}>Randi-Jo · owner</option>
-          </optgroup>
         </select>
       </span>
     </label>
@@ -177,8 +176,8 @@ export function SchedulePicker({
       )}
       {byRequest && (
         <p className="visit-caption">
-          These times follow salon hours. Randi-Jo’s availability and your
-          service still need confirmation.
+          These times follow salon hours. The salon will check your preferred
+          time with Randi-Jo.
         </p>
       )}
       <div className="slot-label">

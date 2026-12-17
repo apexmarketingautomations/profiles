@@ -1,9 +1,4 @@
-import {
-  requestArtistsFor,
-  durationFor,
-  groupFor,
-  prettyTime,
-} from "./schedule.js";
+import { artistsFor, durationFor, groupFor, prettyTime } from "./schedule.js";
 import { cuts, initial, shades, describe } from "./hair.js";
 import { presets } from "./presets.js";
 import { bookingDraft } from "./zaya.js";
@@ -183,7 +178,7 @@ export function nextVisitHref(service, artist) {
   const group = groupFor(service);
   if (!group) return "";
   const item = group.items.findIndex((s) => s.name === service);
-  const person = requestArtistsFor(service).find((p) => p.name === artist);
+  const person = artistsFor(service).find((p) => p.name === artist);
   return (
     "/book/?service=" +
     group.id +

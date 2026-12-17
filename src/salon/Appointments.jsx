@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { owner } from "./data";
 import { deskArtists as artists } from "./ledger";
-import { daysFor, requestArtistsFor, prettyDay, prettyTime } from "./schedule";
+import { daysFor, artistsFor, prettyDay, prettyTime } from "./schedule";
 import "./appointments.css";
 import ArtistAlerts from "./ArtistAlerts";
 export async function staffCalendar(query = "", payload) {
@@ -66,9 +66,7 @@ function ChangeTime({ entry, action, onSave, busy }) {
         <ArtistField
           artist={entry?.assignedArtist}
           options={
-            entry
-              ? requestArtistsFor(entry.service).map((p) => p.name)
-              : artists
+            entry ? artistsFor(entry.service).map((p) => p.name) : artists
           }
         />
         <Days day={entry?.date} />
@@ -138,10 +136,7 @@ function Visit({ entry: v, busy, onSave, openClient, clients }) {
         {v.phone && <a href={"tel:+1" + v.phone}>{v.phone}</a>}
       </p>
       {pending && v.assignedArtist === owner.name && (
-        <p>
-          Owner request · Check the service and time with Randi-Jo before
-          confirming.
-        </p>
+        <p>Owner request · Check the time with Randi-Jo before confirming.</p>
       )}
       {v.design && <p>{v.design}</p>}
       {v.estimate != null && (

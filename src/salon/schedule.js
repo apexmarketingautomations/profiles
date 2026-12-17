@@ -1,6 +1,6 @@
 // Planning estimates used for appointment requests and conflict checks.
 // The salon's published open days and artist specialties come from data.js.
-import { contact, services, team, owner } from "./data.js";
+import { contact, services, team } from "./data.js";
 
 const minutesByService = new Map([
   ["Pedicures", 60],
@@ -28,17 +28,13 @@ export const groupFor = (service) =>
   services.find((group) => group.items.some((item) => item.name === service));
 export function artistsFor(service) {
   const id = groupFor(service)?.id;
-  // Use a shared chair where the team listing doesn't name a specialist.
-  if (id === "hair") return [{ name: "Hair stylist" }];
-  return team.filter((person) => person.services.includes(id));
+  const roster = team.filter((person) => person.services.includes(id));
+  return id === "hair" ? [{ name: "Hair stylist" }, ...roster] : roster;
 }
 export const durationFor = (service) => minutesByService.get(service);
-// A named owner request is a preference, never a specialty or an automatic
-// assignment. The public desk checks for conflicts and staff confirm both
-// service and time. The separate pilot uses its verified providers only.
-export function requestArtistsFor(service) {
-  const roster = artistsFor(service);
-  return groupFor(service) && owner.requestOnly ? [...roster, owner] : roster;
+// First available and the payment pilot use the scheduled roster only.
+export function automaticArtistsFor(service) {
+  return artistsFor(service).filter((person) => !person.requestOnly);
 }
 export const step = 30;
 export const horizon = 90;
@@ -138,7 +134,9 @@ export function availableStarts(
     (r) =>
       r.id !== exclude && r.date === date && r.time && r.status !== "Cancelled",
   );
-  const candidates = (artist ? requestArtistsFor(service) : artistsFor(service))
+  const candidates = (
+    artist ? artistsFor(service) : automaticArtistsFor(service)
+  )
     .filter((p) => !artist || p.name === artist)
     .map((p) => {
       const blocks = reserved

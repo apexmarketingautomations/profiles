@@ -24,12 +24,11 @@ const words = {
     "Escolher horário preferido",
     "Choisir un horaire souhaité",
   ],
-  "Preferred times only. The salon confirms the service and time with Randi-Jo.":
-    [
-      "Elige tu horario preferido. El salón confirmará el servicio y la hora con Randi-Jo.",
-      "Escolha seu horário preferido. O salão confirmará o serviço e o horário com Randi-Jo.",
-      "Choisis ton horaire préféré. Le salon confirmera la prestation et l’heure avec Randi-Jo.",
-    ],
+  "Preferred times only. The salon confirms your time with Randi-Jo.": [
+    "Elige tu horario preferido. El salón confirmará la hora con Randi-Jo.",
+    "Escolha seu horário preferido. O salão confirmará o horário com Randi-Jo.",
+    "Choisis ton horaire préféré. Le salon confirmera l’heure avec Randi-Jo.",
+  ],
   "Choose a date and time": [
     "Elige fecha y hora",
     "Escolha o dia e o horário",
@@ -669,7 +668,7 @@ export function normalizeQuestion(q, lang) {
     .replace(/-feira\b/g, "");
   if (
     /^(?:que servicios|quais (?:os )?servicos|quelles prestations)/.test(s) &&
-    !/unas|cabel|ongles|unhas|cheveux/.test(s)
+    !/unas|cabel|ongles|unhas|cheveux|randi|duena|dona|proprietaire/.test(s)
   )
     return "services";
   for (const [to, expr] of phrases) s = s.replace(expr, to + " ");
@@ -759,6 +758,11 @@ const descriptions = {
   ],
 };
 const highlights = {
+  "randi-jo": [
+    "Dueña y cosmetóloga licenciada. Ofrece todo el menú, desde uñas y cabello hasta tratamientos de piel, pestañas, cejas y depilación.",
+    "Proprietária e cosmetóloga licenciada. Oferece todos os serviços, de unhas e cabelo a tratamentos de pele, cílios, sobrancelhas e depilação.",
+    "Propriétaire et cosmétologue diplômée. Elle propose toutes les prestations, des ongles à la coiffure en passant par les soins de la peau, les cils, les sourcils et l’épilation.",
+  ],
   lily: [
     "Te ayuda a elegir entre las últimas tendencias de uñas.",
     "Te ajuda a escolher entre as tendências de unhas.",
@@ -903,14 +907,19 @@ const responses = {
     "Randi-Jo est la propriétaire et cosmétologue diplômée du salon.",
   ],
   facials: [
-    "La guía de Circadia incluye C2O2, Calming, Luxe Lift, Dream, Radiance C y SWiCH. Pregúntale a Sarah cuáles están disponibles.",
-    "O guia da Circadia inclui C2O2, Calming, Luxe Lift, Dream, Radiance C e SWiCH. Pergunte à Sarah quais estão disponíveis.",
-    "Le guide Circadia présente C2O2, Calming, Luxe Lift, Dream, Radiance C et SWiCH. Demande à Sarah quels soins sont disponibles.",
+    "La guía de Circadia incluye C2O2, Calming, Luxe Lift, Dream, Radiance C y SWiCH. Pregunta a Sarah o a Randi-Jo cuáles están disponibles.",
+    "O guia da Circadia inclui C2O2, Calming, Luxe Lift, Dream, Radiance C e SWiCH. Pergunte à Sarah ou à Randi-Jo quais estão disponíveis.",
+    "Le guide Circadia présente C2O2, Calming, Luxe Lift, Dream, Radiance C et SWiCH. Demande à Sarah ou à Randi-Jo quels soins sont disponibles.",
+  ],
+  ownerHours: [
+    "El horario personal de Randi-Jo no está publicado. Elige un servicio y una hora y el salón lo confirmará con ella.",
+    "Os horários pessoais de Randi-Jo não estão publicados. Escolha um serviço e um horário e o salão confirmará com ela.",
+    "Les horaires de Randi-Jo ne sont pas publiés. Choisis une prestation et un horaire et le salon confirmera avec elle.",
   ],
   owner: [
-    "Randi-Jo es la dueña y cosmetóloga licenciada. Elige un servicio y horario. El salón los confirmará con ella.",
-    "Randi-Jo é a proprietária e cosmetóloga licenciada. Escolha um serviço e horário. O salão confirmará ambos com ela.",
-    "Randi-Jo est la propriétaire et cosmétologue diplômée. Choisis une prestation et un horaire. Le salon les confirmera avec elle.",
+    "Randi-Jo es la dueña y ofrece todos los servicios de uñas, cabello, piel, pestañas, cejas y depilación. El salón confirmará tu horario con ella.",
+    "Randi-Jo é a proprietária e oferece todos os serviços de unhas, cabelo, pele, cílios, sobrancelhas e depilação. O salão confirmará seu horário com ela.",
+    "Randi-Jo est la propriétaire et propose toutes les prestations pour les ongles, les cheveux, la peau, les cils, les sourcils et l’épilation. Le salon confirmera ton horaire avec elle.",
   ],
   team: [
     "¿Qué te gustaría hacerte? Te ayudo a elegir según la especialidad.",
@@ -978,9 +987,9 @@ const responses = {
     "Cette spécialiste ne propose pas cette prestation sur le site. Voici les autres choix.",
   ],
   hair: [
-    "El equipo de cabello comparte agenda. No se indica una estilista en particular.",
-    "A equipe de cabelo compartilha uma agenda, sem profissional específica no site.",
-    "L’équipe coiffure partage un planning sans nom de spécialiste indiqué.",
+    "Randi-Jo ofrece todos los servicios de cabello. Puedes pedir cita con ella o elegir la primera hora disponible.",
+    "Randi-Jo oferece todos os serviços de cabelo. Você pode pedir um horário com ela ou escolher o primeiro disponível.",
+    "Randi-Jo propose toutes les prestations de coiffure. Tu peux la demander ou choisir le premier créneau disponible.",
   ],
   full: [
     "No encontré coincidencias. Probemos otro día u otra profesional.",
@@ -1017,17 +1026,19 @@ export function localize(step, lang) {
   if (kind === "profile" || kind === "match") {
     const name = step.links?.[0]?.[1]?.split("/team/")[1]?.split("/")[0];
     const person = profiles.find((p) => p.id === name);
-    text = person
-      ? person.name +
-        " · " +
-        (choose(lang, highlights[person.id]) ||
-          person.services
-            .map((k) => label(services.find((g) => g.id === k).name, lang))
-            .join(", ") ||
-          msg("story"))
-      : step.state.category === "hair" || step.design?.startsWith("/hair")
+    text =
+      kind === "match" &&
+      (state.category === "hair" || step.design?.startsWith("/hair"))
         ? msg("hair")
-        : msg("team");
+        : person
+          ? person.name +
+            " · " +
+            (choose(lang, highlights[person.id]) ||
+              person.services
+                .map((k) => label(services.find((g) => g.id === k).name, lang))
+                .join(", ") ||
+              msg("story"))
+          : msg("team");
   }
   if (!text)
     text = step.conflict

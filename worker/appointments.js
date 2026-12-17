@@ -1,12 +1,16 @@
 import {
   availableStarts,
-  requestArtistsFor,
+  artistsFor,
   hoursFor,
   durationFor,
   floridaToday,
 } from "../src/salon/schedule.js";
 import { railwayOrigin } from "../src/salon/host.js";
-import { deskArtists as artists, time, localMinute } from "../src/salon/ledger.js";
+import {
+  deskArtists as artists,
+  time,
+  localMinute,
+} from "../src/salon/ledger.js";
 
 const headers = {
   "Cache-Control": "private, no-store",
@@ -43,7 +47,7 @@ const validSelection = (b) =>
   str(b.date, 10) &&
   hoursFor(b.date) &&
   durationFor(b.service) &&
-  (b.artist === "" || requestArtistsFor(b.service).some((p) => p.name === b.artist));
+  (b.artist === "" || artistsFor(b.service).some((p) => p.name === b.artist));
 
 async function body(req) {
   if (
@@ -78,6 +82,19 @@ async function slots(db, b, exclude = "") {
 async function publicAction(req, db, notify) {
   const b = await body(req);
   if (!b || typeof b.action !== "string") return fail("Invalid request.");
+  if (b.action === "prices") {
+    const { results } = await db
+      .prepare("SELECT service,cents FROM salon_prices WHERE published=?")
+      .bind(1)
+      .all();
+    return reply({
+      prices: Object.fromEntries(
+        results
+          .filter(({ service }) => durationFor(service))
+          .map(({ service, cents }) => [service, cents]),
+      ),
+    });
+  }
   if (b.action === "times") {
     if (!validSelection(b))
       return fail("Choose a service, eligible artist and open date.");

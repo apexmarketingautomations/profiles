@@ -51,7 +51,7 @@ export function ZayaCalendar({ turn, lang, ask, book }) {
       {state.artist === owner.name && (
         <p className="z-meta">
           {t(
-            "Preferred times only. The salon confirms the service and time with Randi-Jo.",
+            "Preferred times only. The salon confirms your time with Randi-Jo.",
           )}
         </p>
       )}

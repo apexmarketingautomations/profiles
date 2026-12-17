@@ -64,14 +64,19 @@ test("Only published starting prices reach guests, prices are rechecked and save
       env,
     );
   const times = async () => (await send({ ...body, action: "times" })).json();
+  const publishedMenu = async () => (await send({ action: "prices" })).json();
+  assert.deepEqual(await publishedMenu(), { prices: {} });
   assert.equal((await price(6000, 0, false)).status, 200);
+  assert.deepEqual(await publishedMenu(), { prices: {} });
   assert.equal((await times()).estimate, null);
   assert.equal((await price(6500, 1, true)).status, 200);
   assert.equal((await times()).estimate, 6500);
+  assert.deepEqual(await publishedMenu(), { prices: { Manicures: 6500 } });
   assert.equal((await send({ ...body, estimate: 1 })).status, 409);
   assert.equal((await send(body)).status, 409);
   assert.equal((await send({ ...body, estimate: 6500 })).status, 201);
   await price(7100, 2, false);
+  assert.deepEqual(await publishedMenu(), { prices: {} });
   assert.equal((await times()).estimate, null);
   const receipt = await (
     await send({ action: "status", token: body.token })
@@ -309,7 +314,10 @@ test("A request for the owner reaches the desk, respects blocks and never enters
   const artist = "Randi-Jo";
   for (const { items } of services)
     for (const { name: service } of items) {
-      assert.ok(!artistsFor(service).some((p) => p.name === artist));
+      assert.equal(
+        artistsFor(service).filter((p) => p.name === artist).length,
+        1,
+      );
       const query = { action: "times", service, date, artist };
       const direct = await (await send(query)).json();
       assert.ok(

@@ -527,7 +527,7 @@ export function DesignBooking({
                   !programs.offerTexts && <PolicyLinks />}
                 <p className="visit-caption">
                   {byRequest
-                    ? "This request is pending until the salon confirms the service and time with Randi-Jo."
+                    ? "Your request is pending until the salon confirms your time with Randi-Jo."
                     : "Your request is pending until the salon confirms it."}{" "}
                   No payment is taken.
                 </p>
@@ -614,10 +614,7 @@ export function defaultPreferences() {
   const params = new URLSearchParams(location.search);
   const service = params.get("service") === "nails" ? params.get("item") : null;
   return {
-    artist:
-      params.get("artist") === owner.id
-        ? owner.name
-        : nailArtists.find((a) => a.id === params.get("artist"))?.name || "",
+    artist: nailArtists.find((a) => a.id === params.get("artist"))?.name || "",
     service:
       {
         0: "Manicures",

@@ -9,7 +9,7 @@ import {
 } from "@phosphor-icons/react";
 import { services, team, officialBooking } from "./data";
 import {
-  artistsFor,
+  automaticArtistsFor,
   durationFor,
   prettyDay,
   floridaToday,
@@ -103,7 +103,7 @@ export function Portrait({ artist }) {
 }
 const newItem = (name, artist) => {
   const service = menu.includes(name) ? name : menu[0];
-  const options = artistsFor(service);
+  const options = automaticArtistsFor(service);
   return {
     service,
     artist: options.find((p) => p.name === artist)?.name || options[0].name,
@@ -230,7 +230,7 @@ export function Planner({
                   )
                 }
               >
-                {artistsFor(service).map((p) => (
+                {automaticArtistsFor(service).map((p) => (
                   <option key={p.name}>{p.name}</option>
                 ))}
               </select>

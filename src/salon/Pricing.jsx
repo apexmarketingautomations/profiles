@@ -202,14 +202,15 @@ export default function Pricing({ data, busy, sync }) {
         <div>
           <h3>Service prices</h3>
           <p>
-            Set the starting subtotal for QR discounts. Staff can adjust it per
-            visit. Pilot prices stay separate.
+            Set a starting price for QR discounts. Published amounts also appear
+            on service pages, Randi-Jo’s menu, booking and Zaya. Staff can adjust
+            the subtotal per visit. Pilot prices stay separate.
           </p>
           <Service service={service} change={choose} />
           {record ? (
             <small>
               {money(record.cents)} ·{" "}
-              {record.published ? "Shown when booking" : "Staff only"} · Updated{" "}
+              {record.published ? "Shown on menu and booking" : "Staff only"} · Updated{" "}
               {time(record.updated)} ET
             </small>
           ) : (

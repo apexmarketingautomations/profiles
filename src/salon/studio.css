@@ -43,7 +43,58 @@
   margin: 10px 0;
 }
 .profile-page .text-link {
+  display: flex;
+  width: fit-content;
   margin-top: 12px;
+}
+.menu-price {
+  display: inline-block;
+  margin-left: 0.3em;
+  font-size: 0.9em;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.artist-menu {
+  margin-block: 22px;
+  border-top: 1px solid var(--rule);
+}
+.artist-menu details {
+  border-bottom: 1px solid var(--rule);
+}
+.artist-menu summary,
+.artist-menu a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  padding: 10px 2px;
+  min-height: 46px;
+}
+.artist-menu summary {
+  font-weight: 600;
+  list-style: none;
+}
+.artist-menu summary::-webkit-details-marker {
+  display: none;
+}
+.artist-menu a {
+  font-size: 15px;
+  color: var(--body);
+  padding-left: 12px;
+}
+.artist-menu summary span {
+  font: 400 24px/1 sans-serif;
+}
+.artist-menu [open] summary span {
+  transform: rotate(45deg);
+}
+.artist-menu [open] summary,
+.artist-menu summary span,
+.artist-menu a svg,
+.artist-menu :is(summary, a):is(:hover, :focus-visible) {
+  color: var(--accent);
 }
 .profile-name {
   display: flex;

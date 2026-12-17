@@ -93,13 +93,16 @@ export function interpret(raw, previous = {}, tip = {}) {
       ? team.find((p) => p.name === previous.artist)
       : null);
   if (!group && requested)
-    group = services.find((g) => requested.services.includes(g.id));
-  const eligible =
-    requested &&
-    group &&
-    (requested.requestOnly || requested.services.includes(group.id));
+    group =
+      services.find(
+        (g) => g.id === previous.category && requested.services.includes(g.id),
+      ) ||
+      (!requested.requestOnly &&
+        services.find((g) => requested.services.includes(g.id)));
+  const eligible = requested && group && requested.services.includes(group.id);
   const conflict = named && group && !eligible;
-  const artist = eligible || requested?.requestOnly ? requested.name : "";
+  const artist =
+    eligible || (!group && requested?.requestOnly) ? requested.name : "";
   const { date, time, constraint, anchor } = whenRequested(q, previous);
   const notes = service === "Pedicures" ? pedi || previous.notes || "" : "";
   const look =
@@ -158,7 +161,7 @@ export function interpret(raw, previous = {}, tip = {}) {
     ? "/hair-designer?" +
       new URLSearchParams({
         ...timing,
-        ...(requested?.requestOnly ? { artist: requested.id } : {}),
+        ...(eligible ? { artist: requested.id } : {}),
         cut: state.cut ?? 10,
         color: state.color || "",
         service: service || "Cuts & Styling",
@@ -202,13 +205,14 @@ export function interpret(raw, previous = {}, tip = {}) {
       : hair
         ? "Try a cut or shade in the hair studio before you book. "
         : "";
-  const ask = requested?.requestOnly
-    ? "I’ll keep Randi-Jo as your request. The salon will check the service and time with her."
-    : hair
-      ? "Our hair team shares a calendar."
-      : artist
-        ? "I’ll keep " + artist + " as your pick."
-        : "Choose an artist or let me find the first opening.";
+  const ask =
+    artist && requested.requestOnly
+      ? "I’ll keep Randi-Jo as your pick. The salon will confirm your time with her."
+      : hair
+        ? "You can request Randi-Jo or choose the first available hair stylist."
+        : artist
+          ? "I’ll keep " + artist + " as your pick."
+          : "Choose an artist or let me find the first opening.";
   return {
     text:
       warn +
@@ -219,9 +223,12 @@ export function interpret(raw, previous = {}, tip = {}) {
       prompt +
       ask,
     conflict: !!conflict,
-    options: hair
-      ? []
-      : [...artistsFor(service).map((p) => p.name), "First available"],
+    options: [
+      ...artistsFor(service)
+        .filter((p) => p.id)
+        .map((p) => p.name),
+      "First available",
+    ],
     suggestions,
     state,
     design,

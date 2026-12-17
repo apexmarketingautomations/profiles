@@ -39,11 +39,11 @@ test("Profiles keep correct providers and booking destination", () => {
     assert.equal(p.photo, p.id === "randi-jo" ? "owner" : p.id);
     assert.equal(
       interpret("haircut with " + p.name).state.artist,
-      p.requestOnly ? "Randi-Jo" : "",
+      p.services.includes("hair") ? p.name : "",
     );
     assert.equal(
       interpret("pedicure with " + p.name).state.artist,
-      p.services.includes("nails") || p.requestOnly ? p.name : "",
+      p.services.includes("nails") ? p.name : "",
     );
   }
   assert.equal(interpret("lashes with Sarah").state.artist, "Sarah");
