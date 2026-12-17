@@ -90,7 +90,7 @@ test("Salon calendar is read-only and slot handoff preserves the preferred artis
   const match = await speak("Friday after 4", styled.state);
   assert.deepEqual(
     match.slots.map((s) => s.time),
-    ["16:30", "17:00", "17:30"],
+    ["16:30", "17:00", "17:30", "18:00"],
   );
   assert.match(match.text, /From \$45.00/);
   assert.deepEqual(bookingDraft(match.state, match.slots[0]), {

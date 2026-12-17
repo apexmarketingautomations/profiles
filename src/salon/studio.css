@@ -774,6 +774,140 @@
   font-size: 14px;
   line-height: 1.46;
 }
+.z-calendar {
+  margin-block: 6px;
+  font-size: 13px;
+}
+.z-month,
+.z-count {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+}
+.z-month strong {
+  font:
+    600 15px/1.2 Montserrat,
+    sans-serif;
+  text-transform: capitalize;
+}
+.z-month label,
+.z-count button {
+  display: inline-flex;
+  position: relative;
+  gap: 5px;
+  align-items: center;
+  min-height: 36px;
+  cursor: pointer;
+  color: #ffb8d8;
+  font-weight: 600;
+}
+.z-month label:focus-within {
+  outline: 2px solid #ffb3d7;
+  outline-offset: 2px;
+}
+.z-month label svg {
+  font-size: 17px;
+}
+.z-month select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+.z-days {
+  display: grid;
+  grid-template-columns: 30px repeat(5, minmax(0, 1fr)) 30px;
+  gap: 4px;
+  align-items: center;
+}
+.z-days button {
+  display: grid;
+  gap: 4px;
+  min-height: 49px;
+  align-content: center;
+  justify-items: center;
+  border: 1px solid #56434e;
+  border-radius: 10px;
+  line-height: 1.05;
+  font-size: 12px;
+  color: #dbc9d3;
+  background: #211920;
+}
+.z-days button b {
+  font-size: 15px;
+}
+.z-days button:first-child,
+.z-days button:last-child {
+  color: #ffbcda;
+  border-color: transparent;
+  background: none;
+  font-size: 18px;
+}
+.z-days button:last-child {
+  grid-column: 7;
+}
+.z-days button:hover,
+.z-days button[aria-pressed="true"] {
+  color: #201019;
+  background: #ffbcda;
+  border-color: #ffbcda;
+}
+.z-calendar .z-times {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.z-calendar .z-times button {
+  font-size: 13px;
+  min-height: 38px;
+  padding: 6px 1px;
+  border-radius: 9px;
+  letter-spacing: -0.02em;
+}
+.z-calendar .z-times button b {
+  font-weight: 600;
+}
+.z-calendar .z-times button:hover {
+  background: #502037;
+  color: white;
+}
+.z-calendar .z-meta {
+  margin-block: 8px;
+}
+.z-count b {
+  font-size: 12px;
+  color: #f5dbea;
+  line-height: 1.25;
+}
+.z-look.z-mini {
+  padding: 4px 8px;
+  margin: 6px 0;
+}
+.z-mini img {
+  width: 36px;
+  height: 36px;
+}
+.z-mini small {
+  display: none;
+}
+@media (max-width: 420px) {
+  .z-calendar .z-times {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .z-calendar .z-times button {
+    min-height: 42px;
+  }
+  .z-days {
+    grid-template-columns: 25px repeat(5, minmax(0, 1fr)) 25px;
+    gap: 3px;
+  }
+  .z-days button {
+    font-size: 11px;
+  }
+}
 .z-primary {
   padding: 8px 14px;
   border-top: 1px solid #37222d;

@@ -3,7 +3,8 @@ import { CaretDown, CheckCircle, CalendarBlank } from "@phosphor-icons/react";
 import { cuts, portrait, tileStyle } from "./hair";
 import { services } from "./data";
 import { presets } from "./presets";
-import { artistsFor, durationFor, prettyTime } from "./schedule";
+import { ZayaCalendar } from "./ZayaCalendar";
+import { artistsFor, durationFor } from "./schedule";
 import { findOpenings } from "./zayaSchedule";
 import { label } from "./zayaLanguages";
 
@@ -81,14 +82,14 @@ export function useLookImage(look) {
   return render?.key === key ? render.url : "";
 }
 
-function Suggestion({ look, t, tryLook, canTry, design, service, compact }) {
+function Suggestion({ look, t, tryLook, canTry, design, service, compact, mini }) {
   const image = useLookImage(look);
   const title =
     look.kind === "hair"
       ? look.title.split(" · ").map(t).join(" · ")
       : t(look.title);
   return (
-    <div className="z-look">
+    <div className={mini ? "z-look z-mini" : "z-look"}>
       {image ? (
         <img src={image} alt="" width="56" height="56" />
       ) : (
@@ -202,23 +203,13 @@ export function ZayaChoices({
       {turn.book && look && (
         <Suggestion
           {...{ look, t, canTry, tryLook, service }}
+          mini={!!turn.calendar?.date}
           compact={!!turn.advice}
           design={href}
         />
       )}
-      {slots.length > 0 && (
-        <div className="z-times">
-          {slots.map((s) => (
-            <button key={s.time} onClick={() => book(s)}>
-              <b>{prettyTime(s.time)}</b>
-              <small>{t(s.assignedArtist)}</small>
-            </button>
-          ))}
-          <p className="z-meta">
-            {t("Choose a time to review your request.")}{" "}
-            {t("Times are in Fort Myers. The salon confirms your request.")}
-          </p>
-        </div>
+      {turn.calendar?.date && !turn.pricingOnly && (
+        <ZayaCalendar {...{ turn, lang, ask, book }} />
       )}
       {!!turn.links?.length && (
         <div className="z-links">
@@ -243,8 +234,6 @@ export function ZayaChoices({
         )}
       {turn.book && (
         <>
-          {!!slots.length &&
-            chips(options.filter((x) => x !== "First available"))}
           {!slots.length &&
             !look &&
             suggestions.length > 0 &&
@@ -277,7 +266,7 @@ export function ZayaChoices({
                 )}
               </a>
             )}
-            {(!look || turn.lookup) && (
+            {!turn.calendar?.date && (!look || turn.lookup) && (
               <button onClick={() => book()}>{t("Full calendar")}</button>
             )}
           </div>
@@ -302,7 +291,7 @@ export function ZayaChoices({
 export function NextStep({ turn, lang, ask, designer }) {
   const t = (key) => label(key, lang);
   const currentLook = designer && ["welcome", "current"].includes(turn.kind);
-  if (!currentLook && (!turn.book || turn.slots?.length)) return null;
+  if (!currentLook && (!turn.book || turn.calendar?.date)) return null;
   return (
     <div className="z-primary">
       <button className="cta" onClick={() => ask("Find an opening")}>

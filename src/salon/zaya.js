@@ -766,6 +766,7 @@ export async function answerQuestion(
         signal,
         read,
         pricingOnly: step.pricingOnly,
+        exactDay: !!ctx.day && ctx.day === step.state.date,
       });
       const { message, price, slots, date } = result;
       const state = { ...step.state, date: date || step.state.date };

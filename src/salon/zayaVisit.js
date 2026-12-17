@@ -76,8 +76,13 @@ export function selectedSlot(raw, slots = []) {
     .trim()
     .replace(/[.!?]+$/, "")
     .replace(/\s+/g, " ");
+  const numbered = q.match(
+    /^(?:option|slot|number|opcion|horario|numero) #?(\d{1,2})$/,
+  );
+  if (numbered) return slots[Number(numbered[1]) - 1];
+  if (/^(the )?last( one| slot)?$/.test(q)) return slots.at(-1);
   const ordinal = q.match(
-    /^(?:(?:i.ll take|book|choose|pick|the|option|slot|la|el|a|le) )*(first|second|third|1|2|3|primera|segunda|tercera|primeira|terceira|premiere|deuxieme|troisieme)(?: one| slot| please| works)?$/,
+    /^(?:(?:i.ll take|book|choose|pick|the|option|slot|la|el|a|le) )*(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|primera|segunda|tercera|primeira|terceira|premiere|deuxieme|troisieme)(?: one| slot| please| works)?$/,
   );
   if (ordinal) {
     return slots[
@@ -85,6 +90,13 @@ export function selectedSlot(raw, slots = []) {
         ["first", "1", "primera", "primeira", "premiere"],
         ["second", "2", "segunda", "deuxieme"],
         ["third", "3", "tercera", "terceira", "troisieme"],
+        ["fourth"],
+        ["fifth"],
+        ["sixth"],
+        ["seventh"],
+        ["eighth"],
+        ["ninth"],
+        ["tenth"],
       ].findIndex((a) => a.includes(ordinal[1]))
     ];
   }

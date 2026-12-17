@@ -133,7 +133,13 @@ function rankSlots(slots, { time, constraint }) {
 
 export async function findOpenings(
   state,
-  { signal, now = new Date(), read = appointment, pricingOnly = false } = {},
+  {
+    signal,
+    now = new Date(),
+    read = appointment,
+    pricingOnly = false,
+    exactDay = false,
+  } = {},
 ) {
   const days = daysFor(now),
     today = floridaToday(now);
@@ -165,7 +171,7 @@ export async function findOpenings(
   else if (context.closed) reason = "We’re closed on " + prettyDay(date) + ". ";
   const start = date || anchor || today;
   const candidates = days
-    .filter((d) => d.id >= start)
+    .filter((d) => (exactDay ? d.id === date : d.id >= start))
     .slice(0, pricingOnly ? 1 : 5);
   let price = "";
   for (const d of candidates) {
@@ -212,7 +218,7 @@ export async function findOpenings(
       alternative: !!(other || (time && constraint === "exact" && !exact)),
       date: d.id,
       price: result.estimate != null ? price : "",
-      slots: ranked.slice(0, 3),
+      slots: ranked,
       message:
         reason +
         (other ? "I found an alternative on " : "Here’s what’s open on ") +
@@ -220,6 +226,16 @@ export async function findOpenings(
         " (ET).",
     };
   }
+  if (exactDay && date)
+    return {
+      ...context,
+      price: "",
+      slots: [],
+      empty: true,
+      date,
+      message:
+        "No openings on " + prettyDay(date) + ". Choose another day or artist.",
+    };
   return {
     ...context,
     price,

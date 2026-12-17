@@ -9,6 +9,20 @@ export const languages = {
 };
 export const locales = { en: "en-US", es: "es-US", pt: "pt-BR", fr: "fr-FR" };
 const words = {
+  "Choose a date and time": [
+    "Elige fecha y hora",
+    "Escolha o dia e o horário",
+    "Choisis une date et une heure",
+  ],
+  "All dates": ["Todas las fechas", "Todas as datas", "Toutes les dates"],
+  "Earlier dates": [
+    "Fechas anteriores",
+    "Datas anteriores",
+    "Dates précédentes",
+  ],
+  "Later dates": ["Fechas siguientes", "Próximas datas", "Dates suivantes"],
+  "All times": ["Todas las horas", "Todos os horários", "Tous les horaires"],
+  times: ["horarios", "horários", "créneaux"],
   "Find times for my look": [
     "Ver horarios para mi estilo",
     "Ver horários para meu visual",
@@ -1041,16 +1055,18 @@ export function localize(step, lang) {
         : calendar.price
           ? msg("quote")
           : "",
-      day
-        ? (alternative
-            ? say("Otra opción", "Outra opção", "Autre possibilité")
-            : say("Disponibilidad", "Horários livres", "Disponibilités")) +
-          " · " +
-          day +
-          " (ET)"
-        : step.pricingOnly || calendar.invalid
-          ? ""
-          : msg("full"),
+      calendar.empty
+        ? msg("full")
+        : day
+          ? (alternative
+              ? say("Otra opción", "Outra opção", "Autre possibilité")
+              : say("Disponibilidad", "Horários livres", "Disponibilités")) +
+            " · " +
+            day +
+            " (ET)"
+          : step.pricingOnly || calendar.invalid
+            ? ""
+            : msg("full"),
     ]
       .filter(Boolean)
       .join("\n");

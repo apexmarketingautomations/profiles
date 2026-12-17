@@ -182,7 +182,7 @@ export default function Concierge({ path }) {
       setTurns((list) => [...list.slice(-7), localize(change, next)]);
     }
   }
-  async function ask(raw, typed = false) {
+  async function ask(raw, typed = false, dateChoice) {
     const q = raw.trim();
     if (!q || active.current) return;
     const language = typed ? detectLanguage(q, lang) : lang;
@@ -215,7 +215,7 @@ export default function Concierge({ path }) {
     setLang(language);
     setText("");
     report("");
-    const shown = typed ? q : label(q, language);
+    const shown = dateChoice?.caption || (typed ? q : label(q, language));
     const calendar = wantsCalendar(query) || whenRequested(query).specified;
     setPending({ user: shown, calendar });
     const timeout = window.setTimeout(() => controller.abort(), 16000);
@@ -236,6 +236,7 @@ export default function Concierge({ path }) {
           typed,
           ai: ai && hasStyleTips,
           original: q,
+          day: dateChoice?.day,
           lang: language,
         },
         controller.signal,

@@ -204,3 +204,63 @@ test("Design help, greetings and reactions stay friendly while logistics and pri
   ])
     assert.equal(zayaMood(planQuestion(q, base)), "");
 });
+
+test("Chat shows the whole day, rechecks another date in place, and allows later choices", async () => {
+  const full = Array.from({ length: 18 }, (_, i) => ({
+    assignedArtist: "Jesse",
+    time: String(10 + Math.floor(i / 2)) + ":" + (i % 2 ? "30" : "00"),
+  }));
+  const calls = [];
+  const read = async (query) => {
+    calls.push(query);
+    return { slots: full };
+  };
+  const artist = planQuestion("Jesse", bride.state);
+  const first = await answerQuestion(
+    "Find an opening",
+    artist.state,
+    {},
+    null,
+    read,
+  );
+  assert.equal(first.slots.length, 18);
+  assert.equal(selectedSlot("the fifth one", first.slots).time, "12:00");
+  assert.equal(selectedSlot("slot 12", first.slots).time, "15:30");
+  assert.equal(selectedSlot("last", first.slots).time, "18:30");
+  assert.equal(selectedSlot("book 2", first.slots).time, "14:00");
+  const alt = await answerQuestion("Another day", first.state, {}, null, read);
+  const day = alt.state.date;
+  assert.notEqual(day, first.state.date);
+  const switched = await answerQuestion(
+    day + " any time",
+    first.state,
+    { day },
+    null,
+    read,
+  );
+  assert.equal(switched.state.date, day);
+  assert.equal(switched.state.artist, "Jesse");
+  assert.equal(switched.state.look, "blush");
+  assert.equal(switched.slots.length, 18);
+  assert.equal(
+    visitHandoff(switched.state, switched.slots.at(-1), canvas).draft.time,
+    "18:30",
+  );
+  assert.ok(calls.every((c) => c.action === "times"));
+  let n = 0;
+  const sold = await answerQuestion(
+    day + " any time",
+    first.state,
+    { day },
+    null,
+    async (req) => {
+      n++;
+      assert.equal(req.date, day);
+      return { slots: [] };
+    },
+  );
+  assert.equal(n, 1);
+  assert.equal(sold.calendar.date, day);
+  assert.equal(sold.calendar.empty, true);
+  assert.equal(sold.slots.length, 0);
+});
