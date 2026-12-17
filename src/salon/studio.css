@@ -1,0 +1,629 @@
+.profile-page,
+.hair-entry,
+.hair-studio {
+  --plum: #420e24;
+  --rose: #ae164d;
+}
+.profile-page {
+  background: #fff2ed;
+  color: var(--plum);
+}
+.profile-page > .wrap,
+.hair-entry {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 7%;
+  padding-block: clamp(45px, 6vw, 95px);
+}
+.profile-page > .wrap > img {
+  width: 100%;
+  height: min(51vw, 730px);
+  object-fit: cover;
+  border-radius: 46% 46% 0 0;
+}
+.profile-page .overline {
+  margin: 38px 0 12px;
+}
+.profile-page .overline,
+.profile-page h1 em,
+.profile-page .text-link,
+.profile-name,
+.stx a,
+.profile-page .text-link svg,
+.owner-link,
+.profile-page strong {
+  color: var(--berry);
+}
+.profile-page h1 {
+  margin-bottom: 15px;
+}
+.profile-page .wrap p,
+.booking-page .stx p {
+  color: #53313d;
+  margin-block: 14px;
+}
+.profile-page .cta {
+  display: flex;
+  width: fit-content;
+  background: var(--wine);
+  color: white;
+  border-radius: 30px;
+  margin: 10px 0;
+}
+.profile-page .text-link {
+  margin-top: 12px;
+}
+.owner-link,
+.profile-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 650;
+  font-size: 14px;
+  padding-bottom: 20px;
+}
+.owner-link {
+  border-top: 1px solid var(--rule);
+  padding-block: 24px;
+  justify-content: center;
+}
+.owner-link img {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.stx {
+  margin-top: 25px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+  font-weight: 600;
+  font-size: 14px;
+}
+.content .stx p {
+  font-weight: 450;
+  font-size: 13px;
+  margin: 6px 0 16px;
+}
+.hair-entry {
+  border-top: 1px solid var(--hairline);
+}
+.hair-entry h2.display {
+  font-size: clamp(44px, 5vw, 88px);
+  margin: 16px 0;
+}
+.hair-entry p {
+  margin: 0 0 24px;
+  max-width: 26em;
+}
+.hair-triptych {
+  height: clamp(260px, 30vw, 520px);
+  display: flex;
+  gap: 1.2%;
+  align-items: center;
+}
+.hair-triptych span {
+  width: 33%;
+  height: 86%;
+  background-size: 500% 300%;
+  border-radius: 150px 150px 6px 6px;
+  transition: translate 0.32s;
+}
+.hair-triptych span:nth-child(2) {
+  translate: 0 -7%;
+}
+.hair-triptych:hover span:nth-child(2) {
+  translate: 0 -10%;
+}
+.hair-studio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  column-gap: 6%;
+  align-items: start;
+  max-width: 1240px;
+  padding-block: 46px 86px;
+}
+.hair-left {
+  grid-row: 1/3;
+  position: sticky;
+  top: 90px;
+}
+.hair-title,
+.hair-controls {
+  grid-column: 2;
+}
+.hair-title h1.display {
+  font-size: clamp(48px, 5vw, 82px);
+  margin: 8px 0 18px;
+}
+.hair-frame {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #291923;
+}
+.hair-frame img,
+.hair-frame input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  margin: 0;
+}
+.hair-frame input {
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.hair-frame:focus-within {
+  outline: 2px solid var(--accent);
+}
+.hair-split {
+  position: absolute;
+  top: 50%;
+  translate: -50% -50%;
+  background: white;
+  border-radius: 50%;
+  width: 42px;
+  text-align: center;
+  line-height: 42px;
+  color: black;
+}
+.hair-split:before {
+  content: "";
+  width: 2px;
+  background: white;
+  height: 200vh;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: -1;
+}
+.expand-hair {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+}
+.hair-view label,
+.hair-tools,
+.models,
+.hair-tabs,
+.hair-range label,
+.custom-shade,
+.tech-filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  margin-block: 12px;
+}
+.hair-view label,
+.custom-shade {
+  justify-content: space-between;
+}
+.hair-view select,
+.tech-filter select {
+  padding: 10px 12px;
+  color: white;
+  background: #221b21;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  max-width: 65%;
+  font: inherit;
+}
+.hair-tools button,
+.hair-methods button,
+.hair-saved button,
+.hair-swatches button,
+.hair-cuts button,
+.hair-reset {
+  min-height: 42px;
+  padding: 7px 10px;
+  border: 1px solid var(--hairline);
+  border-radius: 9px;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+}
+.hair-tools button {
+  flex: 1;
+}
+.hair-tools svg {
+  font-size: 18px;
+  color: var(--accent);
+}
+.hair-studio button[aria-pressed="true"] {
+  border-color: var(--pink);
+  background-color: #3b1629;
+  color: #ffadd0;
+}
+.models button {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background-size: 500% 300%;
+  background-position: 25% 50%;
+  border: 2px solid transparent;
+}
+.models button[aria-pressed="true"] {
+  outline: 2px solid var(--pink);
+  outline-offset: 2px;
+}
+.hair-tabs {
+  border-bottom: 1px solid var(--hairline);
+  gap: 0;
+}
+.hair-tabs button {
+  flex: 1;
+  border-bottom: 2px solid transparent;
+  padding: 14px 0;
+}
+.hair-tabs button[aria-pressed="true"] {
+  background: none;
+}
+.hair-range label {
+  min-height: 36px;
+}
+.hair-range input {
+  accent-color: #ff3194;
+  flex: 1;
+  min-width: 0;
+  margin-inline: 8px;
+}
+.hair-range span {
+  color: var(--accent);
+  text-align: right;
+  min-width: 40px;
+}
+.hair-cuts,
+.hair-swatches,
+.hair-methods,
+.hair-saved {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 7px;
+}
+.hair-cuts button {
+  flex-direction: column;
+  justify-content: start;
+  font-size: 11px;
+  padding: 4px 4px 8px;
+  line-height: 1.2;
+}
+.hair-cuts span {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  background-size: 500% 300%;
+}
+.hair-swatches,
+.hair-methods {
+  grid-template-columns: repeat(3, 1fr);
+}
+.hair-swatches button {
+  justify-content: start;
+  text-align: left;
+}
+.hair-swatches span {
+  width: 25px;
+  height: 25px;
+  flex: none;
+  border: 1px solid #fff5;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: white;
+  text-shadow: 0 1px 3px black;
+}
+.hair-saved {
+  grid-template-columns: 1fr 1fr;
+}
+.hair-controls h2 {
+  font: 450 26px var(--face);
+  margin: 24px 0 12px;
+}
+.hair-summary {
+  font-size: 14px;
+  font-weight: 620;
+  margin: 22px 0 14px;
+}
+.hair-controls > .cta {
+  width: 100%;
+}
+.hair-controls > p,
+.hair-controls > small,
+.hair-left > span,
+.hair-controls > a {
+  font-size: 13px;
+  margin: 12px 0;
+  color: #d5cbd0;
+}
+.hair-controls > a,
+.hair-left > span {
+  color: var(--accent);
+}
+.hair-reset {
+  margin-top: 10px;
+}
+.popup.hair-full {
+  width: min(94vw, 81dvh);
+  padding: 12px;
+}
+.tech-filter select {
+  max-width: 72%;
+}
+.content .alert-line {
+  color: #ffa9ce;
+  margin: 10px 0;
+}
+@media (min-width: 951px) and (max-width: 1200px) {
+  .edition .main-links {
+    gap: 1.25vw;
+    font-size: 12px;
+  }
+}
+@media (max-width: 820px) {
+  .profile-page > .wrap,
+  .hair-entry,
+  .hair-studio {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    align-items: stretch;
+  }
+  .profile-page > .wrap > img {
+    height: 45dvh;
+  }
+  .hair-entry .hair-triptych {
+    order: -1;
+    height: 62vw;
+  }
+  .hair-studio {
+    padding-top: 25px;
+    gap: 8px;
+  }
+  .hair-left {
+    position: static;
+  }
+  .hair-frame {
+    max-width: 400px;
+    margin: auto;
+  }
+  .hair-tools,
+  .hair-cuts,
+  .hair-swatches,
+  .hair-methods {
+    gap: 4px;
+  }
+  .hair-tools button,
+  .hair-swatches button,
+  .hair-methods button {
+    padding: 6px 3px;
+    font-size: 11px;
+  }
+  .hair-cuts button {
+    font-size: 10px;
+  }
+  .hair-title h1.display {
+    font-size: 11vw;
+  }
+  .hair-swatches span {
+    width: 19px;
+    height: 19px;
+  }
+}
+.ask-profiles {
+  position: fixed;
+  right: 18px;
+  bottom: 20px;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 40px;
+  padding: 13px 18px;
+  background: #571633;
+  color: #fff0f4;
+  border: 1px solid #ff9bbb;
+  box-shadow: 0 5px 24px #2e031c42;
+  font-size: 13px;
+  font-weight: 650;
+}
+.ask-profiles:hover {
+  background: #96234d;
+}
+.popup.concierge[open] {
+  position: fixed;
+  inset: auto 20px 20px auto;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(440px, 94vw);
+  max-height: 88dvh;
+  background: #fff4ef;
+  color: #420e24;
+  overflow: hidden;
+  border: 0;
+}
+.concierge header {
+  background: #480e26;
+  color: #fff;
+  padding: 22px 60px 20px 22px;
+}
+.concierge header b {
+  font: italic 480 36px var(--face);
+}
+.concierge header small {
+  display: block;
+  margin-top: 6px;
+  color: #ffc1d8;
+}
+.chat-log {
+  padding: 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 110px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.said,
+.reply {
+  border-radius: 16px 16px 16px 2px;
+  background: #f7dedf;
+  padding: 12px 15px;
+  margin-bottom: 10px;
+  width: fit-content;
+  max-width: 94%;
+  overflow-wrap: anywhere;
+}
+.said {
+  margin-left: auto;
+  border-radius: 16px 16px 2px 16px;
+  background: #631b39;
+  color: white;
+}
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.answers button {
+  font-size: 13px;
+  border: 1px solid #a96f84;
+  border-radius: 20px;
+  padding: 10px 13px;
+}
+.answers button:is(:hover, [aria-pressed="true"]),
+.chat-log .cta {
+  background: #53152f;
+  color: white;
+}
+.chat-log .cta {
+  display: flex;
+  width: 100%;
+  margin-top: 10px;
+}
+.concierge form,
+.concierge footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px;
+  gap: 10px;
+  border-top: 1px solid #49172738;
+}
+.concierge form input {
+  font: inherit;
+  color: #420e24;
+  background: white;
+  border: 1px solid #cba1ac;
+  min-width: 0;
+  flex: 1;
+  padding: 12px;
+  border-radius: 10px;
+}
+.concierge form button {
+  background: #56102e;
+  color: white;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.concierge footer {
+  font-size: 13px;
+  font-weight: 620;
+  padding-block: 16px;
+}
+.concierge :focus-visible {
+  outline: 2px solid #c13876;
+  outline-offset: 2px;
+}
+@media (max-width: 950px) {
+  .ask-profiles span {
+    display: none;
+  }
+  .ask-profiles {
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    right: 9px;
+  }
+  .has-quick .ask-profiles {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  .popup.concierge[open] {
+    inset: auto 3vw 3dvh;
+  }
+}
+@media (max-width: 740px) {
+  [data-route="/nail-designer"] .ask-profiles,
+  [data-route="/hair-designer"] .ask-profiles {
+    position: absolute;
+    bottom: auto;
+    top: 106px;
+    width: 40px;
+    height: 40px;
+  }
+}
+.hair-triptych span {
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50% 50% 6px 6px;
+}
+.hair-triptych span:first-child {
+  translate: 0 14%;
+}
+.hair-triptych span:nth-child(2) {
+  translate: 0 -14%;
+}
+.hair-triptych span:last-child {
+  translate: 0 5%;
+}
+.hair-entry .hair-triptych {
+  height: auto;
+  padding-block: 10%;
+}
+.hair-tabs .mini-hair {
+  display: none;
+}
+@media (max-width: 820px) {
+  .hair-tabs {
+    position: sticky;
+    top: 74px;
+    background: #09090a;
+    z-index: 3;
+  }
+  .hair-tabs .mini-hair {
+    display: block;
+    flex: none;
+    padding: 4px;
+    width: min(24vw, 100px);
+  }
+  .mini-hair img {
+    width: 100%;
+    border-radius: 12px;
+  }
+  .hair-controls button {
+    scroll-margin-top: 190px;
+  }
+}
+@media (min-width: 951px) {
+  [data-route$="-designer"] .ask-profiles span {
+    display: none;
+  }
+  [data-route$="-designer"] .ask-profiles {
+    padding: 10px;
+    right: 5px;
+  }
+}

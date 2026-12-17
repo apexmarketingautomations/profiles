@@ -13,6 +13,7 @@ import { contact } from "./data";
 import { ArtistSelect, SchedulePicker } from "./SchedulePicker";
 import { prettyTime, prettyDay, daysFor } from "./schedule";
 import "./requests.css";
+import { team } from "./data";
 import Reference from "./Reference";
 
 import { visits, changeVisit } from "./demo.js";
@@ -46,7 +47,7 @@ function Request({ entry, busy, onAction, onUpdate }) {
   } = entry;
   const [enlarge, setEnlarge] = useState(false);
   const reviewed = status === "Reviewed";
-  const alt = "Manicure preview for " + name;
+  const alt = "Style preview for " + name;
   const change = (status) => onUpdate(entry, { status });
   const cancelled = status === "Cancelled";
   return (
@@ -68,7 +69,7 @@ function Request({ entry, busy, onAction, onUpdate }) {
           <button
             className="request-image"
             type="button"
-            aria-label={"Enlarge manicure preview for " + name}
+            aria-label={"Enlarge style preview for " + name}
             aria-haspopup="dialog"
             onClick={() => setEnlarge(true)}
           >
@@ -306,6 +307,7 @@ function ChangeDialog({
   );
 }
 
+const recipients = [...team.map((p) => p.name), "Hair stylist"];
 export default function Requests() {
   const [rows, setRows] = useState(null),
     [busy, setBusy] = useState(true),
@@ -375,9 +377,18 @@ export default function Requests() {
       setBusy(false);
     }
   }
+  const [tech, setTech] = useState("");
+  useEffect(() => {
+    const value = new URLSearchParams(location.search).get("tech");
+    if (recipients.includes(value)) setTech(value);
+  }, []);
+  const inbox = rows?.filter((r) => !tech || r.assignedArtist === tech);
+  const pending = inbox?.find(
+    (r) => r.status === "Pending" && r.date && r.time,
+  );
   const statusList = ["All", "Pending", "Approved", "Cancelled"];
   if (rows?.some((r) => r.status === "Reviewed")) statusList.push("Reviewed");
-  const matches = rows?.filter(
+  const matches = inbox?.filter(
     (r) =>
       (filter === "All" || filter === r.status) &&
       [r.name, r.assignedArtist, r.artist, r.service, r.date, "#" + r.id].some(
@@ -401,6 +412,34 @@ export default function Requests() {
         Salon preview · Fort Myers time. Only requests created in this tab
         appear here. Nothing is sent to the salon.
       </p>
+      <label className="tech-filter">
+        Demo notifications
+        <select
+          value={tech}
+          onChange={(e) => {
+            setTech(e.target.value);
+            setFilter("All");
+            setQuery("");
+          }}
+        >
+          <option value="">All technicians</option>
+          {recipients.map((name) => (
+            <option key={name} value={name}>
+              {name} ·{" "}
+              {rows?.filter(
+                (r) => r.assignedArtist === name && r.status === "Pending",
+              ).length || 0}{" "}
+              pending
+            </option>
+          ))}
+        </select>
+      </label>
+      {tech && pending && (
+        <p className="alert-line" role="status">
+          New for {tech} · {pending.service} · {prettyDay(pending.date)} ·{" "}
+          {prettyTime(pending.time)}
+        </p>
+      )}
       <div className="request-toolbar">
         {!!rows?.length && (
           <label className="request-search">
@@ -440,8 +479,8 @@ export default function Requests() {
               {s}{" "}
               <span>
                 {s === "All"
-                  ? rows.length
-                  : rows.filter((r) => r.status === s).length}
+                  ? inbox.length
+                  : inbox.filter((r) => r.status === s).length}
               </span>
             </button>
           ))}

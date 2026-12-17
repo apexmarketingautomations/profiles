@@ -421,6 +421,28 @@ export function App({ embedded = false }) {
     setOverlay("booking");
     setWarning("");
   }
+  useEffect(() => {
+    if (!embedded) return;
+    function attach(event) {
+      if (
+        !editor.current?.querySelector('.close-up canvas[aria-hidden="false"]')
+      )
+        return;
+      event.preventDefault();
+      const { artist, service, date, time } = event.detail;
+      if (service || artist)
+        setPreferences((v) => ({
+          ...v,
+          artist,
+          service: service || v.service,
+          date,
+          time,
+        }));
+      bookDesign();
+    }
+    window.addEventListener("profiles-book-look", attach);
+    return () => window.removeEventListener("profiles-book-look", attach);
+  }, [embedded]);
   const [finger, setFinger] = useState(-1);
   const [selected, setSelected] = useState(draft.selected);
   useEffect(() => {

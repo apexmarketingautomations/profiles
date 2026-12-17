@@ -1,3 +1,4 @@
+import Concierge from "./Concierge";
 import { MotionConfig, motion } from "motion/react";
 import { fluid } from "./Interactions";
 import React, { useState, useEffect } from "react";
@@ -20,7 +21,15 @@ import {
   Call,
   Image,
 } from "./Elements";
-import { contact, services, team, owner, shop } from "./data";
+import {
+  contact,
+  services,
+  team,
+  owner,
+  shop,
+  profiles,
+  officialBooking,
+} from "./data";
 import { enterSections } from "./motion";
 import Gallery from "./Gallery";
 import Requests from "./Requests";
@@ -29,6 +38,8 @@ const BookingDialog = lazy(() =>
   import("./DesignBooking.jsx").then((m) => ({ default: m.DesignBooking })),
 );
 
+import { ArtistPage, HairFeature } from "./StudioLinks";
+const HairStudio = lazy(() => import("./HairStudio"));
 import { Campaign, TryOn } from "./Campaign";
 function Services({ home = false }) {
   return (
@@ -129,7 +140,15 @@ function ServicePage({ service: s }) {
               <BookLink href={"/book?service=" + s.id}>
                 Book {s.shortName.toLowerCase()}
               </BookLink>
-              {nail ? <DesignerLink /> : <Call />}
+              {nail ? (
+                <DesignerLink />
+              ) : s.id === "hair" ? (
+                <DesignerLink href="/hair-designer">
+                  Design your hair
+                </DesignerLink>
+              ) : (
+                <Call />
+              )}
             </div>
             <div className="servicelist">
               {s.items.map((item, i) => (
@@ -238,6 +257,9 @@ function Team() {
           <div className="feature-bio" aria-live="polite">
             <div className="overline">{person.role}</div>
             <p>{person.bio}</p>
+            <a className="profile-name" href={"/team/" + person.id}>
+              View {person.name}’s profile <ArrowUpRight />
+            </a>
             <BookLink
               href={
                 "/book?artist=" + person.id + "&service=" + person.services[0]
@@ -264,6 +286,10 @@ function Team() {
           ))}
         </div>
       </div>
+      <a className="owner-link wrap" href="/team/randi-jo">
+        <Image id="owner" sizes="72px" />
+        Meet Randi-Jo, our owner <ArrowUpRight />
+      </a>
       {profile && (
         <Dialog
           label={"Meet " + profile.name}
@@ -278,6 +304,7 @@ function Team() {
               <em>.</em>
             </h2>
             <p>{profile.bio}</p>
+            <TextLink href={"/team/" + profile.id}>View full profile</TextLink>
             {profile.services.map((id) => (
               <TextLink key={id} href={"/services/" + id}>
                 {services.find((s) => s.id === id).name}
@@ -419,6 +446,14 @@ function Booking() {
     );
     const item = service?.items.find((_, i) => String(i) === query.get("item"));
     setChoice({ service, artist, item });
+    if (artist && query.get("start") === "1")
+      setPreferences({
+        service: item?.name || service.items[0].name,
+        artist: artist.name,
+        notes: "",
+        date: "",
+        time: "",
+      });
   }, []);
   const { service, artist, item } = choice;
   const isNails =
@@ -465,6 +500,15 @@ function Booking() {
           </button>
           <TextLink href="/requests">View demo inbox</TextLink>
         </div>
+        <aside className="stx">
+          <a href={officialBooking} target="_blank" rel="noopener noreferrer">
+            Book a real visit on STX ↗
+          </a>
+          <p>
+            Choose your service and artist again in the salon’s system. Demo
+            details stay here.
+          </p>
+        </aside>
         {preferences && (
           <Suspense fallback={<p role="status">Opening calendar…</p>}>
             <BookingDialog
@@ -473,6 +517,9 @@ function Booking() {
               onClose={() => setPreferences(null)}
             />
           </Suspense>
+        )}
+        {service?.id === "hair" && (
+          <DesignerLink href="/hair-designer">Open hair studio</DesignerLink>
         )}
         {isNails && (
           <div className="booking-entry">
@@ -534,6 +581,14 @@ function Designer() {
   );
 }
 function Page({ path }) {
+  const profile = profiles.find((p) => path === "/team/" + p.id);
+  if (profile) return <ArtistPage person={profile} />;
+  if (path === "/hair-designer")
+    return (
+      <Suspense fallback={<p className="wrap">Loading hair studio…</p>}>
+        <HairStudio />
+      </Suspense>
+    );
   const service = services.find((s) => s.path === path);
   if (service) return <ServicePage service={service} />;
   switch (path) {
@@ -555,6 +610,7 @@ function Page({ path }) {
             ))}
           </nav>
           <TryOn />
+          <HairFeature />
           <Services home />
           <Gallery mode="home" />
           <section className="cast-link">
@@ -623,7 +679,9 @@ function Page({ path }) {
 export function Site({ path }) {
   useEffect(() => enterSections(), []);
   const designer = path === "/nail-designer";
-  const quick = !designer && !["/book", "/requests", "/contact"].includes(path);
+  const quick =
+    !designer &&
+    !["/book", "/requests", "/contact", "/hair-designer"].includes(path);
   return (
     <MotionConfig reducedMotion="user">
       <div
@@ -656,6 +714,7 @@ export function Site({ path }) {
         )}
         <Footer />
         {quick && <MobileActions path={path} />}
+        <Concierge path={path} />
       </div>
     </MotionConfig>
   );

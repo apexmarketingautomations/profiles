@@ -101,7 +101,7 @@ export function Dialog({ label, children, onClose, extra = "", onKeyDown }) {
 }
 export const nav = [
   ["Services", "/services"],
-  ["Nail designer", "/nail-designer"],
+  ["Nail designer", "/nail-designer"],["Hair studio","/hair-designer"],
   ["Gallery", "/gallery"],
   ["Team", "/team"],
   ["About", "/about"],
@@ -217,7 +217,7 @@ export function Footer() {
                 {s.name}
               </a>
             ))}
-            <a href="/nail-designer">Design your nails</a>
+            <a href="/nail-designer">Design your nails</a><a href="/hair-designer">Design your hair</a>
           </div>
           <div>
             <h2>Salon</h2>

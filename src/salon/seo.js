@@ -1,5 +1,8 @@
 // Presentation metadata is separate from the salon's production search pages.
+import {profiles} from "./data.js";
 const pages = {
+ "/hair-designer":"Hair designer",
+ ...Object.fromEntries(profiles.map(p=>["/team/"+p.id,p.name+" · "+p.role])),
   "/": "Salon preview",
   "/services": "Services",
   "/services/nails": "Nails and pedicures",
@@ -19,8 +22,8 @@ const pages = {
 export const routes = Object.keys(pages);
 export function headFor(path) {
   const title = "Profiles Downtown · " + (pages[path] || pages["/404"]) + (path === "/" ? "" : " · Preview");
-  const description = "Explore a proposed salon website, customize a manicure and try a sample booking. No appointment is made.";
-  const image = "/social/" + (path === "/requests" || path === "/404" ? "home" : path.split("/").pop() || "home") + ".jpg";
+  const description = "Meet the artists, design hair and nails, and try a sample booking. No appointment is made.";
+  const image = "/social/" + (path.startsWith("/team/")?"team":path==="/hair-designer"?"hair":path === "/requests" || path === "/404" ? "home" : path.split("/").pop() || "home") + ".jpg";
   return [
     `<title>${title}</title>`,
     '<meta name="robots" content="noindex, nofollow, noarchive">',

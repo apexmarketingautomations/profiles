@@ -187,7 +187,7 @@ export default function Gallery({ mode = "gallery" }) {
               >
                 Use as inspiration
               </DesignerLink>
-            ) : current[1] === "Salon" ? (
+            ) : current[1]==="Hair"?<DesignerLink href="/hair-designer?cut=11">Try a layered look</DesignerLink>:current[1] === "Salon" ? (
               <TextLink href="/contact">Visit the salon</TextLink>
             ) : (
               <BookLink href={"/book?service=" + current[1].toLowerCase()}>

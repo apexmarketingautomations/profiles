@@ -176,7 +176,8 @@ export const team = [
     role: "Nail Technician",
     photo: "lily",
     services: ["nails"],
-    bio: "Lily follows the latest nail trends. Bring her the ideas you’ve saved and she’ll help you narrow them down.",
+    experience: "16 years",
+    bio: "Lily keeps an eye on the latest nail trends and helps guests choose a look. A mother of four, she loves shopping and the finer things in life.",
   },
   {
     id: "taylor",
@@ -184,7 +185,7 @@ export const team = [
     role: "Nail Technician",
     photo: "taylor",
     services: ["nails"],
-    bio: "Taylor loves precision work, especially the tiny details in a custom nail design.",
+    bio: "Taylor pairs clean, precise work with creative nail art. She pays particular attention to the small details in a design.",
   },
   {
     id: "sarah",
@@ -192,7 +193,8 @@ export const team = [
     role: "Esthetician & Lash Artist",
     photo: "sarah",
     services: ["skin", "lashes"],
-    bio: "Sarah specializes in lashes, facials, dermaplaning and waxing. She takes extra care to help you feel at ease.",
+    experience: "12 years",
+    bio: "Sarah specializes in lashes, facials, dermaplaning and waxing, including body waxing. She focuses on making guests feel comfortable and cared for.",
   },
   {
     id: "alisa",
@@ -200,7 +202,8 @@ export const team = [
     role: "Nail Technician",
     photo: "alisa",
     services: ["nails"],
-    bio: "Alisa grew up in Southwest Florida. She’s especially fond of glitter and intricate nail details.",
+    experience: "9 years",
+    bio: "A Southwest Florida native and animal lover, Alisa brings a quiet, thoughtful approach to her work. She especially enjoys glitter and intricate nail details.",
   },
   {
     id: "jesse",
@@ -208,7 +211,8 @@ export const team = [
     role: "Cosmetologist",
     photo: "jesse",
     services: ["nails"],
-    bio: "Jesse enjoys manicures and pedicures and loves trying new nail art techniques.",
+    experience: "2 years",
+    bio: "Jesse enjoys manicures and pedicures. She continues to develop her nail design techniques and loves helping guests feel refreshed.",
   },
   {
     id: "rachael",
@@ -216,7 +220,7 @@ export const team = [
     role: "Nail Artist",
     photo: "rachael",
     services: ["nails"],
-    bio: "Rachael creates detailed nail art and offers evening appointments. Ask about her next opening after work.",
+    bio: "Rachael is a mother of one who brings a creative eye to detailed nail art. She also offers evening appointments.",
   },
   {
     id: "nana",
@@ -224,7 +228,8 @@ export const team = [
     role: "Nail Technician",
     photo: "nana",
     services: ["nails"],
-    bio: "Nana has been doing nails since 2017. She’s as happy with a simple, clean set as she is with playful nail art.",
+    experience: "Since 2017",
+    bio: "Nana enjoys bringing clients’ ideas to life, from a simple, clean set to playful, creative nail art.",
   },
   {
     id: "tori",
@@ -232,7 +237,7 @@ export const team = [
     role: "Nail Technician",
     photo: "tori",
     services: ["nails"],
-    bio: "Tori keeps up with new styles and loves a set with room for art on every nail.",
+    bio: "Tori has spent two years refining her technique and following new styles. She loves creative projects outside the salon and sets with room for art on every nail.",
   },
 ];
 
@@ -251,3 +256,8 @@ export const shop = {
   description:
     "Shop beauty products in person at Profiles Downtown on First Street. Our online shop is coming soon.",
 };
+
+// One shared public client portal listed on every original team profile.
+export const officialBooking =
+  "https://stxcloud.com/#/clientlogin/profilesdowntown";
+export const profiles = [...team, { ...owner, services: [] }];

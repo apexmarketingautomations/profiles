@@ -75,7 +75,7 @@ test("all 16 service types have times and appropriate staff", () => {
     }
   }
 });
-test("the presentation has working local links, no live booking integration and no indexable pages", async () => {
+test("the presentation has working local links, only the official external booking link and no indexable pages", async () => {
   const files = await readdir("dist/client", { recursive: true });
   assert(!files.includes("sitemap.xml"));
   for (const path of routes) {
@@ -93,9 +93,11 @@ test("the presentation has working local links, no live booking integration and 
     }
   }
   for (const file of files.filter((f) => /\.(html|js)$/.test(f))) {
+    const contents=await readFile("dist/client/" + file, "utf8");
+    assert.doesNotMatch(contents.replaceAll("https://stxcloud.com/#/clientlogin/profilesdowntown",""),/stxcloud/i);
     assert.doesNotMatch(
-      await readFile("dist/client/" + file, "utf8"),
-      /stxcloud|\/api\/(requests|availability)|127\.0\.0\.1|www\.profilesdowntown\.com/i,
+      contents,
+      /\/api\/(requests|availability)|127\.0\.0\.1|www\.profilesdowntown\.com/i,
     );
   }
 });

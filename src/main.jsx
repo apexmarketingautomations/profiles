@@ -14,3 +14,4 @@ if (root.querySelector("[data-route]")?.dataset.route === route)
 else createRoot(root).render(site);
 import "./salon/after-dark.css";
 import "./salon/edition.css";
+import "./salon/studio.css";

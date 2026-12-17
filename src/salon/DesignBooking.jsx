@@ -9,7 +9,7 @@ import {
   CheckCircle,
   ShareNetwork,
 } from "@phosphor-icons/react";
-import { services } from "./data";
+import { services, officialBooking } from "./data";
 import { guest, saveVisit } from "./demo";
 import {
   groupFor,
@@ -25,6 +25,7 @@ import { Dialog, TextLink } from "./Elements";
 import { designText, designCard } from "../designCard";
 
 export function DesignBooking({
+  hair,
   canvas,
   look,
   finish,
@@ -35,7 +36,9 @@ export function DesignBooking({
   setPreferences,
 }) {
   const [stage, setStage] = useState("design"),
-    [image] = useState(() => canvas?.toDataURL("image/jpeg", 0.87));
+    [image] = useState(
+      () => hair?.image || canvas?.toDataURL("image/jpeg", 0.87),
+    );
   const [error, setError] = useState(""),
     [saving, setSaving] = useState(false),
     [receipt, setReceipt] = useState(null);
@@ -149,7 +152,7 @@ export function DesignBooking({
         ...design,
         ...preferences,
         image,
-        summary: canvas ? designText(design) : "",
+        summary: hair?.summary || (canvas ? designText(design) : ""),
       });
       setReceipt(result);
       go("done");
@@ -232,12 +235,18 @@ export function DesignBooking({
               className="preview-shot"
               src={image || "/salon/" + preview + ".webp"}
               style={image ? undefined : { objectFit: "cover" }}
-              alt={image ? "Your selected manicure" : ""}
+              alt={
+                hair ? "Hair preview" : image ? "Your selected manicure" : ""
+              }
             />
-            {children || (
-              <p className="chosen-look">
-                {service} · {group?.name}
-              </p>
+            {hair ? (
+              <p className="chosen-look">{hair.summary}</p>
+            ) : (
+              children || (
+                <p className="chosen-look">
+                  {service} · {group?.name}
+                </p>
+              )
             )}
             <Reference id={preferences.reference} />
             {canvas && (first || done) && (
@@ -288,17 +297,23 @@ export function DesignBooking({
                 <label>
                   Service
                   <select {...bind("service")}>
-                    {canvas
-                      ? nailServices.map((item) => (
-                          <option key={item.name}>{item.name}</option>
-                        ))
-                      : services.map((g) => (
-                          <optgroup label={g.name} key={g.id}>
-                            {g.items.map((item) => (
-                              <option key={item.name}>{item.name}</option>
-                            ))}
-                          </optgroup>
-                        ))}
+                    {hair
+                      ? services
+                          .find((g) => g.id === "hair")
+                          .items.map((item) => (
+                            <option key={item.name}>{item.name}</option>
+                          ))
+                      : canvas
+                        ? nailServices.map((item) => (
+                            <option key={item.name}>{item.name}</option>
+                          ))
+                        : services.map((g) => (
+                            <optgroup label={g.name} key={g.id}>
+                              {g.items.map((item) => (
+                                <option key={item.name}>{item.name}</option>
+                              ))}
+                            </optgroup>
+                          ))}
                   </select>
                 </label>
                 <ArtistSelect
@@ -327,6 +342,18 @@ export function DesignBooking({
                 >
                   Choose a time <ArrowRight weight="bold" size={18} />
                 </button>
+                <p className="visit-caption">
+                  For a real visit,{" "}
+                  <a
+                    style={{ textDecoration: "underline" }}
+                    href={officialBooking}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    open STX
+                  </a>{" "}
+                  and choose your professional there. Your design stays here.
+                </p>
                 <p className="visit-caption">
                   Try a sample appointment. Use fictional details only.{" "}
                   {canvas && "Notes appear on your design card."}
@@ -396,7 +423,14 @@ export function DesignBooking({
                   approving or rescheduling it there. No real appointment was
                   made.
                 </p>
-                <TextLink href="/requests">View demo inbox</TextLink>
+                <TextLink
+                  href={
+                    "/requests?tech=" +
+                    encodeURIComponent(receipt.assignedArtist)
+                  }
+                >
+                  View {receipt.assignedArtist}’s demo alert
+                </TextLink>
               </div>
             )}
           </motion.div>
@@ -417,8 +451,8 @@ export function defaultPreferences() {
         3: "Custom Nail Art",
         4: "Fills & Repairs",
       }[Number(service ?? -1)] || "Custom Nail Art",
-    date: "",
-    time: "",
+    date: params.get("date") || "",
+    time: params.get("time") || "",
     notes: "",
   };
 }
