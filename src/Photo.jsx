@@ -27,7 +27,15 @@ function loadMacro() {
   return imageReady;
 }
 
-function render(canvas, photo, skin, model, finish, look) {
+function render(
+  canvas,
+  photo,
+  skin,
+  model,
+  finish,
+  look,
+  cropLength = look.length,
+) {
   const ctx = canvas.getContext("2d");
   const pixels = new Uint8ClampedArray(skin);
   for (let i = 0; i < model.shadow.length; i++) {
@@ -86,7 +94,7 @@ function render(canvas, photo, skin, model, finish, look) {
       }
     }
   });
-  const [left, top, w, h] = crops[look.length];
+  const [left, top, w, h] = crops[cropLength];
   if (canvas.width !== w || canvas.height !== h) {
     canvas.width = w;
     canvas.height = h;
@@ -131,7 +139,17 @@ function prepare(photo, look, tone, done) {
   return stop;
 }
 
-export default function Photo({ look, finish, tone, onFinger }) {
+export default function Photo({
+  look,
+  finish,
+  tone,
+  onFinger,
+  compare,
+  comparisonLook,
+}) {
+  const shine = useRef(null);
+  const before = useRef(null),
+    previous = useRef(null);
   const canvas = useRef(null),
     skin = useRef(null),
     model = useRef(null);
@@ -166,6 +184,18 @@ export default function Photo({ look, finish, tone, onFinger }) {
     const id = look.shape + look.length;
     if (!model.current || model.current.id !== id)
       model.current = { id, ...surface(photo, look) };
+    // Fade the old coat independently so exports always use the finished pixels.
+    const layer = previous.current,
+      target = canvas.current;
+    layer.getAnimations?.().forEach((a) => a.cancel());
+    const fade =
+      target.dataset.ready &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (fade) {
+      layer.width = target.width;
+      layer.height = target.height;
+      layer.getContext("2d").drawImage(target, 0, 0);
+    }
     render(
       canvas.current,
       photo,
@@ -174,7 +204,85 @@ export default function Photo({ look, finish, tone, onFinger }) {
       finish,
       look,
     );
+    // Use the renderer's exact coverage to keep highlights off the skin.
+    const glint = shine.current;
+    glint.getAnimations?.().forEach((animation) => animation.cancel());
+    if (fade && finish !== "matte") {
+      const [left, top, w, h] = crops[look.length];
+      if (glint.width !== w || glint.height !== h) {
+        glint.width = w;
+        glint.height = h;
+      }
+      const context = glint.getContext("2d");
+      const mask = context.createImageData(w, h);
+      for (const nail of model.current.nails) {
+        for (let k = 0; k < nail.length; k += 9) {
+          const pixel = nail[k] / 4;
+          const x = (pixel % photo.width) - left,
+            y = Math.floor(pixel / photo.width) - top;
+          if (x < 0 || x >= w || y < 0 || y >= h) continue;
+          const offset = (x + y * w) * 4;
+          const strength =
+            finish === "chrome"
+              ? 94
+              : finish === "glitter"
+                ? 36 + 165 * nail[k + 7]
+                : 45;
+          mask.data[offset] =
+            mask.data[offset + 1] =
+            mask.data[offset + 2] =
+              255;
+          mask.data[offset + 3] = strength * nail[k + 3];
+        }
+      }
+      context.putImageData(mask, 0, 0);
+      glint.animate?.(
+        [
+          { maskPosition: "100% 0", opacity: 0 },
+          { opacity: 1, offset: 0.22 },
+          { opacity: 1, offset: 0.78 },
+          { maskPosition: "0% 0", opacity: 0 },
+        ],
+        { duration: 540, easing: "ease-out" },
+      );
+    }
+    target.dataset.ready = "true";
+    if (fade)
+      layer.animate?.([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 210,
+        easing: "ease-out",
+      });
   }, [photo, tone, finish, look]);
+  useLayoutEffect(() => {
+    if (!photo || !compare) return;
+    const surfaceCanvas = before.current;
+    if (comparisonLook) {
+      render(
+        surfaceCanvas,
+        photo,
+        skin.current.pixels,
+        surface(photo, comparisonLook),
+        compare,
+        comparisonLook,
+        look.length,
+      );
+    } else {
+      const [left, top, w, h] = crops[look.length];
+      surfaceCanvas.width = w;
+      surfaceCanvas.height = h;
+      surfaceCanvas
+        .getContext("2d")
+        .putImageData(
+          new ImageData(
+            new Uint8ClampedArray(skin.current.pixels),
+            photo.width,
+            photo.height,
+          ),
+          -left,
+          -top,
+        );
+    }
+  }, [photo, compare, comparisonLook, tone, look.length]);
   function pick(e) {
     const rect = canvas.current.getBoundingClientRect();
     const [left, top, w, h] = crops[look.length];
@@ -230,6 +338,11 @@ export default function Photo({ look, finish, tone, onFinger }) {
         }
         role="img"
       />
+      <canvas aria-hidden="true" className="old-coat" ref={previous} />
+      <canvas aria-hidden="true" className="coat-shine" ref={shine} />
+      {compare && (
+        <canvas aria-hidden="true" className="before-coat" ref={before} />
+      )}
     </div>
   );
 }

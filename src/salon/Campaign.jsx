@@ -1,3 +1,4 @@
+import { MagneticLink } from "./Interactions";
 import React, { useEffect, useState, useRef } from "react";
 import {
   ArrowLeft,
@@ -67,7 +68,9 @@ export function Campaign() {
       else setFailed(true);
     }
   }, [index]);
+  const [direction, setDirection] = useState(1);
   const move = (delta) => {
+    setDirection(Math.sign(delta));
     setLast(ready);
     setFailed(false);
     setIndex((i) => (i + delta + chapters.length) % chapters.length);
@@ -100,6 +103,11 @@ export function Campaign() {
   return (
     <section
       className="campaign home-hero"
+      style={{ "--drift": direction * 1.5 + "%" }}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowRight") move(1);
+        if (e.key === "ArrowLeft") move(-1);
+      }}
       aria-label="Discover Profiles Downtown"
       aria-roledescription="carousel"
       {...swipe}
@@ -128,10 +136,10 @@ export function Campaign() {
           </h1>
           <p>{now.description}</p>
           <div className="campaign-choices">
-            <a href={now.url} className="cta">
+            <MagneticLink href={now.url} className="cta">
               {now.cta}
               <ArrowUpRight weight="bold" size={17} />
-            </a>
+            </MagneticLink>
             <a className="editorial-link" href={now.next}>
               {index === 0 ? <Sparkle weight="fill" size={17} /> : null}
               {now.secondary}
@@ -154,6 +162,21 @@ export function Campaign() {
           >
             <ArrowRight size={18} />
           </button>
+          <div className="filmstrip">
+            {chapters.map((c, i) => (
+              <button
+                type="button"
+                key={c.image}
+                aria-label={"Show " + c.caption}
+                aria-pressed={i === index}
+                onClick={() => {
+                  if (i !== index) move(i - index);
+                }}
+              >
+                <img src={"/salon/" + c.image + "-sm.webp"} alt="" />
+              </button>
+            ))}
+          </div>
           <span className="counter">0{index + 1}</span>
           <span className="bar">
             <i style={{ transform: "translateX(" + index * 100 + "%)" }} />
@@ -206,7 +229,11 @@ export function TryOn() {
           onLoad={(e) => e.currentTarget.classList.add("ready")}
         />
         <div className="plate-caption" aria-live="polite">
-          {presets[choice].name}
+          {presets[choice].name}{" "}
+          <span>
+            {" "}
+            / {presets[choice].length} {presets[choice].shape}
+          </span>
         </div>
       </div>
       <div className="fitting-copy">

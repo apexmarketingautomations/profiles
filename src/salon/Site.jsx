@@ -1,3 +1,5 @@
+import { MotionConfig, motion } from "motion/react";
+import { fluid } from "./Interactions";
 import React, { useState, useEffect } from "react";
 import {
   ArrowLeft,
@@ -7,6 +9,7 @@ import {
   FacebookLogo,
 } from "@phosphor-icons/react";
 import {
+  Dialog,
   Header,
   Footer,
   MobileActions,
@@ -64,6 +67,9 @@ function Services({ home = false }) {
             key={s.id}
           >
             <div className="tile-image">
+              <span className="folio" aria-hidden="true">
+                0{i + 1}
+              </span>
               <Image
                 id={s.id === "skin" ? "sarah" : s.id}
                 sizes={
@@ -171,6 +177,7 @@ function ServicePage({ service: s }) {
   );
 }
 function Team() {
+  const [profile, setProfile] = useState(null);
   const [area, setArea] = useState("all");
   useEffect(() => {
     if (
@@ -207,12 +214,24 @@ function Team() {
       </div>
       <div className="artists">
         {filtered.map((person, i) => (
-          <article key={person.id} id={person.id}>
-            <Image
-              id={person.id}
-              urgent={i === 0}
-              sizes="(max-width:540px) 90vw, (max-width:850px) 45vw, 23vw"
-            />
+          <motion.article
+            layout="position"
+            transition={fluid}
+            key={person.id}
+            id={person.id}
+          >
+            <button
+              className="portrait"
+              aria-label={"Meet " + person.name}
+              aria-haspopup="dialog"
+              onClick={() => setProfile(person)}
+            >
+              <Image
+                id={person.id}
+                urgent={i === 0}
+                sizes="(max-width:540px) 90vw, (max-width:850px) 45vw, 23vw"
+              />
+            </button>
             <h2>{person.name}</h2>
             <div>{person.role}</div>
             <p>{person.bio}</p>
@@ -223,9 +242,38 @@ function Team() {
             >
               Book with {person.name}
             </TextLink>
-          </article>
+          </motion.article>
         ))}
       </div>
+      {profile && (
+        <Dialog
+          label={"Meet " + profile.name}
+          extra="artist-profile"
+          onClose={() => setProfile(null)}
+        >
+          <Image id={profile.id} urgent />
+          <div>
+            <span className="overline">{profile.role}</span>
+            <h2 className="display">
+              {profile.name}
+              <em>.</em>
+            </h2>
+            <p>{profile.bio}</p>
+            {profile.services.map((id) => (
+              <TextLink key={id} href={"/services/" + id}>
+                {services.find((s) => s.id === id).name}
+              </TextLink>
+            ))}
+            <BookLink
+              href={
+                "/book?artist=" + profile.id + "&service=" + profile.services[0]
+              }
+            >
+              Book with {profile.name}
+            </BookLink>
+          </div>
+        </Dialog>
+      )}
     </section>
   );
 }
@@ -526,27 +574,35 @@ export function Site({ path }) {
   const designer = path === "/nail-designer";
   const quick = !designer && !["/book", "/requests", "/contact"].includes(path);
   return (
-    <div data-route={path} className={quick ? "has-quick" : ""}>
-      <a className="skip" href="#main">
-        Skip to main content
-      </a>
-      <aside className="concept-note" aria-label="Website preview">
-        <div className="wrap"><span>Website preview <span className="demo-explainer">· Sample appointments only</span></span>
-          <a href={path === "/requests" ? "/book" : "/requests"}>{path === "/requests" ? "Try a booking" : "Demo inbox"}</a>
-        </div>
-      </aside>
-      {designer ? (
-        <Designer />
-      ) : (
-        <>
-          <Header path={path} />
-          <main className="content" id="main" tabIndex={-1}>
-            <Page path={path} />
-          </main>
-        </>
-      )}
-      <Footer />
-      {quick && <MobileActions />}
-    </div>
+    <MotionConfig reducedMotion="user">
+      <div data-route={path} className={quick ? "has-quick" : ""}>
+        <a className="skip" href="#main">
+          Skip to main content
+        </a>
+        <aside className="concept-note" aria-label="Website preview">
+          <div className="wrap">
+            <span>
+              Website preview{" "}
+              <span className="demo-explainer">· Sample appointments only</span>
+            </span>
+            <a href={path === "/requests" ? "/book" : "/requests"}>
+              {path === "/requests" ? "Try a booking" : "Demo inbox"}
+            </a>
+          </div>
+        </aside>
+        {designer ? (
+          <Designer />
+        ) : (
+          <>
+            <Header path={path} />
+            <main className="content" id="main" tabIndex={-1}>
+              <Page path={path} />
+            </main>
+          </>
+        )}
+        <Footer />
+        {quick && <MobileActions path={path} />}
+      </div>
+    </MotionConfig>
   );
 }

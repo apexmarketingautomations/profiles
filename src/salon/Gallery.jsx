@@ -1,5 +1,9 @@
 import { useSwipe } from "./gestures";
-import React, { useState } from "react";
+import { motion } from "motion/react";
+import { Heart } from "@phosphor-icons/react";
+import { fluid } from "./Interactions";
+import { savedIds, galleryItems } from "./collection";
+import React, { useState, useEffect } from "react";
 import { ArrowLeft, ArrowRight, ArrowsOutSimple } from "@phosphor-icons/react";
 import { Dialog, Image, BookLink, TextLink, DesignerLink } from "./Elements";
 
@@ -20,11 +24,43 @@ export default function Gallery({ mode = "gallery" }) {
     [index, setIndex] = useState(null);
   const full = mode === "gallery",
     home = mode === "home";
-  const items = collection
-    .filter(([, cat]) =>
-      full ? filter === "All" || filter === cat : home || cat === "Nails",
-    )
-    .slice(0, full ? collection.length : 4);
+  const key = "profiles.gallery.favorites";
+  const [saved, setSaved] = useState([]);
+  const [temporary, setTemporary] = useState(false);
+  useEffect(() => {
+    try {
+      setSaved(savedIds(localStorage.getItem(key), collection));
+    } catch {
+      setTemporary(true);
+    }
+  }, []);
+  function toggle(id) {
+    const next = saved.includes(id)
+      ? saved.filter((item) => item !== id)
+      : [...saved, id];
+    setSaved(next);
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+    } catch {
+      setTemporary(true);
+    }
+  }
+  const items = galleryItems(collection, mode, filter, saved);
+  function heart(id, title) {
+    const active = saved.includes(id);
+    return (
+      <motion.button
+        type="button"
+        whileTap={{ scale: 0.87 }}
+        className="collect"
+        aria-label={"Save " + title}
+        aria-pressed={active}
+        onClick={() => toggle(id)}
+      >
+        <Heart size={20} weight={active ? "fill" : "regular"} />
+      </motion.button>
+    );
+  }
   const current = items[index];
   const change = (dir) =>
     setIndex((i) => (i + dir + items.length) % items.length);
@@ -53,38 +89,56 @@ export default function Gallery({ mode = "gallery" }) {
       </div>
       {full && (
         <div className="filters" role="group" aria-label="Gallery filters">
-          {["All", "Nails", "Hair", "Lashes", "Salon"].map((n) => (
+          {["All", "Nails", "Hair", "Lashes", "Salon", "Saved"].map((n) => (
             <button
               key={n}
               aria-pressed={filter === n}
               onClick={() => setFilter(n)}
             >
               {n}
+              {n === "Saved" ? " (" + saved.length + ")" : ""}
             </button>
           ))}
         </div>
       )}
+      {full && filter === "Saved" && (
+        <p role="status">
+          {items.length
+            ? "Your favorite photos."
+            : "Tap the heart on a photo to keep it here."}{" "}
+          {temporary
+            ? "Available until you leave this page."
+            : "Saved on this device."}
+        </p>
+      )}
       <div className="photo-grid">
         {items.map(([id, cat, title], i) => (
-          <button
-            type="button"
+          <motion.div
+            className="print"
+            layout="position"
+            transition={fluid}
             key={id}
-            onClick={() => setIndex(i)}
-            aria-haspopup="dialog"
-            aria-label={"Enlarge " + title}
           >
-            <div className={"photo-frame shot-" + id}>
-              <Image
-                id={id}
-                urgent={full && i === 0}
-                sizes="(max-width:700px) 45vw, 24vw"
-              />
-              <span>
-                <ArrowsOutSimple size={18} />
-              </span>
-            </div>
-            <span className="shot-title">{title}</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setIndex(i)}
+              aria-haspopup="dialog"
+              aria-label={"Enlarge " + title}
+            >
+              <div className={"photo-frame shot-" + id}>
+                <Image
+                  id={id}
+                  urgent={full && i === 0}
+                  sizes="(max-width:700px) 45vw, 24vw"
+                />
+                <span>
+                  <ArrowsOutSimple size={18} />
+                </span>
+              </div>
+              <span className="shot-title">{title}</span>
+            </button>
+            {heart(id, title)}
+          </motion.div>
         ))}
       </div>
       {current && (

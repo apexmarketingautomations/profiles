@@ -19,7 +19,13 @@ import {
   List,
   X,
 } from "@phosphor-icons/react";
-import { initialLooks, paletteFor, designFor } from "./looks";
+import {
+  designs,
+  palettes,
+  initialLooks,
+  paletteFor,
+  designFor,
+} from "./looks";
 import {
   fingers,
   styleAt,
@@ -171,6 +177,8 @@ function Overlay({ onClose, titleId, children }) {
 }
 
 function Preview({
+  saved,
+  reset,
   look,
   finish,
   tone,
@@ -182,11 +190,35 @@ function Preview({
   removeReference,
   tools,
 }) {
+  const [comparison, setComparison] = useState("");
+  const [split, setSplit] = useState(50);
+  const compare =
+    comparison === "natural" || saved[comparison] ? comparison : "";
   const custom = mixed(look);
   return (
     <div className="preview">
-      <div className="visual">
-        <Photo look={look} finish={finish.id} tone={tone} onFinger={onSelect} />
+      <div className="visual" style={{ "--split": split + "%" }}>
+        <Photo
+          look={look}
+          finish={finish.id}
+          tone={tone}
+          onFinger={onSelect}
+          compare={compare}
+          comparisonLook={saved[compare]}
+        />
+        {compare && (
+          <div className="split-zone">
+            <span aria-hidden="true">↔</span>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              aria-label="Reveal comparison on left"
+              value={split}
+              onChange={(e) => setSplit(Number(e.target.value))}
+            />
+          </div>
+        )}
         {tools}
       </div>
       <div className="preview-foot">
@@ -223,6 +255,39 @@ function Preview({
         finish={finish.id}
         onSelect={onSelect}
       />
+      <div className="compare-controls">
+        <label>
+          Compare{" "}
+          <select
+            aria-label="Compare manicure with"
+            value={compare}
+            onChange={(e) => {
+              setComparison(e.target.value);
+              setSplit(50);
+            }}
+          >
+            <option value="">Off</option>
+            <option value="natural">Original photo</option>
+            {finishes
+              .filter((f) => saved[f.id])
+              .map((f) => (
+                <option key={f.id} value={f.id}>
+                  Saved {f.name}
+                </option>
+              ))}
+          </select>
+        </label>
+        {compare ? (
+          <button onClick={() => setComparison("")}>Done</button>
+        ) : (
+          <button onClick={reset}>Reset look</button>
+        )}
+      </div>
+      {compare && (
+        <div className="compare-guide">
+          Drag to compare · Your current look is on the right.
+        </div>
+      )}
       <Reference id={reference} onRemove={removeReference} />
     </div>
   );
@@ -372,6 +437,31 @@ export function App({ embedded = false }) {
   const [warning, setWarning] = useState("");
   const tabs = useRef([]);
   const finish = finishes[selected];
+  const [recent, setRecent] = useState([]);
+  useEffect(() => {
+    // Group rapid color-picker edits into one restorable look.
+    const timer = setTimeout(() => {
+      const current = {
+        look,
+        selected,
+        tone,
+        reference: preferences.reference,
+      };
+      setRecent((items) =>
+        [
+          current,
+          ...items.filter(
+            (item) =>
+              item.selected !== selected ||
+              item.tone !== tone ||
+              item.reference !== current.reference ||
+              !sameLook(item.look, look),
+          ),
+        ].slice(0, 5),
+      );
+    }, 650);
+    return () => clearTimeout(timer);
+  }, [look, selected, tone, preferences.reference]);
   const chosen = saved[finish.id];
   const isSaved =
     sameLook(chosen, look) &&
@@ -402,7 +492,11 @@ export function App({ embedded = false }) {
     setSaved(next);
     try {
       localStorage.setItem(savedKey, JSON.stringify(next));
-      setWarning("");
+      setWarning(
+        isSaved
+          ? "Removed from this device."
+          : "Saved on this device. One look per finish.",
+      );
     } catch {
       setWarning("Saved looks are available in this tab only.");
     }
@@ -468,6 +562,8 @@ export function App({ embedded = false }) {
           Find your <em>finish.</em>
         </h1>
         <Preview
+          saved={saved}
+          reset={() => applyRevision(draft)}
           tools={
             <div className="photo-tools" role="group" aria-label="Design tools">
               {embedded && (
@@ -600,6 +696,27 @@ export function App({ embedded = false }) {
       {overlay === "looks" && (
         <Overlay onClose={close} titleId="choose-look">
           <h2 id="choose-look">Signature looks</h2>
+          <button
+            className="shuffle"
+            onClick={() => {
+              const pick = (values) =>
+                values[Math.floor(Math.random() * values.length)].id;
+              applyRevision({
+                selected: 3,
+                look: normalizeLook({
+                  ...look,
+                  color: pick(palettes),
+                  design: pick(designs),
+                  accent: null,
+                  letter: null,
+                  nails: [],
+                }),
+              });
+              close();
+            }}
+          >
+            Surprise me <ArrowRight />
+          </button>
           <div className="preset-options">
             {Object.entries(presets).map(([key, item]) => (
               <button
@@ -619,6 +736,50 @@ export function App({ embedded = false }) {
                   alt=""
                 />
                 {item.name}
+              </button>
+            ))}
+          </div>
+          {recent.length > 1 && (
+            <>
+              <h3>Recent looks</h3>
+              <div className="saved-options">
+                {recent.slice(1).map((item, i) => (
+                  <button
+                    key={i}
+                    onClick={() => {
+                      applyRevision(item);
+                      close();
+                    }}
+                  >
+                    {paletteFor(item.look.color).name} ·{" "}
+                    {designFor(item.look.design).name} ·{" "}
+                    {finishes[item.selected].name}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          <h3>Seasonal inspiration</h3>
+          <div className="saved-options">
+            {Object.entries({
+              bloom: "Spring · Blossom",
+              fuchsia: "Summer · Fuchsia",
+              maple: "Fall · Copper",
+              wine: "Winter · Cherry",
+            }).map(([key, title]) => (
+              <button
+                key={key}
+                onClick={() => {
+                  const item = presets[key] || references[key];
+                  applyRevision({
+                    look: normalizeLook(item),
+                    selected: item.finish === "chrome" ? 0 : 3,
+                    reference: references[key] ? key : "",
+                  });
+                  close();
+                }}
+              >
+                {title}
               </button>
             ))}
           </div>

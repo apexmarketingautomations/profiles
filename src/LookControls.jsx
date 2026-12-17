@@ -149,7 +149,39 @@ function Colors({ style, onPick, uniform }) {
   const currentHex = color?.tones[1] || "#fff0e3";
   const [draft, setDraft] = useState(currentHex);
   useEffect(() => setDraft(currentHex), [currentHex]);
+  const [shelf, setShelf] = useState(() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem("profiles.shades"));
+      const valid = (values) =>
+        Array.isArray(values)
+          ? values
+              .filter((v) => typeof v === "string" && /^#[a-f0-9]{6}$/i.test(v))
+              .slice(0, 6)
+          : [];
+      return { recent: valid(raw?.recent), favorites: valid(raw?.favorites) };
+    } catch {
+      return { recent: [], favorites: [] };
+    }
+  });
+  const [temporary, setTemporary] = useState(false);
+  function remember(group, hex) {
+    const others = shelf[group].filter((item) => item !== hex);
+    const next = {
+      ...shelf,
+      [group]:
+        group === "favorites" && others.length < shelf[group].length
+          ? others
+          : [hex, ...others].slice(0, 6),
+    };
+    setShelf(next);
+    try {
+      localStorage.setItem("profiles.shades", JSON.stringify(next));
+    } catch {
+      setTemporary(true);
+    }
+  }
   function choose(hex, id = hex) {
+    if (hex) remember("recent", hex);
     const next = secondary ? { accent: hex } : { color: id };
     onPick(next);
   }
@@ -217,6 +249,42 @@ function Colors({ style, onPick, uniform }) {
           </span>
         </button>
       </div>
+      <details className="shade-shelf">
+        <summary>My colors</summary>
+        <button
+          type="button"
+          aria-pressed={shelf.favorites.includes(currentHex)}
+          onClick={() => remember("favorites", currentHex)}
+        >
+          {shelf.favorites.includes(currentHex)
+            ? "Remove shade"
+            : "Save current shade"}
+        </button>
+        <small>
+          {temporary
+            ? "Available while editing."
+            : "Last six of each on this device."}
+        </small>
+        {["favorites", "recent"].map((group) => (
+          <div key={group}>
+            {group === "favorites" ? "Saved" : "Recent"}
+            {shelf[group].map((hex) => (
+              <button
+                type="button"
+                key={hex}
+                aria-label={group + " " + hex}
+                style={{ "--shade": hex }}
+                onClick={() =>
+                  choose(
+                    hex,
+                    palettes.find((p) => p.tones[1] === hex)?.id || hex,
+                  )
+                }
+              />
+            ))}
+          </div>
+        ))}
+      </details>
       {custom && (
         <div className="custom-color">
           <label title="Pick a custom shade">

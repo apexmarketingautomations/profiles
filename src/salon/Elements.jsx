@@ -4,6 +4,9 @@ import {
   ArrowRight,
   List,
   X,
+  House,
+  Images,
+  ListBullets,
   Phone,
   FacebookLogo,
   Sparkle,
@@ -116,6 +119,13 @@ export function Logo() {
 }
 export function Header({ path, onDesign }) {
   const [open, setOpen] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  useEffect(() => {
+    const update = () => setPinned(window.scrollY > 48);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
   function links(mobile) {
     return nav.map(([name, p]) => (
       <a
@@ -138,7 +148,7 @@ export function Header({ path, onDesign }) {
     ));
   }
   return (
-    <header className="mast">
+    <header className="mast" data-pinned={pinned}>
       <div className="wrap mast-inner">
         <Logo />
         <nav className="main-links" aria-label="Main">
@@ -293,27 +303,41 @@ export function Call() {
     </a>
   );
 }
-export function MobileActions() {
+export function MobileActions({ path }) {
   const [visible, setVisible] = useState(false);
   useEffect(() => {
-    const mast =
-      document.querySelector(".home-hero") || document.querySelector(".mast");
+    const target =
+      document.querySelector(".home-hero") ||
+      document.querySelector(".concept-note");
     const observer = new IntersectionObserver(([entry]) =>
       setVisible(!entry.isIntersecting),
     );
-    observer.observe(mast);
+    observer.observe(target);
     return () => observer.disconnect();
   }, []);
   return (
-    <div className="quick-actions" hidden={!visible}>
-      <a href={contact.tel}>
-        <Phone />
-        Call
-      </a>
-      <a href="/book">
-        <CalendarBlank />
-        Book now
-      </a>
-    </div>
+    <nav
+      className="quick-actions"
+      aria-label="Quick navigation"
+      hidden={!visible}
+    >
+      {[
+        [House, "Home", "/"],
+        [ListBullets, "Services", "/services"],
+        [Sparkle, "Design", "/nail-designer"],
+        [Images, "Gallery", "/gallery"],
+        [Phone, "Call", contact.tel],
+        [CalendarBlank, "Book", "/book"],
+      ].map(([Icon, label, url]) => (
+        <a
+          key={url}
+          href={url}
+          aria-current={url === path ? "page" : undefined}
+        >
+          <Icon weight={label === "Design" ? "fill" : "regular"} />
+          {label}
+        </a>
+      ))}
+    </nav>
   );
 }

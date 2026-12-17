@@ -1,3 +1,5 @@
+import { motion } from "motion/react";
+import { fluid } from "./Interactions";
 import React, { useRef, useState, useEffect } from "react";
 import {
   ArrowLeft,
@@ -274,7 +276,13 @@ export function DesignBooking({
               />
             )}
           </div>
-          <div className="visit-fields" key={stage}>
+          <motion.div
+            initial={{ opacity: 0.55, x: 12 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={fluid}
+            className="visit-fields"
+            key={stage}
+          >
             {first && (
               <>
                 <label>
@@ -374,7 +382,7 @@ export function DesignBooking({
             {done && (
               <div className="visit-success">
                 <CheckCircle size={32} weight="fill" />
-                <h3>Pending review · #{receipt.id}</h3>
+                <h3>Sample request · #{receipt.id}</h3>
                 <p className="visit-summary">
                   {prettyDay(receipt.date)}
                   <br />
@@ -391,7 +399,7 @@ export function DesignBooking({
                 <TextLink href="/requests">View demo inbox</TextLink>
               </div>
             )}
-          </div>
+          </motion.div>
         </div>
       </div>
     </Dialog>
