@@ -15,6 +15,11 @@ export default function useCoverFilm(active, showPortrait) {
   const shouldPlay = active && enabled && visible && inView && !failed;
 
   useEffect(() => {
+    const video = media.current;
+    if (video) {
+      video.defaultPlaybackRate = 1.25;
+      video.playbackRate = video.defaultPlaybackRate;
+    }
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => setEnabled(!motion.matches);
     update();

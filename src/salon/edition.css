@@ -203,7 +203,7 @@
   outline: 2px solid var(--berry);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .cover-film.visible { transition: opacity 220ms ease-out; }
+  .cover-film.visible { transition: opacity 176ms ease-out; }
 }
 @media (min-width: 960px) and (max-width: 1199px) {
   .cover .scene-controls :is(.counter, .bar) { display: none; }
