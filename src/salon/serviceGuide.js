@@ -1,4 +1,5 @@
 import { team, services, contact, owner } from "./data.js";
+import { matchTreatment, parentFor, treatmentFor } from "./treatments.js";
 import { whenRequested } from "./zayaSchedule.js";
 import { artistsFor, durationFor, groupFor } from "./schedule.js";
 import { cuts, shades } from "./hair.js";
@@ -52,6 +53,14 @@ export function interpret(raw, previous = {}, tip = {}) {
       Object.keys(shades).find((c) => q.includes(c.toLowerCase()))) ||
     "";
 
+  const treatment = matchTreatment(q);
+  if (treatment?.call)
+    return {
+      state: previous,
+      text:
+        treatment.name + " · Please call the salon at " + contact.phone + ".",
+      links: [["Call the salon", contact.tel]],
+    };
   const exact = catalog.find((s) => q.includes(s.name.toLowerCase()));
   const categoryOnly = services.find(
     (g) => q === g.name.toLowerCase() || q === g.shortName.toLowerCase(),
@@ -67,12 +76,14 @@ export function interpret(raw, previous = {}, tip = {}) {
       q.includes(g.id === "lashes" ? "lash" : g.id.replace(/s$/, "")),
     ) ||
     (/wax/.test(q) ? services[3] : null);
-  let service = pedi
-    ? "Pedicures"
-    : preset
-      ? "Custom Nail Art"
-      : hit?.name ||
-        (cut >= 0 ? "Cuts & Styling" : color ? "Color & Highlights" : "");
+  let service = treatment
+    ? treatment.name
+    : pedi
+      ? "Pedicures"
+      : preset
+        ? "Custom Nail Art"
+        : hit?.name ||
+          (cut >= 0 ? "Cuts & Styling" : color ? "Color & Highlights" : "");
   let group = groupFor(service) || category;
   if (!group && previous.service) {
     service = previous.service;
@@ -104,7 +115,9 @@ export function interpret(raw, previous = {}, tip = {}) {
   const artist =
     eligible || (!group && requested?.requestOnly) ? requested.name : "";
   const { date, time, constraint, anchor } = whenRequested(q, previous);
-  const notes = service === "Pedicures" ? pedi || previous.notes || "" : "";
+  const parent = parentFor(service);
+  const selected = treatmentFor(service);
+  const notes = parent === "Pedicures" ? pedi || previous.notes || "" : "";
   const look =
     service === "Custom Nail Art"
       ? preset || (previous.service === service && previous.look) || ""
@@ -166,14 +179,16 @@ export function interpret(raw, previous = {}, tip = {}) {
         color: state.color || "",
         service: service || "Cuts & Styling",
       })
-    : group.id === "nails" && service !== "Pedicures"
+    : group.id === "nails" && parent !== "Pedicures"
       ? "/nail-designer?" +
         new URLSearchParams({
           ...timing,
           ...(look ? { look } : {}),
           artist: eligible ? requested.id : "",
           service: "nails",
-          item: String(options.indexOf(service)),
+          ...(selected
+            ? { option: selected.id }
+            : { item: String(options.indexOf(service)) }),
         })
       : "";
   if (!service)
@@ -189,7 +204,7 @@ export function interpret(raw, previous = {}, tip = {}) {
       design,
     };
   const suggestions =
-    service === "Pedicures"
+    parent === "Pedicures"
       ? ["Classic French", "Glossy red", "Sheer pink", "Bare buff"]
       : service === "Custom Nail Art"
         ? Object.values(presets).map((p) => p.name)

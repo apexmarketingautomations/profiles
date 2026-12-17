@@ -1,4 +1,5 @@
 import { artistsFor, durationFor, groupFor, prettyTime } from "./schedule.js";
+import { parentFor, treatmentFor, treatmentLink } from "./treatments.js";
 import { cuts, initial, shades, describe } from "./hair.js";
 import { presets } from "./presets.js";
 import { bookingDraft } from "./zaya.js";
@@ -46,7 +47,7 @@ export function visitLook(state, studio) {
     state.canvas &&
     active &&
     service === active.service &&
-    service !== "Pedicures"
+    parentFor(service) !== "Pedicures"
   )
     return {
       kind: group,
@@ -179,6 +180,9 @@ export function nextVisitHref(service, artist) {
   if (!group) return "";
   const item = group.items.findIndex((s) => s.name === service);
   const person = artistsFor(service).find((p) => p.name === artist);
+  const treatment = treatmentFor(service);
+  if (treatment)
+    return treatment.call ? "" : treatmentLink(treatment, person?.id);
   return (
     "/book/?service=" +
     group.id +

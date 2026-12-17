@@ -1,3 +1,5 @@
+import { appointment } from "./appointments.js";
+import { matchTreatment, treatmentFor, treatments } from "./treatments.js";
 import { hoursQuestion, hoursText } from "./zayaHours.js";
 import { privateDetails } from "./zayaPrivacy.js";
 // The live menu, profiles and calendar are the authority for salon facts.
@@ -254,6 +256,17 @@ function facts(q, previous, path, studio, now) {
       "I’d love to know how your visit went. You can leave an honest Google review or tell the salon privately. Both choices are open to everyone.",
       [["Share feedback", "/feedback/"]],
     );
+  const specific = matchTreatment(q);
+  if (specific?.call) {
+    return {
+      ...answer(
+        "phoneTreatment",
+        specific.name + " · Please call the salon to confirm the details.",
+        [call, ["Prices", "/prices/#" + specific.id]],
+      ),
+      phoneItem: specific.name,
+    };
+  }
   const ownerQuestion =
     p === owner ||
     (!p && previous.artist === owner.name && /\b(she|her)\b/.test(q));
@@ -779,6 +792,7 @@ export function planQuestion(
     return {
       ...step,
       kind: "pick",
+      ...(price ? { links: [["Prices", "/prices/"]] } : {}),
       text: step.conflict
         ? step.text
         : price
@@ -807,7 +821,8 @@ export function planQuestion(
       state: { ...step.state, checking: !pricingOnly },
     };
   }
-  const item = menu.find((i) => i.name === step.state.service);
+  const treatment = treatmentFor(step.state.service);
+  const item = treatment || menu.find((i) => i.name === step.state.service);
   if (
     item &&
     /how long|what is|what.s (a|an|included)|what does|include|tell me|explain|what are|how much time|describe|duration/.test(
@@ -818,7 +833,7 @@ export function planQuestion(
       ...step,
       kind: "detail",
       text:
-        item.description +
+        (item.description || item.note || item.name + ".") +
         " I’d allow about " +
         durationFor(item.name) +
         " minutes.",
@@ -837,6 +852,7 @@ export function planQuestion(
     typed &&
     ai &&
     !simple &&
+    !treatment &&
     !named &&
     !step.conflict &&
     canAskForAdvice(question)
@@ -853,6 +869,32 @@ export async function answerQuestion(
   read,
 ) {
   const step = planQuestion(question, previous, ctx);
+  async function menuRates() {
+    try {
+      return (
+        (await (read || appointment)({ action: "prices" }, signal)).prices || {}
+      );
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      return {};
+    }
+  }
+  if (step.phoneItem) {
+    const t = treatmentFor(step.phoneItem);
+    const price = (await menuRates())[t.name];
+    const line = [
+      t.name,
+      price && "$" + (price / 100).toFixed(2),
+      t.minutes && t.minutes + " min",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    return {
+      ...step,
+      priceLines: line,
+      text: line + "\n" + (t.note || "Call the salon to confirm the details."),
+    };
+  }
   if (step.lookup) {
     const { service, artist } = step.state;
     const title =
@@ -868,6 +910,38 @@ export async function answerQuestion(
         pricingOnly: step.pricingOnly,
         exactDay: !!ctx.day && ctx.day === step.state.date,
       });
+      if (
+        step.pricingOnly &&
+        !result.invalid &&
+        result.amount == null &&
+        !treatmentFor(service)
+      ) {
+        const rates = await menuRates();
+        const choices = treatments
+          .filter((t) => t.parent === service && !t.call && rates[t.name])
+          .slice(0, 5);
+        if (choices.length) {
+          const priceLines = choices
+            .map(
+              (t) =>
+                t.name +
+                " · $" +
+                (rates[t.name] / 100).toFixed(2) +
+                " · " +
+                t.minutes +
+                " min",
+            )
+            .join("\n");
+          return {
+            kind: "menuRates",
+            priceLines,
+            text: priceLines + "\nPick a treatment to see times.",
+            state: { ...step.state, searching: "times" },
+            options: choices.map((t) => t.name),
+            links: [["Prices", "/prices/"]],
+          };
+        }
+      }
       const { message, price, slots, date } = result;
       const ownerPreference = artist === owner.name && slots.length;
       const timing = ownerPreference

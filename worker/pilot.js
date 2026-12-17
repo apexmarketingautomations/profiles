@@ -29,10 +29,10 @@ const stale = () =>
     { error: "The schedule changed. Refresh and check your selections." },
     409,
   );
-const stripeEnabled = (env) =>
+export const stripeEnabled = (env) =>
   /^(sk|rk)_test_/.test(env.STRIPE_TEST_KEY || "") &&
   !!env.STRIPE_TEST_WEBHOOK_SECRET;
-function gateway(env) {
+export function gateway(env) {
   check(stripeEnabled(env), "Stripe sandbox is disconnected.");
   return new Stripe(env.STRIPE_TEST_KEY, {
     apiVersion: "2026-11-18.endive",

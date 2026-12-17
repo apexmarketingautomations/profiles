@@ -28,7 +28,12 @@ test("All menu items can reach booking through the assistant", () => {
   for (const [i, item] of menu.entries()) {
     for (const request of [item.name, phrases[i]]) {
       const response = interpret(request);
-      assert.equal(response.state.service, item.name, request);
+      const exact = { "lash fill": "Lash Fill", "nail repair": "Nail Rescue" };
+      assert.equal(
+        response.state.service,
+        exact[request] || item.name,
+        request,
+      );
       assert.equal(response.book, true);
     }
   }

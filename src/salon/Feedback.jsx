@@ -2,6 +2,16 @@ import React, { useState, useEffect } from "react";
 import { team, contact } from "./data";
 import { feedbackTopics } from "./draftTypes";
 import "./office.css";
+import { sitesOrigin, railwayOrigin } from "./host.js";
+const feedbackUrl =
+  (globalThis.location?.origin === railwayOrigin ? sitesOrigin : "") +
+  "/api/feedback";
+const feedbackOptions = {
+  credentials: "omit",
+  referrerPolicy: "origin",
+  redirect: "error",
+  cache: "no-store",
+};
 export const maps =
   "https://www.google.com/maps/search/?api=1&query=" +
   encodeURIComponent(
@@ -83,13 +93,14 @@ export default function Feedback() {
   const params = new URLSearchParams(location.search);
   const token = params.get("r") || "";
   useEffect(() => {
-    fetch("/api/feedback")
+    fetch(feedbackUrl, feedbackOptions)
       .then((r) => r.json())
       .then((d) => set(d.link || ""))
       .catch(() => {});
   }, []);
   const post = (data) =>
-    fetch("/api/feedback", {
+    fetch(feedbackUrl, {
+      ...feedbackOptions,
       method: "POST",
       keepalive: true,
       headers: { "Content-Type": "application/json" },

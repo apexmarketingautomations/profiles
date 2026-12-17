@@ -12,6 +12,8 @@ import {
   CheckCircle,
   ShareNetwork,
 } from "@phosphor-icons/react";
+import { useMenuPrices, formatPrice } from "./MenuPrice";
+import { optionFor, treatmentFor, treatmentSections } from "./treatments";
 import { services, owner, ownerNotice } from "./data";
 import { appointment, visitPath, previewJPEG } from "./appointments.js";
 import {
@@ -84,6 +86,8 @@ export function DesignBooking({
   const { artist, service, notes, date, time } = preferences;
   const design = { look, finish: finish?.name, tone };
   const group = groupFor(service);
+  const prices = useMenuPrices();
+  const selected = treatmentFor(service);
   const byRequest = artist === owner.name;
   const preview = byRequest
     ? owner.photo
@@ -377,6 +381,31 @@ export function DesignBooking({
                         Choose a service to request
                       </option>
                     )}
+                    {treatmentSections
+                      .filter((s) =>
+                        hair
+                          ? s.group === "hair"
+                          : canvas
+                            ? s.group === "nails" && s.parent !== "Pedicures"
+                            : true,
+                      )
+                      .map(({ section, entries }) => {
+                        const choices = entries.filter((t) => !t.call);
+                        return (
+                          choices.length > 0 && (
+                            <optgroup key={section} label={section}>
+                              {choices.map((t) => (
+                                <option key={t.id} value={t.name}>
+                                  {t.name} · {t.minutes} min
+                                  {prices[t.name]
+                                    ? " · " + formatPrice(prices[t.name])
+                                    : ""}
+                                </option>
+                              ))}
+                            </optgroup>
+                          )
+                        );
+                      })}
                     {hair
                       ? services
                           .find((g) => g.id === "hair")
@@ -396,6 +425,15 @@ export function DesignBooking({
                           ))}
                   </select>
                 </label>
+                {selected && (
+                  <p className="visit-caption">
+                    {selected.minutes} min ·{" "}
+                    {prices[service]
+                      ? "From " + formatPrice(prices[service])
+                      : "Confirm price with the salon"}
+                    {selected.note && " · " + selected.note}
+                  </p>
+                )}
                 <ArtistSelect
                   service={service}
                   artist={artist}
@@ -613,15 +651,18 @@ export function DesignBooking({
 export function defaultPreferences() {
   const params = new URLSearchParams(location.search);
   const service = params.get("service") === "nails" ? params.get("item") : null;
+  const selected = optionFor(params.get("option"), "nails");
   return {
     artist: nailArtists.find((a) => a.id === params.get("artist"))?.name || "",
     service:
+      (selected && selected.parent !== "Pedicures" && selected.name) ||
       {
         0: "Manicures",
         2: "Acrylic & Gel Extensions",
         3: "Custom Nail Art",
         4: "Fills & Repairs",
-      }[Number(service ?? -1)] || "Custom Nail Art",
+      }[Number(service ?? -1)] ||
+      "Custom Nail Art",
     date: params.get("date") || "",
     time: params.get("time") || "",
     notes: "",

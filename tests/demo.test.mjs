@@ -84,7 +84,7 @@ test("the presentation has working local links, direct salon booking and private
         ? "404.html"
         : (path === "/" ? "" : path.slice(1) + "/") + "index.html";
     const doc = await readFile("dist/client/" + file, "utf8");
-    const excluded = ["/requests", "/pilot", "/feedback", "/back-office", "/404"].includes(path);
+    const excluded = ["/requests", "/pilot", "/feedback", "/back-office", "/checkout", "/404"].includes(path);
     assert.match(
       doc,
       excluded

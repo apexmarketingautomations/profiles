@@ -1,5 +1,6 @@
 // Planning estimates used for appointment requests and conflict checks.
 // The salon's published open days and artist specialties come from data.js.
+import { treatmentFor, treatments } from "./treatments.js";
 import { contact, services, team } from "./data.js";
 
 const minutesByService = new Map([
@@ -24,19 +25,35 @@ export const nailServices = services
   .find((s) => s.id === "nails")
   .items.filter((s) => s.name !== "Pedicures");
 export const nailArtists = team.filter((p) => p.services.includes("nails"));
-export const groupFor = (service) =>
-  services.find((group) => group.items.some((item) => item.name === service));
+export function groupFor(service) {
+  const treatment = treatmentFor(service);
+  return services.find((group) =>
+    treatment
+      ? group.id === treatment.group
+      : group.items.some((item) => item.name === service),
+  );
+}
+export const priceMenu = [
+  ...treatments.map((t) => t.name),
+  ...services.flatMap((g) => g.items.map((item) => item.name)),
+];
 export function artistsFor(service) {
   const id = groupFor(service)?.id;
   const roster = team.filter((person) => person.services.includes(id));
   return id === "hair" ? [{ name: "Hair stylist" }, ...roster] : roster;
 }
-export const durationFor = (service) => minutesByService.get(service);
+export function durationFor(service) {
+  const t = treatmentFor(service);
+  if (t) return t.call ? undefined : t.minutes;
+  return minutesByService.get(service);
+}
 // First available and the payment pilot use the scheduled roster only.
 export function automaticArtistsFor(service) {
   return artistsFor(service).filter((person) => !person.requestOnly);
 }
 export const step = 30;
+export const slotStep = (service) =>
+  treatmentFor(service)?.minutes % step ? 15 : step;
 export const horizon = 90;
 
 const dayFormatter = new Intl.DateTimeFormat("en-US", {
@@ -153,7 +170,7 @@ export function availableStarts(
   for (
     let start = asMinutes(hours.opens);
     start + duration <= asMinutes(hours.closes);
-    start += step
+    start += slotStep(service)
   ) {
     const end = start + duration;
     const free = candidates.find(

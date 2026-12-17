@@ -24,7 +24,7 @@ app.use("/api", (req, res) =>
   res.set("Cache-Control", "no-store").sendStatus(404),
 );
 app.get(
-  /^\/(back-office|feedback|signin-with-chatgpt|signout-with-chatgpt)(\/.*)?$/,
+  /^\/(back-office|signin-with-chatgpt|signout-with-chatgpt)(\/.*)?$/,
   (req, res) => {
     res.set("Cache-Control", "no-store");
     res.redirect(302, sitesOrigin + req.originalUrl);

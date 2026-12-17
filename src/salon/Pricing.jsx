@@ -1,5 +1,8 @@
 import React, { useState } from "react";
-import { menu, money } from "./ledger";
+import { treatmentFor } from "./treatments";
+import { railwayOrigin } from "./host";
+import { money } from "./ledger";
+import { priceMenu as menu } from "./schedule";
 import { discountTotals, redemptionReport, redemptionCSV } from "./discounts";
 
 const listed = (prices, service) => prices.find((p) => p.service === service);
@@ -168,6 +171,7 @@ function download(rows, today) {
 export default function Pricing({ data, busy, sync }) {
   const [service, choose] = useState(menu[0]);
   const record = listed(data.prices, service);
+  const option = treatmentFor(service);
   const { rows, totals } = redemptionReport(data.passes, data.today);
   return (
     <section className="price-book">
@@ -203,15 +207,15 @@ export default function Pricing({ data, busy, sync }) {
           <h3>Service prices</h3>
           <p>
             Set a starting price for QR discounts. Published amounts also appear
-            on service pages, Randi-Jo’s menu, booking and Zaya. Staff can adjust
-            the subtotal per visit. Pilot prices stay separate.
+            on service pages, Randi-Jo’s menu, booking and Zaya. Staff can
+            adjust the subtotal per visit. Pilot prices stay separate.
           </p>
           <Service service={service} change={choose} />
           {record ? (
             <small>
               {money(record.cents)} ·{" "}
-              {record.published ? "Shown on menu and booking" : "Staff only"} · Updated{" "}
-              {time(record.updated)} ET
+              {record.published ? "Shown on menu and booking" : "Staff only"} ·
+              Updated {time(record.updated)} ET
             </small>
           ) : (
             <small>No price saved yet</small>
@@ -222,6 +226,29 @@ export default function Pricing({ data, busy, sync }) {
               {...{ service, record, busy, sync }}
             />
           )}
+          <p>
+            <a
+              href={
+                railwayOrigin + "/prices/" + (option ? "#" + option.id : "")
+              }
+            >
+              View public menu
+            </a>
+            {" · "}
+            <a
+              href={
+                railwayOrigin +
+                "/checkout/" +
+                (option && !option.call && record?.published
+                  ? "?service=" + option.id
+                  : "")
+              }
+            >
+              {option && !option.call && record?.published
+                ? "Test this price with Stripe"
+                : "Open Stripe sandbox checkout"}
+            </a>
+          </p>
           <details>
             <summary>
               View price list ({data.prices.length} of {menu.length})

@@ -1,9 +1,10 @@
+import { railwayOrigin } from "../src/salon/host.js";
 import { pilot } from "./pilot.js";
 import { textSettings, sendBookingTexts, textWebhook } from "./texting.js";
 import { publicAppointments, appointmentDesk } from "./appointments.js";
 import { alertSettings, notifyArtist } from "./artistAlerts.js";
 import { hasDrafts } from "./drafts.js";
-import { menu } from "../src/salon/ledger.js";
+import { priceMenu as menu } from "../src/salon/schedule.js";
 import { discountTotals } from "../src/salon/discounts.js";
 const headers = {
   "Cache-Control": "private, no-store",
@@ -26,8 +27,25 @@ const conflict = () =>
     409,
   );
 
-const validTech = (t) => validText(t, 32) && (/^[a-z]*$/.test(t) || t === "randi-jo");
+const validTech = (t) =>
+  validText(t, 32) && (/^[a-z]*$/.test(t) || t === "randi-jo");
 async function feedback(req, env) {
+  const origin = req.headers.get("origin");
+  if (origin && origin !== new URL(req.url).origin && origin !== railwayOrigin)
+    return fail("Request rejected.", 403);
+  const result =
+    req.method === "OPTIONS"
+      ? new Response(null, { status: 204, headers })
+      : await feedbackAction(req, env);
+  if (origin === railwayOrigin) {
+    result.headers.set("Access-Control-Allow-Origin", origin);
+    result.headers.set("Access-Control-Allow-Headers", "Content-Type");
+    result.headers.set("Access-Control-Allow-Methods", "GET, POST");
+    result.headers.set("Vary", "Origin");
+  }
+  return result;
+}
+async function feedbackAction(req, env) {
   const db = env.DB;
   if (req.method === "GET") {
     const [settings] = await db.batch([
@@ -37,7 +55,7 @@ async function feedback(req, env) {
   }
   if (
     req.method !== "POST" ||
-    req.headers.get("origin") !== new URL(req.url).origin ||
+    !req.headers.get("origin") ||
     req.headers.get("content-type") !== "application/json"
   )
     return fail("Request rejected.", 403);
@@ -463,7 +481,7 @@ export default {
       }
     }
     if (path === "/api/appointments")
-      return publicAppointments(request, env.DB, notify);
+      return publicAppointments(request, env.DB, notify, env);
     if (["/api/pilot/guest", "/api/pilot/stripe"].includes(path))
       return pilot(request, env);
     if (

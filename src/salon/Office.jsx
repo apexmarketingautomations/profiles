@@ -6,6 +6,7 @@ import Pricing, { Redeem, Receipt } from "./Pricing";
 import React, { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { services } from "./data";
+import { treatmentSections } from "./treatments";
 import "./office.css";
 
 const value = (p) =>
@@ -686,6 +687,11 @@ export default function Office() {
                     Service
                     <select name="service" defaultValue={pass?.service}>
                       <option>All services</option>
+                      {treatmentSections.map(({ section, entries }) => (
+                        <optgroup key={section} label={section}>
+                          {entries.map((t) => <option key={t.id}>{t.name}</option>)}
+                        </optgroup>
+                      ))}
                       {services.map((g) => (
                         <optgroup key={g.id} label={g.name}>
                           {g.items.map((i, j) => (

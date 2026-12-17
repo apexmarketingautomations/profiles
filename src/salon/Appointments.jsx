@@ -1,7 +1,13 @@
 import React, { useState, useEffect, useRef } from "react";
 import { owner } from "./data";
 import { deskArtists as artists } from "./ledger";
-import { daysFor, artistsFor, prettyDay, prettyTime } from "./schedule";
+import {
+  daysFor,
+  artistsFor,
+  slotStep,
+  prettyDay,
+  prettyTime,
+} from "./schedule";
 import "./appointments.css";
 import ArtistAlerts from "./ArtistAlerts";
 export async function staffCalendar(query = "", payload) {
@@ -74,7 +80,7 @@ function ChangeTime({ entry, action, onSave, busy }) {
           Start (ET)
           <input
             type="time"
-            step={entry ? 1800 : 900}
+            step={entry ? slotStep(entry.service) * 60 : 900}
             required
             defaultValue={entry?.time || "10:00"}
             name="time"

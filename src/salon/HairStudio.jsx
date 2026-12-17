@@ -8,6 +8,7 @@ import {
   Check,
   ArrowRight,
 } from "@phosphor-icons/react";
+import { groupFor, durationFor } from "./schedule";
 import { owner } from "./data";
 import { Dialog } from "./Elements";
 import { DesignBooking } from "./DesignBooking";
@@ -76,6 +77,9 @@ async function card(h) {
   return new Promise((resolve, reject) =>
     out.toBlob((b) => (b ? resolve(b) : reject(new Error("Export failed")))),
   );
+}
+function hairService(value) {
+  return groupFor(value)?.id === "hair" && durationFor(value) ? value : "Cuts & Styling";
 }
 export default function HairStudio() {
   const [h, setH] = useState(() => {
@@ -178,7 +182,7 @@ export default function HairStudio() {
             ? "That extra volume gives the ends movement. I’d keep the finish soft so the shape still shows."
             : "Try a touch more gloss to bring out the shade, then compare it with your original.",
         selection: {
-          service: "Cuts & Styling",
+          service: hairService(new URLSearchParams(location.search).get("service")),
           artist:
             new URLSearchParams(location.search).get("artist") === owner.id
               ? owner.name
@@ -208,14 +212,7 @@ export default function HairStudio() {
   function book(options = {}) {
     const requested =
       options.service || new URLSearchParams(location.search).get("service");
-    const service = [
-      "Cuts & Styling",
-      "Blowouts",
-      "Color & Highlights",
-      "Gray Coverage",
-    ].includes(requested)
-      ? requested
-      : "Cuts & Styling";
+    const service = hairService(requested);
     setPreferences({
       artist:
         options.artist === owner.name ||

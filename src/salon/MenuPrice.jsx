@@ -24,7 +24,9 @@ const usd = new Intl.NumberFormat("en-US", {
   currency: "USD",
 });
 
+export const formatPrice = (cents) => usd.format(cents / 100);
+
 export function MenuPrice({ cents }) {
   if (!Number.isSafeInteger(cents) || cents <= 0) return null;
-  return <span className="menu-price">From {usd.format(cents / 100)}</span>;
+  return <span className="menu-price">From {formatPrice(cents)}</span>;
 }

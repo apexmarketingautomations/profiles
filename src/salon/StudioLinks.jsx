@@ -1,4 +1,5 @@
 import { ownerBooking, ownerNotice, services } from "./data";
+import { TreatmentList } from "./TreatmentList";
 import { MenuPrice, useMenuPrices } from "./MenuPrice";
 import { tileStyle } from "./hair";
 import React from "react";
@@ -6,7 +7,7 @@ import { ArrowUpRight } from "@phosphor-icons/react";
 import { Image, BookLink, TextLink } from "./Elements";
 
 export function ArtistPage({ person: p }) {
-  const prices = useMenuPrices(!!p.requestOnly);
+  const prices = useMenuPrices(!!p.services.length);
   return (
     <section className="profile-page">
       <div className="wrap">
@@ -32,40 +33,6 @@ export function ArtistPage({ person: p }) {
                 Request a visit with {p.name}
               </BookLink>
               <p className="fine">{ownerNotice}</p>
-              <nav
-                className="artist-menu"
-                aria-label={"Services with " + p.name}
-              >
-                {services
-                  .filter((g) => p.services.includes(g.id))
-                  .map((g) => (
-                    <details key={g.id} name="artist-services">
-                      <summary>
-                        {g.name}
-                        <span aria-hidden="true">+</span>
-                      </summary>
-                      {g.items.map((item, i) => (
-                        <a
-                          key={item.name}
-                          href={
-                            "/book/?artist=" +
-                            p.id +
-                            "&service=" +
-                            g.id +
-                            "&item=" +
-                            i +
-                            "&start=1"
-                          }
-                        >
-                          <span>
-                            {item.name} <MenuPrice cents={prices[item.name]} />
-                          </span>
-                          <ArrowUpRight size={17} aria-hidden="true" />
-                        </a>
-                      ))}
-                    </details>
-                  ))}
-              </nav>
             </>
           ) : (
             p.services.map((id) => (
@@ -76,6 +43,41 @@ export function ArtistPage({ person: p }) {
                 Book {id} with {p.name}
               </BookLink>
             ))
+          )}
+          {!!p.services.length && (
+            <nav className="artist-menu" aria-label={"Services with " + p.name}>
+              {services
+                .filter((g) => p.services.includes(g.id))
+                .map((g) => (
+                  <details key={g.id} name="artist-services">
+                    <summary>
+                      {g.name}
+                      <span aria-hidden="true">+</span>
+                    </summary>
+                    <TreatmentList group={g.id} prices={prices} artist={p.id} />
+                    <div className="overline">General requests</div>
+                    {g.items.map((item, i) => (
+                      <a
+                        key={item.name}
+                        href={
+                          "/book/?artist=" +
+                          p.id +
+                          "&service=" +
+                          g.id +
+                          "&item=" +
+                          i +
+                          "&start=1"
+                        }
+                      >
+                        <span>
+                          {item.name} <MenuPrice cents={prices[item.name]} />
+                        </span>
+                        <ArrowUpRight size={17} aria-hidden="true" />
+                      </a>
+                    ))}
+                  </details>
+                ))}
+            </nav>
           )}
           {p.services.includes("nails") && (
             <TextLink href={"/nail-designer?artist=" + p.id}>

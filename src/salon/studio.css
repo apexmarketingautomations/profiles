@@ -84,14 +84,14 @@
   color: var(--body);
   padding-left: 12px;
 }
-.artist-menu summary span {
+.artist-menu > details > summary span {
   font: 400 24px/1 sans-serif;
 }
-.artist-menu [open] summary span {
+.artist-menu > details[open] > summary span {
   transform: rotate(45deg);
 }
-.artist-menu [open] summary,
-.artist-menu summary span,
+.artist-menu > details[open] > summary,
+.artist-menu > details > summary span,
 .artist-menu a svg,
 .artist-menu :is(summary, a):is(:hover, :focus-visible) {
   color: var(--accent);

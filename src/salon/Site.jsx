@@ -43,6 +43,9 @@ const BookingDialog = lazy(() =>
   import("./DesignBooking.jsx").then((m) => ({ default: m.DesignBooking })),
 );
 
+import TestCheckout from "./TestCheckout";
+import { PriceFinder, TreatmentList } from "./TreatmentList";
+import { optionFor, parentFor } from "./treatments";
 import { MenuPrice, useMenuPrices } from "./MenuPrice";
 import { ArtistPage, HairFeature } from "./StudioLinks";
 const HairStudio = lazy(() => import("./HairStudio"));
@@ -58,17 +61,20 @@ function Services({ home = false }) {
             <h2 className="display">
               Our <em>services.</em>
             </h2>
-            <TextLink href="/services">All services</TextLink>
+            <div className="cta-row"><TextLink href="/prices/">View prices</TextLink><TextLink href="/services">All services</TextLink></div>
           </>
         ) : (
+          <>
           <h1 className="display">
             Salon <em>services.</em>
           </h1>
+          <a className="cta" href="/prices/">View prices <ArrowUpRight/></a>
+          </>
         )}
       </div>
       {!home && (
         <p className="lede">
-          Choose a service to explore your options. For pricing or help planning
+          Explore treatments, prices and appointment lengths. For help planning
           your visit, call{" "}
           <a className="inline-link" href={contact.tel}>
             {contact.phone}
@@ -100,6 +106,7 @@ function Services({ home = false }) {
           </a>
         ))}
       </div>
+
     </section>
   );
 }
@@ -171,7 +178,7 @@ function VisitQuestions() {
               <a href={officialBooking}>Request your appointment</a> directly
               with Profiles Downtown. Choose a service, an artist and a
               preferred time. Save your private link to check for confirmation.
-              Call <a href={contact.tel}>{contact.phone}</a> for pricing.
+              Check <a href="/prices/">prices and treatment times</a> before you book.
             </p>
           </details>
         </div>
@@ -233,6 +240,10 @@ function ServicePage({ service: s }) {
                 <Call />
               )}
             </div>
+            <div className="overline treatment-title">Prices &amp; appointment lengths</div>
+            <p className="fine">Select a treatment to request a visit. Your artist confirms the final price.</p>
+            <TreatmentList group={s.id} prices={prices}/>
+            <div className="overline">General requests</div>
             <div className="servicelist">
               {s.items.map((item, i) => (
                 <a
@@ -553,12 +564,13 @@ function Booking() {
         p.id === query.get("artist") &&
         (service ? p.services.includes(service.id) : p.requestOnly),
     );
-    const item = service?.items.find((_, i) => String(i) === query.get("item"));
+    const option = optionFor(query.get("option"),service?.id);
+    const item = option || service?.items.find((_, i) => String(i) === query.get("item"));
     setChoice({ service, artist, item });
-    if (artist && query.get("start") === "1")
+    if ((artist || option) && (!query.has("option") || option) && query.get("start") === "1")
       setPreferences({
         service: item?.name || service?.items[0].name || "",
-        artist: artist.name,
+        artist: artist?.name || "",
         notes: "",
         date: "",
         time: "",
@@ -566,11 +578,12 @@ function Booking() {
   }, []);
   const { service, artist, item } = choice;
   const isNails =
-    (!service || service.id === "nails") && item?.name !== "Pedicures";
+    (!service || service.id === "nails") && parentFor(item?.name) !== "Pedicures";
   const params = new URLSearchParams();
   if (service) params.set("service", service.id);
   if (artist) params.set("artist", artist.id);
-  if (item) params.set("item", String(service.items.indexOf(item)));
+  if (item?.id) params.set("option",item.id);
+  else if (item) params.set("item", String(service.items.indexOf(item)));
   function start() {
     setPreferences({
       service:
@@ -623,7 +636,7 @@ function Booking() {
           <TextLink href="/requests">Check my visit</TextLink>
         </div>
         <p>
-          Need help with a time or price? Call{" "}
+          <a className="inline-link" href="/prices/">See prices and treatment times</a> or call{" "}
           <a href={contact.tel}>{contact.phone}</a>.
         </p>
         {preferences && (
@@ -637,11 +650,10 @@ function Booking() {
         )}
         {service?.id === "hair" && (
           <DesignerLink
-            href={
-              artist?.requestOnly
-                ? "/hair-designer?artist=" + artist.id
-                : "/hair-designer"
-            }
+            href={"/hair-designer?" + new URLSearchParams({
+              ...(artist ? {artist:artist.id} : {}),
+              ...(item ? {service:item.name} : {})
+            })}
           >
             Open hair studio
           </DesignerLink>
@@ -753,6 +765,7 @@ function Page({ path }) {
               ["Skin", "/services/skin"],
               ["Lashes", "/services/lashes"],
               ["Our artists", "/team"],
+              ["Prices", "/prices/"],
             ].map(([label, url]) => (
               <a key={url} href={url}>
                 {label}
@@ -800,6 +813,10 @@ function Page({ path }) {
           <VisitBand />
         </>
       );
+    case "/checkout":
+      return <TestCheckout/>;
+    case "/prices":
+      return <><div className="wrap section-space"><PriceFinder/></div><VisitBand/></>;
     case "/services":
       return (
         <>

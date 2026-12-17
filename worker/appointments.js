@@ -3,8 +3,11 @@ import {
   artistsFor,
   hoursFor,
   durationFor,
+  priceMenu,
   floridaToday,
 } from "../src/salon/schedule.js";
+import { stripeEnabled } from "./pilot.js";
+import { menuCheckout } from "./menuCheckout.js";
 import { railwayOrigin } from "../src/salon/host.js";
 import {
   deskArtists as artists,
@@ -79,18 +82,34 @@ async function slots(db, b, exclude = "") {
   );
 }
 
-async function publicAction(req, db, notify) {
+async function publicAction(req, db, notify, env) {
   const b = await body(req);
   if (!b || typeof b.action !== "string") return fail("Invalid request.");
+  if (b.action === "testCheckout" || b.action === "testReceipt") {
+    if (!stripeEnabled(env))
+      return fail("Stripe sandbox isn’t connected yet.", 503);
+    if (b.action === "testCheckout" && !validToken(b.attempt))
+      return fail("Start a new checkout.");
+    return menuCheckout({
+      b,
+      db,
+      env,
+      reply,
+      fail,
+      origin: req.headers.get("origin"),
+      digest,
+    });
+  }
   if (b.action === "prices") {
     const { results } = await db
       .prepare("SELECT service,cents FROM salon_prices WHERE published=?")
       .bind(1)
       .all();
     return reply({
+      ...(stripeEnabled(env) ? { sandbox: true } : {}),
       prices: Object.fromEntries(
         results
-          .filter(({ service }) => durationFor(service))
+          .filter(({ service }) => priceMenu.includes(service))
           .map(({ service, cents }) => [service, cents]),
       ),
     });
@@ -244,7 +263,7 @@ async function publicAction(req, db, notify) {
   return reply(await find(), 201);
 }
 
-export async function publicAppointments(req, db, notify = () => {}) {
+export async function publicAppointments(req, db, notify = () => {}, env = {}) {
   const origin = req.headers.get("origin");
   if (!origin || ![new URL(req.url).origin, railwayOrigin].includes(origin))
     return fail("Request rejected.", 403);
@@ -253,7 +272,7 @@ export async function publicAppointments(req, db, notify = () => {}) {
     result =
       req.method === "OPTIONS"
         ? new Response(null, { status: 204, headers })
-        : await publicAction(req, db, notify);
+        : await publicAction(req, db, notify, env);
   } catch {
     result = fail(
       "Unable to verify your request. Please retry or call the salon.",

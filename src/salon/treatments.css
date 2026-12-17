@@ -1,0 +1,168 @@
+.price-finder {
+  scroll-margin-top: 100px;
+  margin-top: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+  gap: clamp(28px, 6vw, 102px);
+  align-items: start;
+}
+.content .price-finder .display {
+  font-size: clamp(42px, 4.2vw, 76px);
+  margin-block: 12px 18px;
+}
+.price-finder .overline,
+.treatment-cost,
+.treatment-list summary svg {
+  color: var(--accent);
+}
+.treatment-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 26px;
+  color: var(--accent);
+  margin: 25px 0 14px;
+}
+.treatment-search input {
+  background: none;
+  border: 0;
+  min-width: 0;
+  flex: 1;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+}
+.treatment-search input::placeholder {
+  color: var(--body);
+}
+.price-finder .filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.price-finder .filters button {
+  padding: 9px 13px;
+}
+.treatment-list {
+  margin-block: 14px 28px;
+  border-top: 1px solid var(--rule);
+}
+.treatment-list details {
+  border-bottom: 1px solid var(--rule);
+}
+.treatment-list summary,
+.artist-menu .treatment-list summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 12px 0;
+  cursor: pointer;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  list-style: none;
+}
+.treatment-list summary::-webkit-details-marker {
+  display: none;
+}
+.treatment-list summary small {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--body);
+  font-weight: 500;
+}
+.treatment-list details[open] > summary svg {
+  transform: rotate(180deg);
+}
+.treatment-list summary:is(:hover, :focus-visible),
+.treatment-list details[open] > summary {
+  color: var(--accent);
+}
+.treatment-list .treatment-link,
+.artist-menu .treatment-link {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 15px 4px;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.45;
+  border-top: 1px solid #ffffff1f;
+}
+.treatment-link b {
+  font-weight: 560;
+}
+.treatment-link small {
+  display: block;
+  color: var(--body);
+  font-size: 13px;
+  margin-top: 3px;
+}
+.treatment-link:is(:hover, :focus-visible, :target) {
+  background: #fa67a814;
+}
+.treatment-link:target {
+  outline: 1px solid var(--accent);
+}
+.treatment-cost {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 14px;
+}
+.menu-panel .treatment-title {
+  margin-top: 32px;
+}
+@media (max-width: 820px) {
+  .price-finder {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .price-finder .filters {
+    margin-bottom: 8px;
+  }
+  .treatment-list .treatment-link {
+    gap: 8px;
+    font-size: 14px;
+  }
+  .treatment-cost {
+    font-size: 13px;
+  }
+}
+.test-checkout .request-row {
+  margin-top: 32px;
+  max-width: 40rem;
+}
+.test-checkout label {
+  display: grid;
+  gap: 10px;
+  font-weight: 600;
+  margin-bottom: 24px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.test-checkout select {
+  background: var(--black);
+  color: var(--ink);
+  padding: 14px;
+  font: inherit;
+  border: 1px solid var(--pink);
+  border-radius: 8px;
+  width: 100%;
+}
+.test-checkout .request-row h2 {
+  margin: 24px 0;
+  color: var(--pink);
+}
+.test-checkout p[role="status"] {
+  margin-bottom: 18px;
+}
+.test-checkout button:disabled {
+  cursor: default;
+}

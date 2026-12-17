@@ -7,10 +7,11 @@ import {
   shop,
 } from "./data.js";
 
-import { sitesOrigin } from "./host.js";
+import { treatments } from "./treatments.js";
+import { railwayOrigin } from "./host.js";
 
-const origin = new URL(process.env.SITE_ORIGIN || sitesOrigin).origin;
-const official = "https://www.profilesdowntown.com/";
+const origin = new URL(process.env.SITE_ORIGIN || railwayOrigin).origin;
+const official = origin + "/";
 const url = (path) => origin + (path === "/" ? "/" : path + "/");
 const serviceTitles = {
   nails: "Nail Art & Pedicures",
@@ -22,6 +23,14 @@ const pages = {
   "/": [
     "Fort Myers Nail & Hair Salon",
     "Explore Profiles Downtown in Fort Myers, FL. Browse nail art, pedicures, hair color, facials and lashes. Try a virtual look and request an appointment directly.",
+  ],
+  "/prices": [
+    "Salon Prices & Treatment Times in Fort Myers",
+    "Search Profiles Downtown’s menu for manicure, pedicure, hair, lash, skin and waxing prices. Compare appointment lengths and request a visit directly.",
+  ],
+  "/checkout": [
+    "Test checkout",
+    "Try a sandbox checkout for a salon service. No appointment is created.",
   ],
   "/services": [
     "Beauty Salon Services in Fort Myers",
@@ -85,7 +94,7 @@ const pages = {
 };
 export const routes = Object.keys(pages);
 const discoverable = routes.filter(
-  (p) => !["/requests", "/pilot", "/feedback", "/back-office", "/404"].includes(p),
+  (p) => !["/requests", "/pilot", "/feedback", "/back-office", "/checkout", "/404"].includes(p),
 );
 const escape = (s) =>
   s
@@ -134,7 +143,7 @@ function graph(path, title, description, image) {
       ? "ContactPage"
       : path === "/about"
         ? "AboutPage"
-        : ["/team", "/services", "/gallery"].includes(path)
+        : ["/team", "/services", "/gallery", "/prices"].includes(path)
           ? "CollectionPage"
           : "WebPage";
   const page = {
@@ -178,6 +187,17 @@ function graph(path, title, description, image) {
         },
       })),
     };
+  if (path === "/prices") {
+    page.mainEntity = {
+      "@type": "ItemList",
+      name: "Salon treatment menu",
+      itemListElement: treatments.map((t,i)=>({
+        "@type": "ListItem",
+        position: i+1,
+        item: { "@type":"Service", provider:ref, name:t.name, serviceType:t.section, url:url("/prices")+"#"+t.id },
+      })),
+    };
+  }
   if (path === "/team" || path === "/services") {
     const links =
       path === "/team"
@@ -234,7 +254,8 @@ export function headFor(path) {
       ? "team"
       : path === "/hair-designer"
         ? "hair"
-        : ["/", "/privacy", "/sms-terms", "/text-options", "/requests", "/pilot", "/feedback", "/back-office", "/404"].includes(path)
+        : path === "/prices" ? "services"
+        : ["/", "/checkout", "/privacy", "/sms-terms", "/text-options", "/requests", "/pilot", "/feedback", "/back-office", "/404"].includes(path)
           ? "home"
           : path.split("/").pop()) +
     ".jpg";
@@ -282,13 +303,14 @@ export const guide = () =>
   [
     "# Profiles Downtown — Fort Myers, Florida",
     "",
-    "> Request appointments directly with Profiles Downtown. Choose a service, artist and preferred time. Requests are pending until the salon confirms. Contact the salon for current pricing.",
+    "> Request appointments directly with Profiles Downtown. Choose a service, artist and preferred time. Requests are pending until the salon confirms. Use the service price list for published prices and durations. Confirm any extras with the salon.",
     "",
     "## Visit and book",
     "",
     salon.address + " · " + salon.phone + " · Fort Myers local time",
     ...salon.hours.map((h) => "- " + h.day + " — " + h.label),
-    "- [Official salon website](" + official + ")",
+    "- [Salon home](" + official + ")",
+    "- [Prices and appointment lengths](" + url("/prices") + ")",
     "- [Request an appointment](" + new URL(officialBooking, origin).href + ")",
     "",
     "## Services, designers and salon information",

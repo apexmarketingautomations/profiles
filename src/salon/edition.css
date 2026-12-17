@@ -818,10 +818,11 @@
     padding: 15px 1%;
   }
   .ribbon a {
-    font-size: clamp(15px, 4.55vw, 26px);
+    font-size: clamp(13px, 4vw, 26px);
+    white-space: nowrap;
   }
   .ribbon a:before {
-    margin-right: 2vw;
+    margin-right: 1vw;
   }
   .cast {
     display: flex;

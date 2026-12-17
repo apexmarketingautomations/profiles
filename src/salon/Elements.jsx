@@ -101,6 +101,7 @@ export function Dialog({ label, children, onClose, extra = "", onKeyDown }) {
 }
 export const nav = [
   ["Services", "/services"],
+  ["Prices", "/prices"],
   ["Nail designer", "/nail-designer"],["Hair studio","/hair-designer"],
   ["Gallery", "/gallery"],
   ["Team", "/team"],
@@ -212,6 +213,7 @@ export function Footer() {
           </div>
           <div>
             <h2>Services</h2>
+            <a href="/prices/">Prices &amp; treatment times</a>
             {services.map((s) => (
               <a key={s.id} href={s.path}>
                 {s.name}
@@ -221,7 +223,7 @@ export function Footer() {
           </div>
           <div>
             <h2>Salon</h2>
-            {nav.slice(2).map(([n, p]) => (
+            {nav.slice(4).map(([n, p]) => (
               <a key={p} href={p}>
                 {n}
               </a>
@@ -250,7 +252,7 @@ export function Footer() {
           </div>
         </div>
         <small>
-          Profiles Downtown · Website concept ·{" "}
+          Profiles Downtown · Fort Myers, FL ·{" "}
           <a href="/requests">My appointment</a>
           <a href="/feedback/" rel="nofollow">Leave feedback</a>
           <a href="/back-office/" rel="nofollow">Staff sign-in</a>

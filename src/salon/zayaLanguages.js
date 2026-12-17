@@ -9,6 +9,7 @@ export const languages = {
 };
 export const locales = { en: "en-US", es: "es-US", pt: "pt-BR", fr: "fr-FR" };
 const words = {
+  Prices: ["Precios", "Preços", "Tarifs"],
   "Randi-Jo · by request": [
     "Randi-Jo · a petición",
     "Randi-Jo · sob consulta",
@@ -1148,5 +1149,20 @@ export function localize(step, lang) {
                   "Un balayage doux avec tes racines naturelles rend la repousse plus discrète.",
                 );
   }
+  if (step.priceLines)
+    text =
+      step.priceLines +
+      "\n" +
+      (step.phoneItem
+        ? say(
+            "Llama al salón para confirmar los detalles.",
+            "Ligue para o salão para confirmar os detalhes.",
+            "Appelle le salon pour confirmer les détails.",
+          )
+        : say(
+            "Elige un servicio para ver los horarios.",
+            "Escolha um serviço para ver os horários.",
+            "Choisis une prestation pour voir les horaires.",
+          ));
   return { ...step, text, advice };
 }
