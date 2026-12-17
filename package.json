@@ -3,8 +3,13 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "dev": "vite",
+    "start": "node scripts/railway-server.mjs",
+    "build:railway": "VITE_RAILWAY=true vite build && node scripts/prerender.mjs",
     "build": "vite build && node scripts/prerender.mjs && node scripts/prepare-sites-build.mjs",
     "preview": "vite preview",
     "test:sites": "node --test tests/sites-worker.test.mjs",
@@ -13,6 +18,7 @@
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
     "@vitejs/plugin-react": "5.0.4",
+    "express": "^5.3.0",
     "jsqr": "^1.4.0",
     "motion": "^15.0.3",
     "qrcode": "^1.5.4",

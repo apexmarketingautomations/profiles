@@ -6,10 +6,9 @@ import {
   shop,
 } from "./data.js";
 
-const origin = new URL(
-  process.env.SITE_ORIGIN ||
-    "https://profiles-downtown-design-preview.tinklingbarracuda8.chatgpt.site",
-).origin;
+import { sitesOrigin } from "./host.js";
+
+const origin = new URL(process.env.SITE_ORIGIN || sitesOrigin).origin;
 const official = "https://www.profilesdowntown.com/";
 const url = (path) => origin + (path === "/" ? "/" : path + "/");
 const serviceTitles = {
