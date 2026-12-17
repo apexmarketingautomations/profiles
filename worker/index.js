@@ -1,3 +1,4 @@
+import { pilot } from "./pilot.js";
 const headers = {
   "Cache-Control": "private, no-store",
   "X-Robots-Tag": "noindex, nofollow",
@@ -120,6 +121,8 @@ async function office(req, env) {
       .includes(email)
   )
     return fail("This account is not on the salon staff list.", 403);
+  if (new URL(req.url).pathname === "/api/pilot")
+    return pilot(req, env, { uid, email });
   const db = env.DB;
   const now = new Date(),
     today = dateInFlorida.format(now),
@@ -357,7 +360,13 @@ async function office(req, env) {
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
-    if (path !== "/api/office" && path !== "/api/feedback")
+    if (["/api/pilot/guest", "/api/pilot/stripe"].includes(path))
+      return pilot(request, env);
+    if (
+      path !== "/api/office" &&
+      path !== "/api/feedback" &&
+      path !== "/api/pilot"
+    )
       return env.ASSETS.fetch(request);
     try {
       return path === "/api/feedback"

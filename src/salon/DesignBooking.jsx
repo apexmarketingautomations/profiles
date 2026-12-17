@@ -343,6 +343,29 @@ export function DesignBooking({
                   Choose a time <ArrowRight weight="bold" size={18} />
                 </button>
                 <p className="visit-caption">
+                  <a
+                    style={{ textDecoration: "underline" }}
+                    href="/pilot/"
+                    onClick={() => {
+                      sessionStorage.setItem(
+                        "pilot-look",
+                        JSON.stringify({
+                          artist,
+                          service,
+                          notes: [
+                            hair?.summary || (canvas ? designText(design) : ""),
+                            notes,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")
+                            .slice(0, 500),
+                        }),
+                      );
+                    }}
+                  >
+                    Try this look with pilot checkout
+                  </a>
+                  <br />
                   For a real visit,{" "}
                   <a
                     style={{ textDecoration: "underline" }}

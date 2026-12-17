@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { build } from "esbuild";
 import { cpSync, copyFileSync, existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,8 +16,21 @@ for (const file of [index, worker, hosting]) {
 
 mkdirSync(path.join(dist, "server"), { recursive: true });
 mkdirSync(path.join(dist, ".openai"), { recursive: true });
-copyFileSync(worker, path.join(dist, "server", "index.js"));
+await build({
+  entryPoints: [worker],
+  outfile: path.join(dist, "server", "index.js"),
+  platform: "browser",
+  conditions: ["worker"],
+  target: "es2022",
+  bundle: true,
+  format: "esm",
+  minify: true,
+});
 copyFileSync(hosting, path.join(dist, ".openai", "hosting.json"));
-cpSync(path.join(root,"drizzle"),path.join(dist,"drizzle"),{recursive:true});
+cpSync(path.join(root, "drizzle"), path.join(dist, "drizzle"), {
+  recursive: true,
+});
 
-console.log("Prepared Sites build: dist/server/index.js and dist/.openai/hosting.json");
+console.log(
+  "Prepared Sites build: dist/server/index.js and dist/.openai/hosting.json",
+);

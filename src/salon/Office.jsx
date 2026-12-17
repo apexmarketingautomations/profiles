@@ -1,3 +1,4 @@
+import Desk from "./Desk";
 import Reputation from "./Reputation";
 import React, { useEffect, useState } from "react";
 import QRCode from "qrcode";
@@ -14,6 +15,7 @@ const date = (s) =>
   });
 const parseCode = (s) =>
   s.trim().split("#pass=").pop().replace(/[ -]/g, "").toUpperCase();
+const directStudio = new URLSearchParams(location.search).has("studio");
 const directReviews = new URLSearchParams(location.search).has("reviews");
 const initialCode = parseCode(location.hash);
 const signout = "/signout-with-chatgpt?return_to=/back-office/";
@@ -148,8 +150,11 @@ export default function Office() {
       if (first) {
         const pending =
           initialCode ||
-          (!directReviews && sessionStorage.getItem("officePass"));
-        if (directReviews && !pending) go("Reviews");
+          (!directStudio &&
+            !directReviews &&
+            sessionStorage.getItem("officePass"));
+        if (directStudio && !pending) go("Studio");
+        else if (directReviews && !pending) go("Reviews");
         sessionStorage.removeItem("officePass");
         if (pending) {
           history.replaceState(null, "", location.pathname);
@@ -245,6 +250,18 @@ export default function Office() {
     fields.join(" ").toLowerCase().includes(query.trim().toLowerCase());
   const editing = page === "Edit discount";
   const profile = page === "New client" || page === "Edit client";
+  if (data && page === "Studio")
+    return (
+      <Desk
+        defaultClient={id}
+        data={data}
+        leave={go}
+        expired={(s) => {
+          set(null);
+          gate(s);
+        }}
+      />
+    );
   return (
     <div className="office">
       <div className="office-bar">
@@ -281,6 +298,7 @@ export default function Office() {
                   )}
                 </React.Fragment>
               ))}
+              {button("Salon pilot", () => go("Studio"), "pink")}
               {button("Refresh", () => sync(), "link")}
             </div>
             <p>
@@ -320,9 +338,11 @@ export default function Office() {
                         ? signout
                         : "/signin-with-chatgpt?return_to=" +
                           encodeURIComponent(
-                            directReviews
-                              ? "/back-office/?reviews=1"
-                              : "/back-office/",
+                            directStudio
+                              ? "/back-office/?studio=1"
+                              : directReviews
+                                ? "/back-office/?reviews=1"
+                                : "/back-office/",
                           )
                     }
                   >
@@ -473,6 +493,7 @@ export default function Office() {
                   </div>
                   <p>{client.contact}</p>
                   <p>{client.notes}</p>
+                  {button("Plan pilot visit", () => go("Studio", id))}
                   <div className="office-bar">
                     <h3>Discount history</h3>
                     {button(

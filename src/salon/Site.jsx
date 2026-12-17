@@ -588,6 +588,7 @@ function Booking() {
             Try a booking
           </button>
           <TextLink href="/requests">View demo inbox</TextLink>
+          <TextLink href="/pilot/">Try multi-service checkout</TextLink>
         </div>
         <aside className="stx">
           <a href={officialBooking} target="_blank" rel="noopener noreferrer">
@@ -845,16 +846,29 @@ function PublicSite({ path }) {
   );
 }
 
-function OfficeShell({path}) {
+function OfficeShell({ path }) {
   const [Editor, setEditor] = useState(null);
   useEffect(() => {
-    (path === "/feedback" ? import("./Feedback.jsx") : import("./Office.jsx"))
+    (path === "/pilot"
+      ? import("./Pilot.jsx")
+      : path === "/feedback"
+        ? import("./Feedback.jsx")
+        : import("./Office.jsx")
+    )
       .then((module) => setEditor(() => module.default))
       .catch(() => setEditor(() => () => <a href={path}>Retry</a>));
   }, []);
-  return <div data-route={path}>{Editor ? <Editor /> : <p role="status">Loading…</p>}</div>;
+  return (
+    <div data-route={path}>
+      {Editor ? <Editor /> : <p role="status">Loading…</p>}
+    </div>
+  );
 }
 
 export function Site({ path }) {
-  return ["/feedback", "/back-office"].includes(path) ? <OfficeShell path={path} /> : <PublicSite path={path} />;
+  return ["/pilot", "/feedback", "/back-office"].includes(path) ? (
+    <OfficeShell path={path} />
+  ) : (
+    <PublicSite path={path} />
+  );
 }
