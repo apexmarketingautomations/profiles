@@ -25,6 +25,7 @@ import {
   money,
   addDays,
   suggestedDate,
+  nextOpening,
   firstOpen,
   menu,
   quote,
@@ -125,12 +126,34 @@ export function Planner({
   );
   const [client, choose] = useState(existing?.client || defaultClient);
   const [date, setDate] = useState(() =>
-    suggestedDate(db, day || firstOpen(addDays(today, 1)), items, existing?.id),
+    suggestedDate(
+      db,
+      day || firstOpen(addDays(today, 1)),
+      items,
+      existing?.id,
+      new Date(),
+      client,
+    ),
   );
   const [notes, describe] = useState(existing?.notes || seed.notes || "");
   const [start, pick] = useState(null);
-  const available = slots(db, date, items, existing?.id);
+  const available = slots(db, date, items, existing?.id, new Date(), client);
   const selected = available.includes(start);
+  const later = React.useMemo(() => {
+    if (available.length || !date || date < today || date >= addDays(today, 90))
+      return null;
+    return nextOpening(
+      db,
+      addDays(date, 1),
+      items,
+      existing?.id,
+      new Date(),
+      client,
+    );
+  }, [available.length, date, today, db, items, existing?.id, client]);
+  useEffect(() => {
+    if (!selected && start !== null) pick(null);
+  }, [selected, start]);
   const plan = itinerary(db, items, start ?? 600);
   if (existing)
     plan.forEach((i, n) => {
@@ -148,7 +171,14 @@ export function Planner({
     <div className="pd-grid">
       <div>
         {clients && !existing && (
-          <GuestChoice clients={clients} value={client} change={choose} />
+          <GuestChoice
+            clients={clients}
+            value={client}
+            change={(value) => {
+              choose(value);
+              pick(null);
+            }}
+          />
         )}
         <div className="eyebrow">01 &nbsp; Services</div>
         {items.map(({ service, artist }, index) => (
@@ -248,7 +278,25 @@ export function Planner({
             </Button>
           ))}
         </div>
-        {!available.length && <p>No openings on this date. Try another day.</p>}
+        {!available.length && (
+          <div role="status">
+            <p>
+              {date
+                ? "No openings for this combination on the selected date."
+                : "Choose a visit date."}
+            </p>
+            {later && (
+              <Button
+                onClick={() => {
+                  setDate(later.date);
+                  pick(later.start);
+                }}
+              >
+                Next opening · {prettyDay(later.date)} at {clock(later.start)}
+              </Button>
+            )}
+          </div>
+        )}
         {!existing && (
           <label>
             Look or service notes
@@ -548,6 +596,7 @@ export default function GuestPilot() {
     new URLSearchParams(location.hash.slice(1)).get("invite"),
   );
   const [data, set] = useState(null),
+    [update, notify] = useState(""),
     [busy, wait] = useState(false),
     [error, warn] = useState(""),
     [visit, select] = useState(null),
@@ -574,6 +623,45 @@ export default function GuestPilot() {
     sessionStorage.removeItem("pilot-look");
     load();
   }, []);
+  useEffect(() => {
+    if (!data || !token || busy || visit) return;
+    let cancelled = false,
+      refreshing = false;
+    const refresh = async () => {
+      if (document.hidden || refreshing) return;
+      refreshing = true;
+      try {
+        const response = await request("/guest", {
+          action: "open",
+          token,
+          version: data.version,
+          day: data.day,
+        });
+        if (cancelled) return;
+        if (response.state) {
+          set(response);
+          notify(
+            "The calendar changed. Check the time and estimate before confirming.",
+          );
+        } else notify("");
+      } catch (e) {
+        if (cancelled) return;
+        if (e.status === 400) {
+          set(null);
+          warn(e.message);
+        } else notify("Calendar refresh paused. We’ll check again shortly.");
+      } finally {
+        refreshing = false;
+      }
+    };
+    const timer = setInterval(refresh, 20000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [data, token, busy, visit]);
   async function submit(a) {
     wait(true);
     warn("");
@@ -634,9 +722,11 @@ export default function GuestPilot() {
           </a>
         </p>
         {error && <p role="alert">{error}</p>}
+        {update && !visit && data && <p role="status">{update}</p>}
         {data && !visit && (
           <Planner
             db={data.state}
+            defaultClient={token ? "" : "guest"}
             seed={seed}
             invite={!!token}
             submit={submit}

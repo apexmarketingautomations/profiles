@@ -229,6 +229,26 @@ function Requests({ data, sync, busy }) {
 }
 function Case({ item: f, sync, busy, recover, data, lookup }) {
   const [draft, set] = useState(f.draft);
+  const [generating, wait] = useState(false),
+    [problem, warn] = useState("");
+  async function generate() {
+    wait(true);
+    warn("");
+    try {
+      const res = await fetch("/api/pilot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "reviewDraft", id: f.id }),
+      });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error || "Draft unavailable.");
+      set(result.text);
+    } catch (e) {
+      warn(e.message);
+    } finally {
+      wait(false);
+    }
+  }
   const response =
     "Thanks for sharing your experience" +
     (f.tech ? " with " + techName(f.tech) : "") +
@@ -277,23 +297,40 @@ function Case({ item: f, sync, busy, recover, data, lookup }) {
             name="draft"
             maxLength={1500}
             value={draft}
+            disabled={generating}
             onChange={(e) => set(e.target.value)}
           />
         </label>
         <div className="office-actions">
           <button
             type="button"
-            disabled={!!draft}
+            disabled={!!draft || generating}
             onClick={() => set(response)}
           >
             Use template
           </button>
+          {data.aiDrafts && (
+            <button
+              type="button"
+              disabled={!!draft || generating || busy}
+              onClick={generate}
+            >
+              {generating ? "Writing…" : "Draft with OpenAI"}
+            </button>
+          )}
           <Copy text={draft} />
-          <button className="pink" disabled={busy}>
+          <button className="pink" disabled={busy || generating}>
             Save case
           </button>
         </div>
       </form>
+      {problem && <p role="alert">{problem}</p>}
+      {data.aiDrafts && (
+        <small>
+          AI uses only the rating and topic. Clear the draft before generating a
+          new one.
+        </small>
+      )}
       <p>
         Review and send replies manually. Flags are internal. Keep contact
         details private.

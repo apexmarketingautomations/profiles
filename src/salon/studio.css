@@ -457,6 +457,27 @@
   margin-top: 6px;
   color: #ffc1d8;
 }
+.concierge .style-tips {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.style-tips input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--pink);
+}
+.concierge .reply strong {
+  display: block;
+  color: #ffc1d8;
+  font-size: 12px;
+}
+.concierge form button:disabled {
+  opacity: 0.55;
+}
 .chat-log {
   padding: 18px;
   overflow-y: auto;

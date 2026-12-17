@@ -574,6 +574,57 @@ export function Sales({ db }) {
     </>
   );
 }
+function RebookingDraft({ service }) {
+  const [busy, wait] = useState(false),
+    [draft, set] = useState(""),
+    [error, warn] = useState("");
+  async function generate() {
+    wait(true);
+    warn("");
+    try {
+      set((await request("", { action: "retentionDraft", service })).text);
+    } catch (e) {
+      warn(e.message);
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <div className="pd-item">
+      <Button onClick={generate} disabled={busy}>
+        {busy ? "Writing…" : "Draft a rebooking invitation"}
+      </Button>
+      <small>
+        Only the service name goes to OpenAI. Review before sharing.
+      </small>
+      {error && <p role="alert">{error}</p>}
+      {draft && (
+        <>
+          <label>
+            Rebooking message
+            <textarea
+              rows={4}
+              value={draft}
+              onChange={(e) => set(e.target.value)}
+            />
+          </label>
+          <Button
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(draft);
+                warn("Copied");
+              } catch {
+                warn("Select the draft to copy it.");
+              }
+            }}
+          >
+            Copy draft
+          </Button>
+        </>
+      )}
+    </div>
+  );
+}
 export function Brief({ db, flags, go, client }) {
   const [message, set] = useState(""),
     [busy, wait] = useState(false);
@@ -651,10 +702,13 @@ export function Brief({ db, flags, go, client }) {
         Check consent before outreach.
       </small>
       {due.map((v) => (
-        <p key={v.id}>
-          Draft · Hi {client(v.client)}, ready to plan your next visit for{" "}
-          {v.items[0].service.toLowerCase()}?
-        </p>
+        <div key={v.id}>
+          <p>
+            Draft · Hi {client(v.client)}, ready to plan your next visit for{" "}
+            {v.items[0].service.toLowerCase()}?
+          </p>
+          {flags.drafts && <RebookingDraft service={v.items[0].service} />}
+        </div>
       ))}
       <h3>Connections</h3>
       <Line

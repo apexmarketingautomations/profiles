@@ -14,6 +14,8 @@ import {
   firstOpen,
   addDays,
   suggestedDate,
+  salonWeek,
+  nextOpening,
   tester,
   menu,
 } from "../src/salon/ledger.js";
@@ -55,6 +57,113 @@ function request(env, data, path = "", headers = staff) {
 const guest = (env, data) =>
   request(env, data, "/guest", { origin, "content-type": "application/json" });
 const state = async (env) => (await request(env)).json();
+test("Artist hours cover each leg and protect upcoming visits, including legacy calendars", () => {
+  const db = initial();
+  delete db.rosters;
+  const week = salonWeek();
+  week[2] = { start: 660, end: 780 };
+  const act = (a) => transition(db, a, ctx);
+  act({ action: "roster", artist: "Lily", week });
+  const hair = salonWeek();
+  hair[2] = { start: 750, end: 900 };
+  act({ action: "roster", artist: "Hair stylist", week: hair });
+  assert.deepEqual(slots(db, date, booking.items, "", now), [690, 705, 720]);
+  const id = act({ ...booking, start: 705 });
+  assert.throws(
+    () => act({ action: "move", id, date, start: 630 }),
+    /unavailable/,
+  );
+  assert.throws(
+    () => act({ action: "roster", artist: "Lily", week: Array(7).fill(null) }),
+    /conflicting visit/,
+  );
+  assert.deepEqual(db.rosters.Lily[2], { start: 660, end: 780 });
+  act({ action: "cancel", id });
+  act({ action: "roster", artist: "Lily", week: Array(7).fill(null) });
+  assert.equal(nextOpening(db, date, [first], "", now), null);
+  act({ action: "roster", artist: "Lily", week: salonWeek() });
+  assert.deepEqual(nextOpening(db, date, [first], "", now), {
+    date,
+    start: 600,
+  });
+  assert.equal(db.rosters.Lily, undefined);
+});
+test("Invalid shift data is rejected, including closed days and out-of-hours times", () => {
+  for (const [day, shift] of [
+    [0, { start: 600, end: 720 }],
+    [2, { start: 540, end: 900 }],
+    [2, { start: 600, end: 610 }],
+    [2, { start: 600, end: 600 }],
+    [2, { start: 660, end: 1215 }],
+  ]) {
+    const db = initial(),
+      week = salonWeek();
+    week[day] = shift;
+    assert.throws(
+      () => transition(db, { action: "roster", artist: "Lily", week }, ctx),
+      /increments/,
+    );
+    assert.deepEqual(db.rosters, {});
+  }
+});
+test("A client cannot be on two calendars at once, and cancellation opens the waitlist", () => {
+  const db = initial(),
+    client = "client-a";
+  const act = (a) =>
+    transition(db, a, {
+      ...ctx,
+      clients: [{ id: client }, { id: "client-b" }],
+    });
+  const id = act({ ...booking, client, items: [first] });
+  const other = { ...booking, client, items: [{ ...first, artist: "Taylor" }] };
+  assert.throws(() => act(other), /unavailable/);
+  assert.equal(slots(db, date, other.items, "", now, client)[0], 660);
+  assert.equal(slots(db, date, other.items, "", now, "client-b")[0], 600);
+  const waiting = act({ ...other, action: "wait" });
+  assert.throws(
+    () => act({ action: "move", id: waiting, date, start: 600 }),
+    /unavailable/,
+  );
+  act({ action: "cancel", id });
+  act({ action: "move", id: waiting, date, start: 600 });
+  assert.equal(db.visits.find((v) => v.id === waiting).status, "Booked");
+});
+test("Only managers can change hours and invitations see updated public slots without roster data", async () => {
+  const env = fixture(),
+    day = firstOpen(addDays(floridaToday(), 1));
+  const command = {
+    action: "roster",
+    artist: "Lily",
+    week: Array(7).fill(null),
+    version: 1,
+  };
+  await request(env, { action: "invite", client: tester.id, version: 0 });
+  const token = (await state(env)).state.links[0].token;
+  const open = async (params = {}) =>
+    (await guest(env, { action: "open", token, ...params })).json();
+  const view = await open();
+  assert.equal(
+    (await open({ version: view.version, day: view.day })).state,
+    undefined,
+  );
+  env.SALON_DESK_EMAILS = staff["oai-authenticated-user-email"];
+  assert.equal((await request(env, command)).status, 400);
+  assert.equal((await guest(env, { ...command, token })).status, 400);
+  delete env.SALON_DESK_EMAILS;
+  assert.equal((await request(env, command)).status, 200);
+  const next = await open({ version: view.version, day: view.day });
+  assert.equal(next.version, 2);
+  assert.equal(next.state.rosters, undefined);
+  assert.equal(slots(next.state, day, [first]).length, 0);
+  assert.ok(slots(next.state, day, [{ ...first, artist: "Taylor" }]).length);
+  const payload = { ...booking, token, date: day };
+  assert.equal((await guest(env, { ...payload, version: 1 })).status, 409);
+  assert.equal((await guest(env, { ...payload, version: 2 })).status, 400);
+  assert.equal(
+    (await guest(env, { ...payload, items: [second], version: 2 })).status,
+    200,
+  );
+});
 test("Every service has a price, duration and qualified calendar", () => {
   const db = initial();
   for (const service of menu) {

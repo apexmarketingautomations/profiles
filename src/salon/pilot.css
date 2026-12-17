@@ -1,6 +1,75 @@
 .office.pd-desk {
   padding: 0 clamp(18px, 4vw, 90px) 60px;
 }
+.office .pd-duty {
+  border-block: 1px solid #ffffff24;
+  margin: 16px 0;
+  padding: 8px 0;
+}
+.office .pd-duty summary {
+  cursor: pointer;
+  min-height: 44px;
+}
+.office .pd-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+.office .pd-people button {
+  display: flex;
+  text-align: left;
+  justify-content: flex-start;
+  border-radius: 14px;
+  padding: 10px;
+  gap: 10px;
+}
+.office :is(.pd-people, .pd-week-day) button[aria-pressed="true"] {
+  background: #3e152c;
+  color: #ffc2df;
+  border-color: var(--accent);
+}
+.office .pd-week-day {
+  display: grid;
+  grid-template-columns: 114px 104px 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid #ffffff26;
+}
+.office .pd-week-day > small {
+  grid-column: 2/-1;
+}
+.office .pd-shift {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  color-scheme: dark;
+}
+.office .pd-shift :is(label, input) {
+  margin: 0;
+}
+.office .pd-shift input {
+  margin-top: 4px;
+  padding: 8px;
+  min-height: 44px;
+}
+.office .pd-week-summary h3 {
+  margin: 6px 0;
+}
+@media (max-width: 760px) {
+  .office .pd-week-day {
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+  }
+  .office .pd-shift {
+    grid-column: 1/-1;
+  }
+  .office .pd-shift input {
+    font-size: 14px;
+    padding: 5px;
+  }
+}
 .office .pd-layout {
   margin: 38px auto;
   display: grid;

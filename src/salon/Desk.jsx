@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   CalendarBlank,
+  CalendarCheck,
   Plus,
   UsersThree,
   Package,
@@ -41,9 +42,11 @@ import {
   cents,
 } from "./Pilot";
 import { Inventory, Credits, Sales, Team, Pricing, Brief } from "./Management";
+import Roster, { OnDuty } from "./Roster";
 
 export const tabs = [
   ["Day book", CalendarBlank],
+  ["Weekly hours", CalendarCheck],
   ["New visit", Plus],
   ["Checkout", BillIcon],
   ["Invitations", LinkSimple],
@@ -150,6 +153,16 @@ function DayBook(props) {
           <Plus /> New visit
         </Button>
       </div>
+      {hours && (
+        <OnDuty
+          db={db}
+          date={date}
+          artist={artist}
+          choose={choose}
+          go={go}
+          manager={flags.manager}
+        />
+      )}
       {list.map((v) => (
         <VisitRow key={v.id} {...props} visit={v} />
       ))}
@@ -223,7 +236,8 @@ function DayBook(props) {
           {waits.map((v) => (
             <div key={v.id}>
               <VisitRow {...props} visit={v} />
-              {!!slots(db, v.date, v.items).length && (
+              {!!slots(db, v.date, v.items, "", new Date(), v.client)
+                .length && (
                 <small>Opening available · select to schedule</small>
               )}
             </div>
@@ -498,6 +512,7 @@ function Invites({ clients, db, client, busy, run }) {
 }
 const pages = {
   "Day book": DayBook,
+  "Weekly hours": Roster,
   Checkout: Visits,
   Visit: Detail,
   Invitations: Invites,
@@ -567,17 +582,37 @@ export default function Desk({ data, leave, expired, defaultClient }) {
   }, []);
   useEffect(() => {
     if (!record || busy || changed) return;
-    const timer = setInterval(async () => {
-      if (document.hidden) return;
+    let cancelled = false,
+      loading = false;
+    const refresh = async () => {
+      if (document.hidden || loading || lock.current) return;
+      loading = true;
       try {
         const latest = await request("");
-        if (latest.version !== record.version && !lock.current) alert(true);
+        if (cancelled || lock.current) return;
+        if (latest.manager !== record.manager) {
+          set(latest);
+          go("Day book");
+        } else if (latest.version !== record.version) {
+          if (page === "Day book" || page === "New visit") {
+            set(latest);
+            say("Availability refreshed");
+          } else alert(true);
+        }
       } catch (e) {
-        if ([401, 403].includes(e.status)) expired(e.status);
+        if (!cancelled && [401, 403].includes(e.status)) expired(e.status);
+      } finally {
+        loading = false;
       }
-    }, 20000);
-    return () => clearInterval(timer);
-  }, [record, busy, changed]);
+    };
+    const timer = setInterval(refresh, 20000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [record, busy, changed, page]);
   const db = record?.state;
   const v = db?.visits.find((x) => x.id === id);
   const clients = [tester, ...data.clients];
@@ -654,7 +689,10 @@ export default function Desk({ data, leave, expired, defaultClient }) {
             <small role="status">{busy ? "Checking calendar…" : notice}</small>
           )}
           {record && (
-            <section key={page + id} className="pd-paper">
+            <section
+              key={page + id + (page === "Weekly hours" ? record.version : "")}
+              className="pd-paper"
+            >
               {["New visit", "Invitations"].includes(page) &&
                 !data.clients.length && (
                   <div className="office-actions">

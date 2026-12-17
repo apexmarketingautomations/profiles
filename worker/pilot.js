@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import { createDraft, hasDrafts } from "./drafts.js";
 import {
   initial,
   check,
@@ -8,6 +9,10 @@ import {
   Rule,
   sum,
   dayOf,
+  sameGuest,
+  workingHours,
+  addDays,
+  business,
 } from "../src/salon/ledger.js";
 
 const json = (data, status = 200) =>
@@ -61,26 +66,54 @@ async function commit(db, { version, state }) {
     .run();
   return result.meta.changes === 1;
 }
-function guestView(state) {
+function guestView(state, client) {
   const { prices, rates, posted } = state;
   // Return occupied intervals without visit IDs, client identities or transaction data.
   const blocks = state.blocks.concat(
     state.visits
       .filter((v) => ["Booked", "Paid", "Refunded"].includes(v.status))
-      .flatMap((v) => v.items.map((i) => ({ ...i, date: v.date }))),
+      .flatMap((v) =>
+        v.items.map((i) => ({
+          ...i,
+          date: v.date,
+          artist: sameGuest(client, v) ? "*" : i.artist,
+        })),
+      ),
   );
+  // Convert recurring hours to unavailable intervals in the booking window.
+  // Guests do not receive employee records or any time-clock information.
+  const today = dayOf(Date.now()),
+    horizon = addDays(today, 90);
+  for (const artist of Object.keys(state.rosters || {})) {
+    for (let date = today; date <= horizon; date = addDays(date, 1)) {
+      const h = business(date);
+      if (!h) continue;
+      const shift = workingHours(state, artist, date);
+      if (!shift || h.start < shift.start)
+        blocks.push({
+          artist,
+          date,
+          begin: h.start,
+          end: shift?.start ?? h.end,
+        });
+      if (shift && shift.end < h.end)
+        blocks.push({ artist, date, begin: shift.end, end: h.end });
+    }
+  }
   return {
     prices,
     rates,
     posted,
     split: state.split,
     visits: [],
-    blocks: blocks.map(({ date, artist, begin, end }) => ({
-      date,
-      artist,
-      begin,
-      end,
-    })),
+    blocks: blocks
+      .filter((b) => b.date >= today && b.date <= horizon)
+      .map(({ date, artist, begin, end }) => ({
+        date,
+        artist,
+        begin,
+        end,
+      })),
   };
 }
 async function beginStripe(env, a, v, origin) {
@@ -194,8 +227,14 @@ async function webhook(req, env) {
   return (await commit(env.DB, record)) ? json({ ok: true }) : stale();
 }
 async function brief(env, state) {
-  check(env.OPENAI_API_KEY, "AI is offline.");
   const today = dayOf(Date.now());
+  const last = new Map();
+  for (const v of state.visits)
+    if (
+      v.status === "Paid" &&
+      (!last.has(v.client) || last.get(v.client) < v.closed)
+    )
+      last.set(v.client, v.closed);
   const counts = {
     booked: state.visits.filter(
       (v) => v.date === today && v.status === "Booked",
@@ -203,7 +242,18 @@ async function brief(env, state) {
     waiting: state.visits.filter((v) => v.status === "Waiting").length,
     lowStock: state.stock.filter((r) => r.count <= r.low).length,
     shiftsOpen: state.shifts.filter((s) => !s.end).length,
+    tomorrow: state.visits.filter(
+      (v) => v.status === "Booked" && v.date === addDays(today, 1),
+    ).length,
+    rebook: [...last].filter(
+      ([id, closed]) =>
+        dayOf(closed) <= addDays(today, -30) &&
+        !state.visits.some((v) => v.client === id && v.status === "Booked"),
+    ).length,
   };
+  if (hasDrafts(env))
+    return json(await createDraft(env, { kind: "brief", ...counts }));
+  check(env.OPENAI_API_KEY, "AI is offline.");
   const r = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
     headers: {
@@ -243,7 +293,8 @@ export async function pilot(req, env, staff) {
     const flags = {
       manager,
       stripe: manager && stripeEnabled(env),
-      ai: manager && !!env.OPENAI_API_KEY,
+      ai: manager && (hasDrafts(env) || !!env.OPENAI_API_KEY),
+      drafts: manager && hasDrafts(env),
     };
     if (!guest && req.method === "GET") {
       const record = await read(env.DB);
@@ -281,8 +332,13 @@ export async function pilot(req, env, staff) {
         link,
         "This invitation was used, revoked or expired. Ask for another pilot link.",
       );
-      if (a.action === "open")
-        return json({ version: record.version, state: guestView(db) });
+      if (a.action === "open") {
+        const version = record.version,
+          day = dayOf(Date.now());
+        if (a.version === version && a.day === day)
+          return json({ version, day });
+        return json({ version, day, state: guestView(db, link.client) });
+      }
       check(a.action === "book");
       input = {
         action: "book",
@@ -311,6 +367,25 @@ export async function pilot(req, env, staff) {
       )
         return json({ error: "Manager access required." }, 400);
       if (a.action === "brief") return await brief(env, db);
+      if (a.action === "reviewDraft") {
+        check(typeof a.id === "string" && a.id.length <= 36);
+        const [records] = await env.DB.batch([
+          env.DB.prepare("SELECT id,topic,rating FROM feedback"),
+        ]);
+        const row = records.results.find((f) => f.id === a.id);
+        check(row, "Review no longer available.");
+        return json(
+          await createDraft(env, {
+            kind: "review",
+            topic: row.topic,
+            rating: row.rating,
+          }),
+        );
+      }
+      if (a.action === "retentionDraft")
+        return json(
+          await createDraft(env, { kind: "retention", service: a.service }),
+        );
       const [clients, passes] = await env.DB.batch([
         env.DB.prepare("SELECT id FROM salon_clients"),
         env.DB.prepare(

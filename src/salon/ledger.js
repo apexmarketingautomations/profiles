@@ -25,30 +25,60 @@ export const addDays = (day, n) =>
     .slice(0, 10);
 export const sum = (a, key) => a.reduce((s, i) => s + i[key], 0);
 export const dayOf = (stamp) => floridaToday(new Date(stamp));
+export const weekdays = contact.hours.map((day) => day.day);
+export function salonWeek() {
+  return contact.hours.map((h) =>
+    h.opens ? { start: asMinutes(h.opens), end: asMinutes(h.closes) } : null,
+  );
+}
+const standardWeek = salonWeek();
+const dayIndex = (date) => (new Date(date + "T12:00Z").getUTCDay() + 6) % 7;
+export function workingHours(db, artist, date) {
+  return (db.rosters?.[artist] ?? standardWeek)[dayIndex(date)] ?? null;
+}
 export function business(date) {
   const d = new Date(date + "T12:00Z");
   if (!Number.isFinite(d.valueOf()) || d.toISOString().slice(0, 10) !== date)
     return null;
-  const h = contact.hours[(d.getUTCDay() + 6) % 7];
-  return h.opens
-    ? { start: asMinutes(h.opens), end: asMinutes(h.closes) }
-    : null;
+  return standardWeek[dayIndex(date)];
 }
 export function firstOpen(date) {
   while (!business(date)) date = addDays(date, 1);
   return date;
 }
-export function suggestedDate(db, date, items, except, now = new Date()) {
+export function nextOpening(
+  db,
+  date,
+  items,
+  except,
+  now = new Date(),
+  client = "",
+) {
   const today = floridaToday(now),
     last = addDays(today, 90);
+  if (date > last) return null;
   for (
-    let day = date && date >= today && date <= last ? date : today;
+    let day = date && date >= today ? date : today;
     day <= last;
     day = addDays(day, 1)
   ) {
-    if (slots(db, day, items, except, now).length) return day;
+    const [start] = slots(db, day, items, except, now, client);
+    if (start != null) return { date: day, start };
   }
-  return firstOpen(today);
+  return null;
+}
+export function suggestedDate(
+  db,
+  date,
+  items,
+  except,
+  now = new Date(),
+  client = "",
+) {
+  return (
+    nextOpening(db, date, items, except, now, client)?.date ??
+    firstOpen(floridaToday(now))
+  );
 }
 export function localMinute(now) {
   return asMinutes(
@@ -86,6 +116,7 @@ export function initial() {
     stock: [],
     shifts: [],
     blocks: [],
+    rosters: {},
     links: [],
     credits: [],
     audit: [],
@@ -159,8 +190,21 @@ export function itinerary(db, items, start) {
   });
 }
 const collision = (a, b) =>
-  a.artist === b.artist && a.begin < b.end && a.end > b.begin;
-export function slots(db, date, items, except = "", now = new Date()) {
+  (b.artist === "*" || a.artist === b.artist) &&
+  a.begin < b.end &&
+  a.end > b.begin;
+export function sameGuest(client, visit) {
+  // The staff's sample guest can represent several different test clients.
+  return !!client && client !== tester.id && client === visit.client;
+}
+export function slots(
+  db,
+  date,
+  items,
+  except = "",
+  now = new Date(),
+  client = "",
+) {
   const hours = business(date),
     today = floridaToday(now);
   if (!hours || date < today || date > addDays(today, 90)) return [];
@@ -171,14 +215,29 @@ export function slots(db, date, items, except = "", now = new Date()) {
         v.id !== except &&
         !["Cancelled", "Waiting", "No-show"].includes(v.status),
     )
-    .flatMap((v) => v.items)
+    .flatMap((v) =>
+      sameGuest(client, v)
+        ? v.items.map((i) => ({ ...i, artist: "*" }))
+        : v.items,
+    )
     .concat(db.blocks.filter((b) => b.date === date));
   const starts = [];
-  for (let m = hours.start; m < hours.end; m += 15) {
-    if (date === today && m <= localMinute(now)) continue;
-    const plan = itinerary(db, items, m);
-    if (plan.at(-1).end > hours.end) break;
-    if (!plan.some((a) => taken.some((b) => collision(a, b)))) starts.push(m);
+  const plan = itinerary(db, items, 0);
+  const windows = plan.map((i) => workingHours(db, i.artist, date));
+  if (windows.some((w) => !w)) return starts;
+  const current = date === today ? localMinute(now) : -1;
+  for (let m = hours.start; m + plan.at(-1).end <= hours.end; m += 15) {
+    if (m <= current) continue;
+    const fits = plan.every((item, n) => {
+      const begin = item.begin + m,
+        end = item.end + m;
+      return (
+        begin >= windows[n].start &&
+        end <= windows[n].end &&
+        !taken.some((b) => collision({ artist: item.artist, begin, end }, b))
+      );
+    });
+    if (fits) starts.push(m);
   }
   return starts;
 }
@@ -341,7 +400,14 @@ export function transition(db, a, ctx = {}) {
       const items = move ? v.items : a.items;
       if (!wait)
         check(
-          slots(db, visitDate, items, move ? v.id : "", now).includes(start),
+          slots(
+            db,
+            visitDate,
+            items,
+            move ? v.id : "",
+            now,
+            move ? v.client : a.client,
+          ).includes(start),
           "That time is unavailable. Choose another opening.",
         );
       const plan = itinerary(db, items, start);
@@ -460,6 +526,57 @@ export function transition(db, a, ctx = {}) {
         "Move the conflicting visit first.",
       );
       db.blocks.push(block);
+      break;
+    }
+    case "roster": {
+      const name = artist(a.artist);
+      check(
+        Array.isArray(a.week) && a.week.length === 7,
+        "Provide seven days of hours.",
+      );
+      const week = standardWeek.map((hours, i) => {
+        const entry = a.week[i];
+        if (entry === null) return null;
+        check(
+          hours &&
+            entry &&
+            Number.isInteger(entry.start) &&
+            Number.isInteger(entry.end) &&
+            entry.start >= hours.start &&
+            entry.end <= hours.end &&
+            entry.start < entry.end &&
+            entry.start % 15 === 0 &&
+            entry.end % 15 === 0,
+          "Use 15-minute increments inside salon hours for " +
+            weekdays[i] +
+            ".",
+        );
+        return { start: entry.start, end: entry.end };
+      });
+      for (const visit of db.visits) {
+        if (visit.status !== "Booked" || visit.date < today) continue;
+        const window = week[dayIndex(visit.date)];
+        for (const item of visit.items) {
+          if (
+            item.artist !== name ||
+            (visit.date === today && item.end <= localMinute(now))
+          )
+            continue;
+          check(
+            window && item.begin >= window.start && item.end <= window.end,
+            "Move the conflicting visit on " +
+              visit.date +
+              " at " +
+              clock(item.begin) +
+              " before changing hours.",
+          );
+        }
+      }
+      db.rosters ??= {};
+      if (JSON.stringify(week) === JSON.stringify(standardWeek))
+        delete db.rosters[name];
+      else db.rosters[name] = week;
+      target = name;
       break;
     }
     case "unblock":

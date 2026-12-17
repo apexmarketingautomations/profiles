@@ -21,25 +21,34 @@ const patterns = [
   /body wax|leg wax/,
 ];
 const catalog = services.flatMap((g) => g.items);
-export function interpret(raw, previous = {}) {
+export function interpret(raw, previous = {}, tip = {}) {
   const q = raw.toLowerCase().trim();
   const named = team.find((p) => new RegExp("\\b" + p.id + "\\b").test(q));
-  const cut = cuts.findIndex((c) =>
-    new RegExp("\\b" + c.toLowerCase() + "s?\\b").test(q),
-  );
+  const cut = tip.cut
+    ? cuts.indexOf(tip.cut)
+    : cuts.findIndex((c) =>
+        new RegExp("\\b" + c.toLowerCase() + "s?\\b").test(q),
+      );
   const preset =
+    Object.keys(presets).find((k) => presets[k].name === tip.nails) ||
     Object.keys(presets).find((k) =>
       q.includes(presets[k].name.toLowerCase()),
-    ) || (/chrome/.test(q) ? "wine" : /french tip/.test(q) ? "blush" : "");
-  const pedi = ["Classic French", "Glossy red", "Sheer pink", "Bare buff"].find(
-    (n) => q.includes(n.toLowerCase()),
-  );
-  const color = Object.keys(shades).find((c) => q.includes(c.toLowerCase()));
+    ) ||
+    (/chrome/.test(q) ? "wine" : /french tip/.test(q) ? "blush" : "");
+  const pedi =
+    tip.pedicure ||
+    ["Classic French", "Glossy red", "Sheer pink", "Bare buff"].find((n) =>
+      q.includes(n.toLowerCase()),
+    );
+  const color =
+    tip.color || Object.keys(shades).find((c) => q.includes(c.toLowerCase()));
   const exact = catalog.find((s) => q.includes(s.name.toLowerCase()));
   const categoryOnly = services.find((g) => q === g.name.toLowerCase());
-  const hit = categoryOnly
-    ? null
-    : exact || catalog.find((s, i) => patterns[i].test(q));
+  const hit =
+    catalog.find((s) => s.name === tip.service) ||
+    (categoryOnly
+      ? null
+      : exact || catalog.find((s, i) => patterns[i].test(q)));
   const category =
     categoryOnly ||
     services.find((g) =>

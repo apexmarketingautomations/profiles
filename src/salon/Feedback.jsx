@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { team, contact } from "./data";
+import { feedbackTopics } from "./draftTypes";
 import "./office.css";
 export const maps =
   "https://www.google.com/maps/search/?api=1&query=" +
@@ -34,16 +35,7 @@ export function Fields({ tech, manual = false }) {
         <label>
           Topic
           <select name="topic">
-            {[
-              "Overall visit",
-              "Service quality",
-              "Wait time",
-              "Booking",
-              "Pricing",
-              "Cleanliness",
-              "Team",
-              "Other",
-            ].map((t) => (
+            {feedbackTopics.map((t) => (
               <option key={t}>{t}</option>
             ))}
           </select>

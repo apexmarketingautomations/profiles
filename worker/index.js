@@ -1,4 +1,5 @@
 import { pilot } from "./pilot.js";
+import { hasDrafts } from "./drafts.js";
 const headers = {
   "Cache-Control": "private, no-store",
   "X-Robots-Tag": "noindex, nofollow",
@@ -147,6 +148,12 @@ async function office(req, env) {
       ]);
     return reply({
       feedback: feedbackRows.results,
+      aiDrafts:
+        hasDrafts(env) &&
+        !env.SALON_DESK_EMAILS?.toLowerCase()
+          .split(",")
+          .map((x) => x.trim())
+          .includes(email),
       invitations: invitations.results,
       link: settings.results[0]?.link || "",
       clients: clients.results,
