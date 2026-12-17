@@ -48,6 +48,7 @@ export function DesignBooking({
   const heading = useRef(null);
   const token = useRef("");
   const [estimate, quote] = useState(null);
+  const [offerTexts, offer] = useState(false);
   const [guest, setGuest] = useState({ name: "", phone: "" });
   const galleryReturn = useRef(null);
   // A nested dialog can scroll its parent while restoring focus on phones.
@@ -159,6 +160,7 @@ export function DesignBooking({
         name: guest.name,
         phone: guest.phone,
         consent: fields.has("consent"),
+        textConsent: offerTexts && fields.has("textConsent"),
         website: fields.get("website"),
         service,
         artist: artist || "",
@@ -383,7 +385,8 @@ export function DesignBooking({
                 <SchedulePicker
                   {...{ service, artist, date, time, error }}
                   onChange={pick}
-                  onConfirm={(value) => {
+                  onConfirm={(value, enabled) => {
+                    offer(enabled === true);
                     quote(value);
                     go("review");
                   }}
@@ -449,6 +452,15 @@ export function DesignBooking({
                   share my details and any design notes with Profiles Downtown
                   so the salon can contact me about this request.
                 </label>
+                {offerTexts && (
+                  <label className="visit-consent">
+                    <input type="checkbox" name="textConsent" />
+                    Optional · Text me confirmation and changes for this visit
+                    from Profiles Downtown. Frequency varies. Message and data
+                    rates may apply. Reply STOP to opt out. You can book without
+                    texts.
+                  </label>
+                )}
                 <p className="visit-caption">
                   Your request is pending until the salon confirms it. No
                   payment is taken.

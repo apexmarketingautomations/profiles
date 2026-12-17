@@ -4,7 +4,15 @@
 
 Guests can request appointments from [/book/](/book/), the designers, team pages and Ask Profiles. The server checks salon hours, artist eligibility, existing reservations and overlapping visits for the same phone. New requests reserve the requested time as pending. The guest can use a private receipt link to view the current status or cancel a future visit. The link is a bearer credential and should stay private.
 
-Approved staff use [/back-office/?calendar=1](/back-office/?calendar=1). Add existing appointments and days off with **Reserve time**. The calendar starts without imported records. Review pending visits, confirm availability with the artist, and confirm, move or decline each request. Approved visits can be saved as client records. Staff can mark started visits complete. The inbox groups pending alerts by artist and refreshes while open. Staff should call guests about changes. Automatic guest messaging is off. Service durations are planning estimates. Check them before confirming.
+Approved staff use [/back-office/?calendar=1](/back-office/?calendar=1). Add existing appointments and days off with **Reserve time**. The calendar starts without imported records. Review pending visits, confirm availability with the artist, and confirm, move or decline each request. Approved visits can be saved as client records. Staff can mark started visits complete. The inbox groups pending alerts by artist and refreshes while open. Staff should call guests about changes. Automatic guest texts are off by default. Service durations are planning estimates. Check them before confirming.
+
+### Sendblue appointment texts
+
+Managers can open [/back-office/?texts=1](/back-office/?texts=1) and connect an existing Sendblue account. The server verifies the account with a read-only line lookup. API credentials and artist phone routing are encrypted using AES-GCM. The server-only Sites secret `SALON_TEXT_KEY` must contain a random base64-encoded 32-byte key. Keep the key stable across deployments and never commit it. Disconnect before changing accounts.
+
+After verification, choose the sender. Both switches start off. The staff switch requires permission from the listed artists. It routes new requests, moves and cancellations to the assigned artist only. The guest switch offers a separate optional consent checkbox on new appointment requests. A guest who checked the box can receive staff confirmations, reschedules, declines and salon cancellations. There is no automatic welcome message, marketing or bulk backfill. Each text includes opt-out instructions. Sendblue enforces recipient eligibility and STOP handling.
+
+Before enabling, confirm the sending plan supports the intended recipients. The free sandbox requires verified contacts. For testing, use only consenting testers. The activity list shows initial provider responses. Check uncertain results in Sendblue before taking further action. Repeated or stale appointment changes cannot trigger another automatic attempt for the same recipient and version. Pausing prevents new attempts. Delivery issues do not change the booking.
 
 ### Artist notifications
 

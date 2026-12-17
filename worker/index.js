@@ -1,4 +1,5 @@
 import { pilot } from "./pilot.js";
+import { textSettings, sendBookingTexts } from "./sendblue.js";
 import { publicAppointments, appointmentDesk } from "./appointments.js";
 import { alertSettings, notifyArtist } from "./artistAlerts.js";
 import { hasDrafts } from "./drafts.js";
@@ -140,6 +141,10 @@ async function office(req, env, notify) {
   const now = new Date(),
     today = dateInFlorida.format(now),
     stamp = now.toISOString();
+  if (new URL(req.url).pathname === "/api/office/texts")
+    return manager
+      ? textSettings(req, env)
+      : fail("Only managers can set up texts.", 403);
   if (req.method === "GET") {
     const inbox = db.prepare(
       "SELECT id,source,tech,topic,rating,message,contact,created,state,notes,draft,version FROM feedback ORDER BY created DESC",
@@ -442,8 +447,11 @@ async function office(req, env, notify) {
 export default {
   async fetch(request, env, ctx) {
     const path = new URL(request.url).pathname;
-    const notify = async (artist) => {
-      const task = notifyArtist(env, artist).catch(() => {});
+    const notify = async (artist, change) => {
+      const task = Promise.allSettled([
+        notifyArtist(env, artist),
+        change && sendBookingTexts(env, change),
+      ]);
       if (ctx?.waitUntil) ctx.waitUntil(task);
       else await task;
     };
@@ -453,6 +461,7 @@ export default {
       return pilot(request, env);
     if (
       path !== "/api/office" &&
+      path !== "/api/office/texts" &&
       path !== "/api/appointments/staff" &&
       path !== "/api/appointments/alerts" &&
       path !== "/api/feedback" &&

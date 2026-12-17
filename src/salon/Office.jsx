@@ -1,4 +1,5 @@
 import Desk from "./Desk";
+import Sendblue from "./Sendblue";
 import Appointments, { staffCalendar } from "./Appointments.jsx";
 import Reputation from "./Reputation";
 import Pricing, { Redeem, Receipt } from "./Pricing";
@@ -21,6 +22,7 @@ const directStudio = new URLSearchParams(location.search).has("studio");
 const directReviews = new URLSearchParams(location.search).has("reviews");
 const directPricing = new URLSearchParams(location.search).has("pricing");
 const directCalendar = new URLSearchParams(location.search).has("calendar");
+const directTexts = new URLSearchParams(location.search).has("texts");
 const initialCode = parseCode(location.hash);
 const signout = "/signout-with-chatgpt?return_to=/back-office/";
 
@@ -174,6 +176,7 @@ export default function Office() {
             !directReviews &&
             !directPricing &&
             !directCalendar &&
+            !directTexts &&
             sessionStorage.getItem("officePass")));
       let saved, conflict;
       if (pending && /^[A-F0-9]{20}$/.test(pending)) {
@@ -198,6 +201,7 @@ export default function Office() {
         else if (directReviews && !pending) go("Reviews");
         else if (directPricing && !pending) go("Pricing");
         else if (directCalendar && !pending) go("Appointments");
+        else if (directTexts && db.canPrice && !pending) go("Texts");
         sessionStorage.removeItem("officePass");
         if (pending) {
           history.replaceState(null, "", location.pathname);
@@ -332,6 +336,7 @@ export default function Office() {
             <div className="office-bar office-tabs">
               {[
                 "Appointments",
+                ...(data.canPrice ? ["Texts"] : []),
                 "Clients",
                 "Discounts",
                 "Verify",
@@ -419,7 +424,9 @@ export default function Office() {
                                   ? "/back-office/?pricing=1"
                                   : directCalendar
                                     ? "/back-office/?calendar=1"
-                                    : "/back-office/",
+                                    : directTexts
+                                      ? "/back-office/?texts=1"
+                                      : "/back-office/",
                           )
                     }
                   >
@@ -434,6 +441,9 @@ export default function Office() {
             </>
           ) : (
             <>
+              {page === "Texts" && data.canPrice && (
+                <Sendblue key={calendarTick} />
+              )}
               {page === "Appointments" && (
                 <Appointments
                   clients={data.clients}

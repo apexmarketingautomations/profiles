@@ -85,7 +85,15 @@ async function publicAction(req, db, notify) {
       .prepare("SELECT cents FROM salon_prices WHERE service=? AND published=1")
       .bind(b.service)
       .first();
-    return reply({ slots: await slots(db, b), estimate: price?.cents ?? null });
+    const prefs = await db
+      .prepare("SELECT guests FROM salon_text_settings WHERE id=?")
+      .bind(1)
+      .first();
+    return reply({
+      slots: await slots(db, b),
+      estimate: price?.cents ?? null,
+      ...(prefs?.guests ? { textUpdates: true } : {}),
+    });
   }
   if (!validToken(b.token))
     return fail("Use the private link from your request.");
@@ -116,7 +124,11 @@ async function publicAction(req, db, notify) {
       .bind(stamp, secret, b.version)
       .run();
     if (!result.meta.changes) return changed();
-    await notify(current.assignedArtist);
+    await notify(current.assignedArtist, {
+      id: current.id,
+      version: current.version + 1,
+      event: "Guest cancelled",
+    });
     return reply(await find());
   }
   if (b.action !== "request") return fail("Unknown request.");
@@ -155,8 +167,8 @@ async function publicAction(req, db, notify) {
   // client and limits inside the same SQL statement, including racing requests.
   const inserted = await db
     .prepare(
-      "INSERT OR IGNORE INTO salon_appointments(id,secret,name,phone,service,artist,date,start,finish,notes,design,photo,status,created,updated,bucket,estimate) " +
-        "SELECT ?,?,?,?,?,?,?,?,?,?,?,?,'Pending',?,?,?,? WHERE ? IS (SELECT cents FROM salon_prices WHERE service=? AND published=1) AND NOT EXISTS (SELECT 1 FROM salon_appointments WHERE date=? AND (artist=? OR phone=?) AND " +
+      "INSERT OR IGNORE INTO salon_appointments(id,secret,name,phone,service,artist,date,start,finish,notes,design,photo,status,created,updated,bucket,estimate,text_consent) " +
+        "SELECT ?,?,?,?,?,?,?,?,?,?,?,?,'Pending',?,?,?,?,CASE WHEN (SELECT guests FROM salon_text_settings WHERE id=1)=1 THEN ? END WHERE ? IS (SELECT cents FROM salon_prices WHERE service=? AND published=1) AND NOT EXISTS (SELECT 1 FROM salon_appointments WHERE date=? AND (artist=? OR phone=?) AND " +
         occupied +
         " AND start<? AND finish>?) " +
         "AND (SELECT COUNT(*) FROM salon_appointments WHERE phone=? AND status='Pending' AND date>=?)<4 " +
@@ -179,6 +191,7 @@ async function publicAction(req, db, notify) {
       stamp,
       bucket,
       estimate,
+      b.textConsent === true ? stamp : null,
       estimate,
       b.service,
       b.date,
@@ -201,7 +214,7 @@ async function publicAction(req, db, notify) {
           409,
         );
   }
-  await notify(slot.assignedArtist);
+  await notify(slot.assignedArtist, { id, version: 1, event: "Requested" });
   return reply(await find(), 201);
 }
 
@@ -365,7 +378,11 @@ export async function appointmentDesk(req, db, uid, notify = () => {}) {
       )
       .run();
     if (!r.meta.changes) return changed();
-    await notify(slot.assignedArtist);
+    await notify(slot.assignedArtist, {
+      id: v.id,
+      version: v.version + 1,
+      event: "Rescheduled",
+    });
     if (slot.assignedArtist !== v.assignedArtist)
       await notify(v.assignedArtist);
     return reply({ ok: true });
@@ -393,6 +410,10 @@ export async function appointmentDesk(req, db, uid, notify = () => {}) {
     .run();
   if (!r.meta.changes) return changed();
   if (!["Blocked", "Completed"].includes(v.status) && b.status !== "Completed")
-    await notify(v.assignedArtist);
+    await notify(v.assignedArtist, {
+      id: v.id,
+      version: v.version + 1,
+      event: b.status,
+    });
   return reply({ ok: true });
 }

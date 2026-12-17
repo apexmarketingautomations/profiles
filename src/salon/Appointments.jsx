@@ -352,7 +352,8 @@ export default function Appointments({
       </div>
       <p>
         Check the artist’s schedule before confirming. Guest links update when
-        you save. Call the guest for changes. Texts and email are off.
+        you save. Check the Texts tab for delivery attempts. Call the guest if
+        needed.
       </p>
       <ArtistAlerts />
       <details ref={block}>
