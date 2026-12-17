@@ -132,6 +132,8 @@ test("Calendar uses Florida time and gives truthful alternatives, including clos
   );
   assert.equal(reads, 5);
   assert.deepEqual(none.slots, []);
+  assert.equal(none.date, "2026-03-10");
+  assert.equal(none.empty, true);
   assert.match(none.price, /published price/);
   const invalid = await findOpenings(
     { ...state, date: "2026-02-30" },

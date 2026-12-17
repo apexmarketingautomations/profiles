@@ -70,6 +70,16 @@ export default function Concierge({ path }) {
     nails = path === "/nail-designer",
     designer = hair || nails;
   const look = visitLook(state, studio);
+  // The date and zone are already above the time buttons. Keep exceptions,
+  // pricing, spoken dates and the full chat history intact.
+  const compactTimes =
+    !pending &&
+    current.slots?.length &&
+    current.calendar?.date &&
+    !current.calendar.price &&
+    !current.calendar.alternative &&
+    !current.calendar.today &&
+    !current.calendar.closed;
   const canTry = designer && current.design?.startsWith(path);
   const offer =
     current.book &&
@@ -397,7 +407,13 @@ export default function Concierge({ path }) {
                       )}
                     </p>
                   )}
-                  <div className="reply">
+                  <div
+                    className={
+                      compactTimes && i === turns.length - 1
+                        ? "reply z-schedule-title"
+                        : "reply"
+                    }
+                  >
                     {turn.advice && (
                       <p className="z-advice">
                         {turn.advice}
@@ -413,7 +429,10 @@ export default function Concierge({ path }) {
                       look &&
                       !turn.conflict &&
                       !turn.state.artist
-                    ) && turn.text}
+                    ) &&
+                      (compactTimes && i === turns.length - 1
+                        ? turn.text.split("\n")[0]
+                        : turn.text)}
                     {!turn.advice && zayaMood(turn) && (
                       <span aria-hidden="true"> {zayaMood(turn)}</span>
                     )}

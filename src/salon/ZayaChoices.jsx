@@ -82,7 +82,16 @@ export function useLookImage(look) {
   return render?.key === key ? render.url : "";
 }
 
-function Suggestion({ look, t, tryLook, canTry, design, service, compact, mini }) {
+function Suggestion({
+  look,
+  t,
+  tryLook,
+  canTry,
+  design,
+  service,
+  compact,
+  mini,
+}) {
   const image = useLookImage(look);
   const title =
     look.kind === "hair"
@@ -266,7 +275,7 @@ export function ZayaChoices({
                 )}
               </a>
             )}
-            {!turn.calendar?.date && (!look || turn.lookup) && (
+            {!turn.calendar?.date && turn.lookup && !turn.pricingOnly && (
               <button onClick={() => book()}>{t("Full calendar")}</button>
             )}
           </div>

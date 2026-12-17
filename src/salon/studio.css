@@ -774,8 +774,12 @@
   font-size: 14px;
   line-height: 1.46;
 }
+.concierge .reply.z-schedule-title {
+  padding: 6px 12px;
+  margin-bottom: 6px;
+}
 .z-calendar {
-  margin-block: 6px;
+  margin-block: 4px;
   font-size: 13px;
 }
 .z-month,
@@ -883,8 +887,8 @@
   line-height: 1.25;
 }
 .z-look.z-mini {
-  padding: 4px 8px;
-  margin: 6px 0;
+  padding: 3px 8px;
+  margin: 4px 0;
 }
 .z-mini img {
   width: 36px;

@@ -22,6 +22,7 @@ const words = {
   ],
   "Later dates": ["Fechas siguientes", "Próximas datas", "Dates suivantes"],
   "All times": ["Todas las horas", "Todos os horários", "Tous les horaires"],
+  time: ["horario", "horário", "créneau"],
   times: ["horarios", "horários", "créneaux"],
   "Find times for my look": [
     "Ver horarios para mi estilo",

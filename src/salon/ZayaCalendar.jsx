@@ -23,6 +23,16 @@ export function ZayaCalendar({ turn, lang, ask, book }) {
       ) * size,
   );
   const visible = days.slice(start, start + size);
+  const firstDay = visible[0].id;
+  const lastDay = visible.at(-1).id;
+  const monthLabel =
+    firstDay.slice(0, 7) === lastDay.slice(0, 7)
+      ? dayText(firstDay, lang, { month: "long", year: "numeric" })
+      : new Intl.DateTimeFormat(locales[lang], {
+          month: "short",
+          year: "numeric",
+          timeZone: "UTC",
+        }).formatRange(new Date(firstDay), new Date(lastDay));
   const dateLabel = (id) =>
     dayText(id, lang, {
       weekday: "short",
@@ -38,9 +48,7 @@ export function ZayaCalendar({ turn, lang, ask, book }) {
   return (
     <section className="z-calendar" aria-label={t("Choose a date and time")}>
       <div className="z-month">
-        <strong>
-          {dayText(visible[0].id, lang, { month: "long", year: "numeric" })}
-        </strong>
+        <strong>{monthLabel}</strong>
         <label>
           <CalendarBlank aria-hidden="true" />
           {t("All dates")}
@@ -86,7 +94,8 @@ export function ZayaCalendar({ turn, lang, ask, book }) {
       </div>
       <div className="z-count">
         <b>
-          {dateLabel(state.date)} · {slots.length} {t("times")}
+          {dateLabel(state.date)} · {slots.length}{" "}
+          {t(slots.length === 1 ? "time" : "times")} (ET)
         </b>
         {state.constraint && (
           <button onClick={() => showDay(state.date)}>{t("All times")}</button>

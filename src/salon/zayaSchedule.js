@@ -238,6 +238,9 @@ export async function findOpenings(
     };
   return {
     ...context,
+    // Stay in chat even if all the days checked were sold out or filtered out.
+    date: candidates[0]?.id,
+    empty: true,
     price,
     message:
       reason +
