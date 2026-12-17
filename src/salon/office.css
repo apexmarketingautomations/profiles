@@ -222,3 +222,29 @@
     margin-left: 0;
   }
 }
+.office .metric {
+  flex: 1 1 120px;
+  background: linear-gradient(130deg, #331626, #21191e);
+  border-radius: 16px;
+  padding: 16px;
+  font-size: 13px;
+}
+.office .metric strong {
+  display: block;
+  font: 400 42px var(--face, Georgia);
+  color: var(--accent);
+}
+.office .case-row {
+  margin-top: 20px;
+  border-top: 1px solid #fff3;
+  padding: 20px 0;
+}
+.office summary {
+  cursor: pointer;
+}
+.office textarea {
+  resize: vertical;
+}
+.office button:disabled {
+  cursor: default;
+}

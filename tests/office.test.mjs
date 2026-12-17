@@ -98,3 +98,88 @@ test("Discounts have unique codes, versioned terms and one terminal transition",
   assert.equal(snapshot.clients[0].name, "Updated");
   assert.equal(snapshot.passes.find((p) => p.code === code).state, "redeemed");
 });
+
+test("Guest messages are private and cannot perform staff actions", async () => {
+  const env = fixture();
+  const guest = (body) =>
+    worker.fetch(
+      new Request(origin + "/api/feedback", {
+        method: body ? "POST" : "GET",
+        headers: {
+          origin,
+          "content-type": "application/json",
+          "cf-connecting-ip": "192.0.2.1",
+        },
+        body: JSON.stringify(body),
+      }),
+      env,
+    );
+  const message = {
+    rating: 1,
+    tech: "lily",
+    topic: "Booking",
+    contact: "guest@example.test",
+    message: "Late",
+    token: "",
+  };
+  assert.equal((await guest({ ...message, rating: 6 })).status, 400);
+  assert.equal(
+    (
+      await guest({
+        ...message,
+        action: "settings",
+        link: "https://example.test",
+      })
+    ).status,
+    200,
+  );
+  assert.deepEqual(await (await guest()).json(), { link: "" });
+  const [item] = (await (await request(env)).json()).feedback;
+  assert.equal(item.source, "Private");
+  const patch = {
+    action: "case",
+    id: item.id,
+    version: 1,
+    state: "Resolved",
+    notes: "Follow-up",
+    draft: "Thanks",
+  };
+  assert.equal((await request(env, patch)).status, 200);
+  assert.equal((await request(env, patch)).status, 409);
+  assert.equal(
+    (
+      await request(env, {
+        action: "settings",
+        link: "https://g.page.evil.test",
+      })
+    ).status,
+    400,
+  );
+  const link = "https://g.page/r/example/review";
+  assert.equal((await request(env, { action: "settings", link })).status, 200);
+  assert.deepEqual(await (await guest()).json(), { link });
+  for (let i = 0; i < 4; i++) assert.equal((await guest(message)).status, 200);
+  assert.equal((await guest(message)).status, 429);
+});
+test("Requests require consent and Google clicks suppress a reminder", async () => {
+  const env = fixture();
+  const send = (body) => request(env, body);
+  const { id } = await (await send(person)).json();
+  const invite = { action: "invite", client: id, tech: "" };
+  assert.equal((await send(invite)).status, 400);
+  assert.equal((await send({ ...invite, consent: true })).status, 200);
+  const [{ token }] = (await (await send()).json()).invitations;
+  assert.equal((await send({ action: "sent", token })).status, 200);
+  assert.equal((await send({ action: "reminded", token })).status, 409);
+  env.sql.exec("UPDATE invitations SET sent='2020-01-01'");
+  await worker.fetch(
+    new Request(origin + "/api/feedback", {
+      method: "POST",
+      headers: { origin, "content-type": "application/json" },
+      body: JSON.stringify({ action: "click", token }),
+    }),
+    env,
+  );
+  assert.equal((await send({ action: "reminded", token })).status, 409);
+  assert.ok((await (await send()).json()).invitations[0].clicked);
+});

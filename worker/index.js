@@ -19,6 +19,93 @@ const conflict = () =>
     409,
   );
 
+const validTech = (t) => validText(t, 32) && /^[a-z]*$/.test(t);
+async function feedback(req, env) {
+  const db = env.DB;
+  if (req.method === "GET") {
+    const [settings] = await db.batch([
+      db.prepare("SELECT link FROM review_settings WHERE id=1"),
+    ]);
+    return reply({ link: settings.results[0]?.link || "" });
+  }
+  if (
+    req.method !== "POST" ||
+    req.headers.get("origin") !== new URL(req.url).origin ||
+    req.headers.get("content-type") !== "application/json"
+  )
+    return fail("Request rejected.", 403);
+  if (Number(req.headers.get("content-length")) > 12000)
+    return fail("Message too large.");
+  const body = await req.json().catch(() => null);
+  if (!body || !validText(body.token, 36)) return fail("Invalid feedback.");
+  const stamp = new Date().toISOString();
+  if (body.action === "click") {
+    if (body.token)
+      await db
+        .prepare(
+          "UPDATE invitations SET clicked=? WHERE token=? AND clicked IS NULL",
+        )
+        .bind(stamp, body.token)
+        .run();
+    return reply({ ok: true });
+  }
+  return addFeedback(db, body, stamp, req);
+}
+async function addFeedback(db, body, stamp, req) {
+  const { tech, topic, rating, message, contact } = body;
+  if (
+    !validTech(tech) ||
+    !validText(topic, 36) ||
+    !topic.trim() ||
+    !Number.isInteger(rating) ||
+    rating < 1 ||
+    rating > 5 ||
+    !validText(message, 1500) ||
+    !message.trim() ||
+    !validText(contact, 150)
+  )
+    return fail("Check the rating, message and contact details.");
+  const ip = req?.headers.get("cf-connecting-ip");
+  const bucket = ip
+    ? Array.from(
+        new Uint8Array(
+          await crypto.subtle.digest(
+            "SHA-256",
+            new TextEncoder().encode(ip + stamp.slice(0, 16)),
+          ),
+        ),
+      ).join("-")
+    : "";
+  const result = await db
+    .prepare(
+      "INSERT INTO feedback(id,source,tech,topic,rating,message,contact,created,bucket) SELECT ?,?,?,?,?,?,?,?,? WHERE ?='' OR (SELECT count(*) FROM feedback WHERE bucket=?)<5",
+    )
+    .bind(
+      crypto.randomUUID(),
+      req ? "Private" : "Google",
+      tech,
+      topic,
+      rating,
+      message.trim(),
+      contact.trim(),
+      stamp,
+      bucket,
+      bucket,
+      bucket,
+    )
+    .run();
+  if (!result.meta.changes)
+    return fail("Please wait a minute before sending again.", 429);
+  if (req && body.token)
+    await db
+      .prepare(
+        "UPDATE invitations SET responded=? WHERE token=? AND responded IS NULL",
+      )
+      .bind(stamp, body.token)
+      .run();
+  return reply({ ok: true });
+}
+
 async function office(req, env) {
   const uid = req.headers.get("oai-authenticated-user-id");
   const email = req.headers
@@ -38,13 +125,27 @@ async function office(req, env) {
     today = dateInFlorida.format(now),
     stamp = now.toISOString();
   if (req.method === "GET") {
-    const [clients, passes] = await db.batch([
-      db.prepare("SELECT * FROM salon_clients ORDER BY updated DESC"),
-      db.prepare(
-        "SELECT code,client,title,kind,amount,service,expires,state,version,created,closed FROM salon_passes ORDER BY created DESC",
-      ),
-    ]);
+    const inbox = db.prepare(
+      "SELECT id,source,tech,topic,rating,message,contact,created,state,notes,draft,version FROM feedback ORDER BY created DESC",
+    );
+    if (new URL(req.url).searchParams.has("inbox")) {
+      const [rows] = await db.batch([inbox]);
+      return reply({ feedback: rows.results });
+    }
+    const [clients, passes, feedbackRows, invitations, settings] =
+      await db.batch([
+        db.prepare("SELECT * FROM salon_clients ORDER BY updated DESC"),
+        db.prepare(
+          "SELECT code,client,title,kind,amount,service,expires,state,version,created,closed,feedback_id FROM salon_passes ORDER BY created DESC",
+        ),
+        inbox,
+        db.prepare("SELECT * FROM invitations ORDER BY created DESC"),
+        db.prepare("SELECT link FROM review_settings WHERE id=1"),
+      ]);
     return reply({
+      feedback: feedbackRows.results,
+      invitations: invitations.results,
+      link: settings.results[0]?.link || "",
       clients: clients.results,
       passes: passes.results,
       today,
@@ -88,6 +189,86 @@ async function office(req, env) {
       .prepare(sql)
       .bind(...args)
       .run();
+  if (action === "google") return addFeedback(db, data, stamp);
+  if (action === "settings") {
+    const link = data.link;
+    if (
+      !validText(link, 500) ||
+      (link &&
+        !/^https:\/\/(?:g\.page|maps\.app\.goo\.gl|(?:www\.|maps\.)?google\.com\/maps|search\.google\.com\/local\/writereview)(?:\/|\?)[^\s]*$/i.test(
+          link,
+        ))
+    )
+      return fail("Use a Google review or Maps link beginning with https.");
+    await run(
+      "INSERT INTO review_settings (id,link) VALUES (1,?) ON CONFLICT(id) DO UPDATE SET link=excluded.link",
+      link,
+    );
+    return reply({ ok: true });
+  }
+  if (action === "case") {
+    if (
+      !validText(id, 36) ||
+      !Number.isSafeInteger(version) ||
+      !validText(notes, 1200) ||
+      !validText(data.draft, 1500) ||
+      !["New", "Following up", "Flagged", "Resolved"].includes(data.state)
+    )
+      return fail("Check the case details.");
+    const result = await run(
+      "UPDATE feedback SET notes=?,draft=?,state=?,version=version+1 WHERE id=? AND version=?",
+      notes,
+      data.draft,
+      data.state,
+      id,
+      version,
+    );
+    return result.meta.changes
+      ? reply({ ok: true })
+      : fail(
+          "Another staff member updated this case. Review the latest details.",
+          409,
+        );
+  }
+  if (action === "invite") {
+    if (
+      !validText(client, 36) ||
+      !validTech(data.tech) ||
+      data.consent !== true
+    )
+      return fail("Confirm client permission first.");
+    const result = await run(
+      "INSERT INTO invitations(token,client,tech,created) SELECT ?,id,?,? FROM salon_clients WHERE id=? AND NOT EXISTS(SELECT 1 FROM invitations WHERE client=? AND stopped IS NULL AND responded IS NULL AND clicked IS NULL AND reminded IS NULL)",
+      crypto.randomUUID(),
+      data.tech,
+      stamp,
+      client,
+      client,
+    );
+    return result.meta.changes
+      ? reply({ ok: true })
+      : fail("Check the client and close any previous open request first.");
+  }
+  if (["sent", "reminded", "stopped"].includes(action)) {
+    if (!validText(data.token, 36)) return fail("Invalid request.");
+    const condition =
+      action === "sent"
+        ? " AND sent IS NULL AND clicked IS NULL AND responded IS NULL"
+        : action === "reminded"
+          ? " AND sent IS NOT NULL AND datetime(sent,'+3 days')<=datetime('now') AND reminded IS NULL AND clicked IS NULL AND responded IS NULL"
+          : "";
+    const result = await run(
+      "UPDATE invitations SET " +
+        action +
+        "=? WHERE token=? AND stopped IS NULL" +
+        condition,
+      stamp,
+      data.token,
+    );
+    return result.meta.changes
+      ? reply({ ok: true })
+      : fail("Refresh to check this request.", 409);
+  }
   if (action === "client") {
     if (
       !validText(name, 90) ||
@@ -138,10 +319,11 @@ async function office(req, env) {
         .slice(0, 20)
         .toUpperCase();
       const r = await run(
-        "INSERT INTO salon_passes (title,service,kind,amount,expires,created,code,client) SELECT ?,?,?,?,?,?,?,id FROM salon_clients WHERE id=?",
+        "INSERT INTO salon_passes (title,service,kind,amount,expires,created,code,feedback_id,client) SELECT ?,?,?,?,?,?,?,?,id FROM salon_clients WHERE id=?",
         ...fields,
         stamp,
         key,
+        data.feedback_id || null,
         client,
       );
       return r.meta.changes
@@ -174,10 +356,13 @@ async function office(req, env) {
 }
 export default {
   async fetch(request, env) {
-    if (new URL(request.url).pathname !== "/api/office")
+    const path = new URL(request.url).pathname;
+    if (path !== "/api/office" && path !== "/api/feedback")
       return env.ASSETS.fetch(request);
     try {
-      return await office(request, env);
+      return path === "/api/feedback"
+        ? await feedback(request, env)
+        : await office(request, env);
     } catch {
       return fail(
         "Could not verify the database. Refresh before trying again.",

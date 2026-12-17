@@ -1,3 +1,4 @@
+import Reputation from "./Reputation";
 import React, { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { services } from "./data";
@@ -13,6 +14,7 @@ const date = (s) =>
   });
 const parseCode = (s) =>
   s.trim().split("#pass=").pop().replace(/[ -]/g, "").toUpperCase();
+const directReviews = new URLSearchParams(location.search).has("reviews");
 const initialCode = parseCode(location.hash);
 const signout = "/signout-with-chatgpt?return_to=/back-office/";
 
@@ -72,6 +74,8 @@ export default function Office() {
     [auth, gate] = useState(0),
     [busy, wait] = useState(true),
     [error, warn] = useState("");
+  const [recovery, linkCase] = useState(null),
+    [notice, notify] = useState("");
   const [page, view] = useState("Clients"),
     [id, select] = useState(""),
     [code, pick] = useState(""),
@@ -85,6 +89,8 @@ export default function Office() {
   const active = data?.passes.filter((p) => status(p) === "active").length;
   const owner = (p) => data.clients.find((c) => c.id === p.client);
   function go(next, c = "", p = "") {
+    linkCase(null);
+    notify("");
     view(next);
     select(c);
     pick(p);
@@ -103,6 +109,7 @@ export default function Office() {
   }
   async function sync(payload, first = false) {
     wait(true);
+    notify("");
     warn("");
     ask("");
     try {
@@ -139,7 +146,10 @@ export default function Office() {
       set(db);
       gate(0);
       if (first) {
-        const pending = initialCode || sessionStorage.getItem("officePass");
+        const pending =
+          initialCode ||
+          (!directReviews && sessionStorage.getItem("officePass"));
+        if (directReviews && !pending) go("Reviews");
         sessionStorage.removeItem("officePass");
         if (pending) {
           history.replaceState(null, "", location.pathname);
@@ -147,8 +157,10 @@ export default function Office() {
         }
       } else if (saved?.id) go("Client", saved.id);
       else if (saved?.code || code) lookup(saved?.code || code, db);
-      else if (conflict) go("Clients");
+      else if (conflict && page !== "Reviews") go("Clients");
       if (conflict) warn(conflict);
+      else if (page === "Reviews" && payload) notify("Saved");
+      return !conflict;
     } catch (e) {
       warn(
         e.message
@@ -171,6 +183,39 @@ export default function Office() {
     window.addEventListener("pageshow", restore);
     return () => window.removeEventListener("pageshow", restore);
   }, []);
+  // Merge new arrivals without replacing open cases or unsaved staff drafts.
+  useEffect(() => {
+    if (!data || busy) return;
+    const controller = new AbortController();
+    const timer = setInterval(async () => {
+      if (document.hidden) return;
+      try {
+        const r = await fetch("/api/office?inbox=1", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if ([401, 403].includes(r.status)) {
+          set(null);
+          gate(r.status);
+          return;
+        }
+        if (!r.ok) return;
+        const { feedback } = await r.json();
+        const seen = new Set(data.feedback.map((f) => f.id));
+        const incoming = feedback.filter((f) => !seen.has(f.id));
+        if (incoming.length && !controller.signal.aborted) {
+          set({ ...data, feedback: [...incoming, ...data.feedback] });
+          notify("New feedback received");
+        }
+      } catch {
+        /* Keep the current view during a temporary outage. */
+      }
+    }, 30000);
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+    };
+  }, [data, busy]);
   const button = (text, fn, cls = "") => (
     <button type="button" className={cls} disabled={busy} onClick={fn}>
       {text}
@@ -222,9 +267,18 @@ export default function Office() {
         {data && (
           <>
             <div className="office-bar office-tabs">
-              {["Clients", "Discounts", "Verify"].map((n) => (
+              {["Clients", "Discounts", "Verify", "Reviews"].map((n) => (
                 <React.Fragment key={n}>
-                  {button(n, () => go(n), page === n ? "pink" : "")}
+                  {button(
+                    n === "Reviews"
+                      ? "Reviews & Reputation" +
+                          (data.feedback.some((f) => f.state === "New")
+                            ? " •"
+                            : "")
+                      : n,
+                    () => go(n),
+                    page === n ? "pink" : "",
+                  )}
                 </React.Fragment>
               ))}
               {button("Refresh", () => sync(), "link")}
@@ -264,7 +318,12 @@ export default function Office() {
                     href={
                       auth === 403
                         ? signout
-                        : "/signin-with-chatgpt?return_to=/back-office/"
+                        : "/signin-with-chatgpt?return_to=" +
+                          encodeURIComponent(
+                            directReviews
+                              ? "/back-office/?reviews=1"
+                              : "/back-office/",
+                          )
                     }
                   >
                     {auth === 403
@@ -278,6 +337,22 @@ export default function Office() {
             </>
           ) : (
             <>
+              {page === "Reviews" && (
+                <>
+                  {notice && <p role="status">{notice}</p>}
+                  <Reputation
+                    data={data}
+                    busy={busy}
+                    sync={sync}
+                    lookup={lookup}
+                    recover={(ref) => {
+                      unit("percent");
+                      go("Issue discount");
+                      linkCase(ref);
+                    }}
+                  />
+                </>
+              )}
               {["Clients", "Discounts"].includes(page) && (
                 <>
                   <div className="office-bar">
@@ -422,6 +497,7 @@ export default function Office() {
                       amount: Number(fields.amount),
                       kind,
                       action: editing ? "edit" : "issue",
+                      feedback_id: recovery,
                       code,
                       version: pass?.version,
                     });
@@ -452,7 +528,7 @@ export default function Office() {
                       required
                       maxLength={60}
                       placeholder="Birthday treat"
-                      defaultValue={pass?.title}
+                      defaultValue={recovery ? "Service recovery" : pass?.title}
                     />
                   </label>
                   <div className="office-actions">

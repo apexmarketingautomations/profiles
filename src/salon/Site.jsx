@@ -845,16 +845,16 @@ function PublicSite({ path }) {
   );
 }
 
-function OfficeShell() {
+function OfficeShell({path}) {
   const [Editor, setEditor] = useState(null);
   useEffect(() => {
-    import("./Office.jsx")
+    (path === "/feedback" ? import("./Feedback.jsx") : import("./Office.jsx"))
       .then((module) => setEditor(() => module.default))
-      .catch(() => setEditor(() => () => <a href="/back-office/">Retry staff access</a>));
+      .catch(() => setEditor(() => () => <a href={path}>Retry</a>));
   }, []);
-  return <div data-route="/back-office">{Editor ? <Editor /> : <p role="status">Opening staff workspace…</p>}</div>;
+  return <div data-route={path}>{Editor ? <Editor /> : <p role="status">Loading…</p>}</div>;
 }
 
 export function Site({ path }) {
-  return path === "/back-office" ? <OfficeShell /> : <PublicSite path={path} />;
+  return ["/feedback", "/back-office"].includes(path) ? <OfficeShell path={path} /> : <PublicSite path={path} />;
 }

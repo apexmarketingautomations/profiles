@@ -21,7 +21,7 @@ test("Sitemap, guide, canonical URLs and structured data describe the same publi
     ...(await read("sitemap.xml")).matchAll(/<loc>([^<]+)<\/loc>/g),
   ].map((m) => m[1]);
   const publicPages = routes.filter(
-    (p) => !["/404", "/book", "/requests", "/back-office"].includes(p),
+    (p) => !["/404", "/book", "/requests", "/feedback", "/back-office"].includes(p),
   );
   assert.equal(locations.length, publicPages.length);
   const titles = new Set(),

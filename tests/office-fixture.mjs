@@ -8,6 +8,12 @@ export function fixture() {
       "utf8",
     ),
   );
+  sql.exec(
+    readFileSync(
+      new URL("../drizzle/0001_reputation.sql", import.meta.url),
+      "utf8",
+    ),
+  );
   const DB = {
     prepare(query) {
       const stmt = sql.prepare(query);
