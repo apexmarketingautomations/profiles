@@ -91,11 +91,17 @@ async function load(url) {
   await img.decode();
   return img;
 }
+export function motionWeight(coverage, distance) {
+  if (distance >= 42) return coverage;
+  const t = distance / 42;
+  return coverage * t * t * (2.8 - 1.8 * t);
+}
 // Precomputed hair confidence keeps all processing on the device.
 async function prepare(id) {
-  const [img, mask] = await Promise.all([
+  const [img, mask, protection] = await Promise.all([
     load(id + ".webp"),
     load(id + "-mask.webp"),
+    load(id + "-clearance.png"),
   ]);
   const size = img.naturalWidth;
   const canvas = document.createElement("canvas");
@@ -112,6 +118,13 @@ async function prepare(id) {
     matte = pixels(mask),
     area = pixels(mask, 12),
     soft = pixels(img, 2);
+  // The blurred hair mask crosses the jaw and hairline. Lock the face after
+  // blurring, then taper motion over 42px so strands stay anchored to the scalp.
+  // Each red channel stores distance from protected skin/clothing minus a 6px guard.
+  const clearance = pixels(protection);
+  for (let i = 0; i < area.length; i += 4) {
+    area[i] = motionWeight(area[i], clearance[i]);
+  }
   const bounds = [];
   // Track face-framing strands along the inner edges of the hair.
   let left = 0.3,
