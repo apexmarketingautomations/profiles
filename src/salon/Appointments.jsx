@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { artists } from "./ledger";
 import { daysFor, artistsFor, prettyDay, prettyTime } from "./schedule";
 import "./appointments.css";
+import ArtistAlerts from "./ArtistAlerts";
 export async function staffCalendar(query = "", payload) {
   const response = await fetch("/api/appointments/staff" + query, {
     cache: "no-store",
@@ -353,6 +354,7 @@ export default function Appointments({
         Check the artist’s schedule before confirming. Guest links update when
         you save. Call the guest for changes. Texts and email are off.
       </p>
+      <ArtistAlerts />
       <details ref={block}>
         <summary>Reserve time for an existing booking or time off</summary>
         <ChangeTime action="block" onSave={run} busy={busy} />

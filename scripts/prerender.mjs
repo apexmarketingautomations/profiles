@@ -40,7 +40,12 @@ try {
       rendered.match(/^<link rel="preload" as="image"[^>]*>/)?.[0] || "";
     const html = template
       .replace('<link rel="icon"', () => earlyImage + '\n    <link rel="icon"')
-      .replace("<!--page-head-->", () => headFor(path))
+      .replace("<!--page-head-->", () =>
+        headFor(path) +
+        (path === "/back-office"
+          ? '\n<link rel="manifest" href="/back-office/manifest.webmanifest">\n<link rel="apple-touch-icon" href="/icon.png">'
+          : ""),
+      )
       .replace("<!--page-html-->", () => rendered.slice(earlyImage.length));
     await writeFile(
       join(dir, path === "/404" ? "404.html" : "index.html"),

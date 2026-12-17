@@ -1,0 +1,17 @@
+{
+  "name": "Profiles Downtown Calendar",
+  "short_name": "Profiles",
+  "scope": "/back-office/",
+  "id": "/back-office/",
+  "start_url": "/back-office/?calendar=1",
+  "display": "standalone",
+  "background_color": "#090809",
+  "theme_color": "#170b12",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    }
+  ]
+}

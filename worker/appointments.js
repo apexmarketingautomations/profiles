@@ -75,7 +75,7 @@ async function slots(db, b, exclude = "") {
   );
 }
 
-async function publicAction(req, db) {
+async function publicAction(req, db, notify) {
   const b = await body(req);
   if (!b || typeof b.action !== "string") return fail("Invalid request.");
   if (b.action === "times") {
@@ -115,7 +115,9 @@ async function publicAction(req, db) {
       )
       .bind(stamp, secret, b.version)
       .run();
-    return result.meta.changes ? reply(await find()) : changed();
+    if (!result.meta.changes) return changed();
+    await notify(current.assignedArtist);
+    return reply(await find());
   }
   if (b.action !== "request") return fail("Unknown request.");
   const prior = await find();
@@ -199,10 +201,11 @@ async function publicAction(req, db) {
           409,
         );
   }
+  await notify(slot.assignedArtist);
   return reply(await find(), 201);
 }
 
-export async function publicAppointments(req, db) {
+export async function publicAppointments(req, db, notify = () => {}) {
   const origin = req.headers.get("origin");
   if (!origin || ![new URL(req.url).origin, railwayOrigin].includes(origin))
     return fail("Request rejected.", 403);
@@ -211,7 +214,7 @@ export async function publicAppointments(req, db) {
     result =
       req.method === "OPTIONS"
         ? new Response(null, { status: 204, headers })
-        : await publicAction(req, db);
+        : await publicAction(req, db, notify);
   } catch {
     result = fail(
       "Unable to verify your request. Please retry or call the salon.",
@@ -225,7 +228,7 @@ export async function publicAppointments(req, db) {
   return result;
 }
 
-export async function appointmentDesk(req, db, uid) {
+export async function appointmentDesk(req, db, uid, notify = () => {}) {
   const url = new URL(req.url);
   if (req.method === "GET") {
     const image = url.searchParams.get("photo");
@@ -361,7 +364,11 @@ export async function appointmentDesk(req, db, uid) {
         b.time,
       )
       .run();
-    return r.meta.changes ? reply({ ok: true }) : changed();
+    if (!r.meta.changes) return changed();
+    await notify(slot.assignedArtist);
+    if (slot.assignedArtist !== v.assignedArtist)
+      await notify(v.assignedArtist);
+    return reply({ ok: true });
   }
   const transitions = {
     Pending: ["Confirmed", "Declined", "Cancelled"],
@@ -384,5 +391,8 @@ export async function appointmentDesk(req, db, uid) {
     )
     .bind(b.status, uid, stamp, b.id, b.version)
     .run();
-  return r.meta.changes ? reply({ ok: true }) : changed();
+  if (!r.meta.changes) return changed();
+  if (!["Blocked", "Completed"].includes(v.status) && b.status !== "Completed")
+    await notify(v.assignedArtist);
+  return reply({ ok: true });
 }

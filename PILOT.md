@@ -4,7 +4,13 @@
 
 Guests can request appointments from [/book/](/book/), the designers, team pages and Ask Profiles. The server checks salon hours, artist eligibility, existing reservations and overlapping visits for the same phone. New requests reserve the requested time as pending. The guest can use a private receipt link to view the current status or cancel a future visit. The link is a bearer credential and should stay private.
 
-Approved staff use [/back-office/?calendar=1](/back-office/?calendar=1). Add existing appointments and days off with **Reserve time**. The calendar starts without imported records. Review pending visits, confirm availability with the artist, and confirm, move or decline each request. Approved visits can be saved as client records. Staff can mark started visits complete. The inbox groups pending alerts by artist and refreshes while open. Staff should call guests about changes. No automatic messages are sent. Service durations are planning estimates. Check them before confirming.
+Approved staff use [/back-office/?calendar=1](/back-office/?calendar=1). Add existing appointments and days off with **Reserve time**. The calendar starts without imported records. Review pending visits, confirm availability with the artist, and confirm, move or decline each request. Approved visits can be saved as client records. Staff can mark started visits complete. The inbox groups pending alerts by artist and refreshes while open. Staff should call guests about changes. Automatic guest messaging is off. Service durations are planning estimates. Check them before confirming.
+
+### Artist notifications
+
+On a private device, open **Appointments** and expand **Device alerts**. Pick one artist, select **Enable alerts** and grant browser permission. For iPhone, add the back office to the Home Screen and launch it from there. Each authorized device can follow one artist at a time. Select **Turn off alerts** before handing off a shared device. Sign-out alone keeps an opted-in device subscribed.
+
+The browser receives a generic calendar notification for a new request, a cancellation, confirmation, decline or a schedule change. Reassignment alerts the former and new artist. Each click opens the protected calendar. Push uses a server-only P-256 private JWK in the Sites secret `SALON_WEB_PUSH_KEY`. Push services receive no appointment payload. The stored browser subscription is a private delivery address. Authorized staff can see the last delivery attempt on their own device. Acceptance by a push service does not confirm that a person saw the notification. The calendar works if the push service is unavailable.
 
 The calendar and guest links use the shared salon database. The financial test workspace below uses separate records.
 

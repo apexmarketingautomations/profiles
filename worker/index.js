@@ -1,5 +1,6 @@
 import { pilot } from "./pilot.js";
 import { publicAppointments, appointmentDesk } from "./appointments.js";
+import { alertSettings, notifyArtist } from "./artistAlerts.js";
 import { hasDrafts } from "./drafts.js";
 import { menu } from "../src/salon/ledger.js";
 import { discountTotals } from "../src/salon/discounts.js";
@@ -111,7 +112,7 @@ async function addFeedback(db, body, stamp, req) {
   return reply({ ok: true });
 }
 
-async function office(req, env) {
+async function office(req, env, notify) {
   const uid = req.headers.get("oai-authenticated-user-id");
   const email = req.headers
     .get("oai-authenticated-user-email")
@@ -128,7 +129,9 @@ async function office(req, env) {
   if (new URL(req.url).pathname === "/api/pilot")
     return pilot(req, env, { uid, email });
   if (new URL(req.url).pathname === "/api/appointments/staff")
-    return appointmentDesk(req, env.DB, uid);
+    return appointmentDesk(req, env.DB, uid, notify);
+  if (new URL(req.url).pathname === "/api/appointments/alerts")
+    return alertSettings(req, env, email);
   const manager = !env.SALON_DESK_EMAILS?.toLowerCase()
     .split(",")
     .map((x) => x.trim())
@@ -437,15 +440,21 @@ async function office(req, env) {
   return fail("Unknown action.");
 }
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const path = new URL(request.url).pathname;
+    const notify = async (artist) => {
+      const task = notifyArtist(env, artist).catch(() => {});
+      if (ctx?.waitUntil) ctx.waitUntil(task);
+      else await task;
+    };
     if (path === "/api/appointments")
-      return publicAppointments(request, env.DB);
+      return publicAppointments(request, env.DB, notify);
     if (["/api/pilot/guest", "/api/pilot/stripe"].includes(path))
       return pilot(request, env);
     if (
       path !== "/api/office" &&
       path !== "/api/appointments/staff" &&
+      path !== "/api/appointments/alerts" &&
       path !== "/api/feedback" &&
       path !== "/api/pilot"
     )
@@ -453,7 +462,7 @@ export default {
     try {
       return path === "/api/feedback"
         ? await feedback(request, env)
-        : await office(request, env);
+        : await office(request, env, notify);
     } catch {
       return fail(
         "Could not verify the database. Refresh before trying again.",
