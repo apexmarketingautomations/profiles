@@ -1,0 +1,60 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { readFile, access } from "node:fs/promises";
+import { routes } from "../src/salon/seo.js";
+import {
+  contact,
+  profiles,
+  services,
+  officialBooking,
+} from "../src/salon/data.js";
+
+const read = (file) => readFile("dist/client/" + file, "utf8");
+test("Sitemap, guide, canonical URLs and structured data describe the same public pages", async () => {
+  const robots = await read("robots.txt");
+  assert.match(robots, /User-agent: \*\s+Allow: \//);
+  const origin = new URL(robots.match(/Sitemap: (.+)/)[1]).origin;
+  const guide = await read("llms.txt");
+  assert(guide.includes(officialBooking));
+  assert(guide.includes(contact.address));
+  const locations = [
+    ...(await read("sitemap.xml")).matchAll(/<loc>([^<]+)<\/loc>/g),
+  ].map((m) => m[1]);
+  const publicPages = routes.filter(
+    (p) => !["/404", "/book", "/requests"].includes(p),
+  );
+  assert.equal(locations.length, publicPages.length);
+  const titles = new Set(),
+    descriptions = new Set();
+  for (const path of publicPages) {
+    const address = origin + path + (path === "/" ? "" : "/");
+    assert(locations.includes(address));
+    assert(guide.includes("(" + address + ")"));
+    const html = await read(new URL(address).pathname.slice(1) + "index.html");
+    assert(html.includes('<link rel="canonical" href="' + address + '">'));
+    const graph = JSON.parse(
+      html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1],
+    )["@graph"];
+    const salon = graph.find((n) => n["@type"] === "BeautySalon");
+    assert.equal(salon.telephone, contact.e164);
+    assert.equal(
+      salon.openingHoursSpecification.length,
+      contact.hours.filter((d) => d.opens).length,
+    );
+    const page = graph.find((n) => n["@id"] === address + "#page");
+    assert.equal(page.url, address);
+    await access("dist/client" + new URL(page.image).pathname);
+    titles.add(page.name);
+    descriptions.add(page.description);
+    const group = services.find((g) => g.path === path);
+    if (group)
+      assert.deepEqual(
+        page.mainEntity.itemListElement.map((row) => row.item.name),
+        group.items.map((item) => item.name),
+      );
+    const person = profiles.find((p) => path === "/team/" + p.id);
+    if (person) assert.equal(page.mainEntity.jobTitle, person.role);
+  }
+  assert.equal(titles.size, publicPages.length);
+  assert.equal(descriptions.size, publicPages.length);
+});

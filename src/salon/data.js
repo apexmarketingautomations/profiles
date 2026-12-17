@@ -52,7 +52,7 @@ export const services = [
     shortName: "Nails",
     path: "/services/nails",
     description:
-      "Choose a classic manicure, add length with extensions or bring an idea for hand-painted nail art.",
+      "Choose a gel manicure, a pedicure or acrylic extensions. Bring a photo for custom nail art.",
     items: [
       {
         name: "Manicures",
@@ -86,7 +86,7 @@ export const services = [
     shortName: "Hair",
     path: "/services/hair",
     description:
-      "Refresh your cut, brighten your color or book a blowout for a night downtown.",
+      "Explore haircuts, highlights, gray coverage and blowouts for a night downtown.",
     items: [
       {
         name: "Color & Highlights",

@@ -1,40 +1,302 @@
-// Presentation metadata is separate from the salon's production search pages.
-import {profiles} from "./data.js";
+import {
+  contact as salon,
+  profiles,
+  services,
+  officialBooking,
+  shop,
+} from "./data.js";
+
+const origin = new URL(
+  process.env.SITE_ORIGIN ||
+    "https://profiles-downtown-design-preview.tinklingbarracuda8.chatgpt.site",
+).origin;
+const official = "https://www.profilesdowntown.com/";
+const url = (path) => origin + (path === "/" ? "/" : path + "/");
+const serviceTitles = {
+  nails: "Nail Art & Pedicures",
+  hair: "Haircuts & Color",
+  skin: "Facials & Dermaplaning",
+  lashes: "Lashes, Brows & Waxing",
+};
 const pages = {
- "/hair-designer":"Hair designer",
- ...Object.fromEntries(profiles.map(p=>["/team/"+p.id,p.name+" · "+p.role])),
-  "/": "Salon preview",
-  "/services": "Services",
-  "/services/nails": "Nails and pedicures",
-  "/services/hair": "Hair",
-  "/services/skin": "Facials and body treatments",
-  "/services/lashes": "Lashes, brows and waxing",
-  "/about": "Our story",
-  "/team": "Meet the team",
-  "/contact": "Visit",
-  "/shop": "Grit and Glossy",
-  "/gallery": "Gallery",
-  "/nail-designer": "Nail designer",
-  "/book": "Sample booking",
-  "/requests": "Demo inbox",
-  "/404": "Page not found",
+  "/": [
+    "Fort Myers Nail & Hair Salon",
+    "Explore Profiles Downtown in Fort Myers, FL. Browse nail art, pedicures, hair color, facials and lashes. Try a virtual look and find the official booking link.",
+  ],
+  "/services": [
+    "Beauty Salon Services in Fort Myers",
+    "Compare manicures, pedicures, haircuts, highlights, facials, lash extensions and waxing at Profiles Downtown on First Street in Fort Myers.",
+  ],
+  ...Object.fromEntries(
+    services.map((g) => [
+      g.path,
+      [
+        serviceTitles[g.id] + " in Fort Myers",
+        "Profiles Downtown in Fort Myers, FL. " + g.description,
+      ],
+    ]),
+  ),
+  "/team": [
+    "Fort Myers Salon Team",
+    "Meet the nail artists, esthetician and owner of Profiles Downtown. Read individual profiles and find the right professional for your next visit.",
+  ],
+  ...Object.fromEntries(
+    profiles.map((p) => [
+      "/team/" + p.id,
+      [p.name + " | " + p.role + " in Fort Myers", p.bio],
+    ]),
+  ),
+  "/hair-designer": [
+    "Virtual Hairstyle & Hair Color Designer",
+    "Preview 15 hairstyles on three models. Compare bobs, layers, curls and braids, try color and highlights, and save a style card for your stylist.",
+  ],
+  "/nail-designer": [
+    "Interactive Nail Art Designer",
+    "Try nail shapes, polish shades, chrome, glitter and lettering. Save a manicure design to show your nail artist in Fort Myers.",
+  ],
+  "/about": [
+    "About Our Downtown Fort Myers Salon",
+    "Meet Randi-Jo, owner of Profiles Downtown, and learn about the salon and its team on First Street in downtown Fort Myers.",
+  ],
+  "/contact": [
+    "Fort Myers Salon Hours & Directions",
+    salon.address +
+      ". Call " +
+      salon.phone +
+      ". Open Tuesday through Saturday, with evening hours Wednesday and Friday.",
+  ],
+  "/gallery": [
+    "Fort Myers Nail Art Gallery",
+    "Browse manicure inspiration from Profiles Downtown, save your favorite nail art and try a design in the interactive nail studio.",
+  ],
+  "/shop": [shop.name + " | Fort Myers Beauty Products", shop.description],
+  "/book": [
+    "Sample booking",
+    "Try a sample appointment. Real appointments are handled separately through the salon’s STX portal.",
+  ],
+  "/requests": ["Demo inbox", "Sample requests in this browser tab only."],
+  "/404": ["Page not found", "Return to the salon guide."],
 };
 export const routes = Object.keys(pages);
-export function headFor(path) {
-  const title = "Profiles Downtown · " + (pages[path] || pages["/404"]) + (path === "/" ? "" : " · Preview");
-  const description = "Meet the artists, design hair and nails, and try a sample booking. No appointment is made.";
-  const image = "/social/" + (path.startsWith("/team/")?"team":path==="/hair-designer"?"hair":path === "/requests" || path === "/404" ? "home" : path.split("/").pop() || "home") + ".jpg";
-  return [
-    `<title>${title}</title>`,
-    '<meta name="robots" content="noindex, nofollow, noarchive">',
-    '<meta name="referrer" content="no-referrer">',
-    `<meta name="description" content="${description}">`,
-    '<meta property="og:type" content="website">',
-    `<meta property="og:title" content="${title}">`,
-    `<meta property="og:description" content="${description}">`,
-    `<meta property="og:image" content="${image}">`,
-    '<meta name="twitter:card" content="summary_large_image">',
-    path === "/nail-designer" ? '<link rel="preload" href="/finishes/natural.webp" as="image" fetchpriority="high">' : "",
-  ].join("\n");
+const discoverable = routes.filter(
+  (p) => !["/book", "/requests", "/404"].includes(p),
+);
+const escape = (s) =>
+  s
+    .replaceAll("&", "&amp;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+const business = {
+  "@type": "BeautySalon",
+  "@id": official + "#salon",
+  name: salon.name,
+  url: official,
+  telephone: salon.e164,
+  image: origin + "/salon/campaign.webp",
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: salon.street,
+    addressLocality: salon.city,
+    addressRegion: salon.state,
+    postalCode: salon.zip,
+    addressCountry: "US",
+  },
+  openingHoursSpecification: salon.hours
+    .filter((h) => h.opens)
+    .map((h) => ({
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: "https://schema.org/" + h.day,
+      opens: h.opens,
+      closes: h.closes,
+    })),
+  sameAs: [salon.facebook],
+};
+const ref = { "@id": business["@id"] };
+function graph(path, title, description, image) {
+  const canonical = url(path);
+  const person = profiles.find((p) => path === "/team/" + p.id);
+  const group = services.find((g) => g.path === path);
+  const type = person
+    ? "ProfilePage"
+    : path === "/contact"
+      ? "ContactPage"
+      : path === "/about"
+        ? "AboutPage"
+        : ["/team", "/services", "/gallery"].includes(path)
+          ? "CollectionPage"
+          : "WebPage";
+  const page = {
+    "@type": type,
+    "@id": canonical + "#page",
+    url: canonical,
+    name: title,
+    description,
+    inLanguage: "en-US",
+    about: ref,
+    isPartOf: { "@id": origin + "/#site" },
+    image,
+  };
+  if (person)
+    page.mainEntity = {
+      "@type": "Person",
+      "@id": canonical + "#person",
+      name: person.name,
+      jobTitle: person.role,
+      image: origin + "/salon/" + person.photo + ".webp",
+      description: person.bio,
+      worksFor: ref,
+    };
+  if (group)
+    page.mainEntity = {
+      "@type": "ItemList",
+      name: group.name,
+      itemListElement: group.items.map((item, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        item: {
+          "@type": "Service",
+          provider: ref,
+          name: item.name,
+          description: item.description,
+        },
+      })),
+    };
+  if (path === "/team" || path === "/services") {
+    const links =
+      path === "/team"
+        ? profiles.map((p) => "/team/" + p.id)
+        : services.map((g) => g.path);
+    page.mainEntity = {
+      "@type": "ItemList",
+      itemListElement: links.map((p, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        url: url(p),
+      })),
+    };
+  }
+  const nodes = [
+    {
+      "@type": "WebSite",
+      "@id": origin + "/#site",
+      url: origin + "/",
+      name: "Profiles Downtown salon preview",
+      inLanguage: "en-US",
+    },
+    business,
+    page,
+  ];
+  if (path !== "/") {
+    const trail = [
+      "/",
+      ...(person ? ["/team"] : group ? ["/services"] : []),
+      path,
+    ];
+    page.breadcrumb = {
+      "@type": "BreadcrumbList",
+      itemListElement: trail.map((p, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        name: p === "/" ? salon.name : pages[p][0],
+        item: url(p),
+      })),
+    };
+  }
+  return JSON.stringify({
+    "@context": "https://schema.org",
+    "@graph": nodes,
+  }).replaceAll("<", "\\u003c");
 }
-export const robots = () => "User-agent: *\nAllow: /\n";
+export function headFor(path) {
+  const [label, description] = pages[path] || pages["/404"];
+  const title = label + " | " + salon.name;
+  const image =
+    origin +
+    "/social/" +
+    (path.startsWith("/team/")
+      ? "team"
+      : path === "/hair-designer"
+        ? "hair"
+        : ["/", "/requests", "/404"].includes(path)
+          ? "home"
+          : path.split("/").pop()) +
+    ".jpg";
+  const indexed = discoverable.includes(path);
+  return [
+    "<title>" + escape(title) + "</title>",
+    '<meta name="robots" content="' +
+      (indexed
+        ? "index, follow, max-image-preview:large"
+        : "noindex, nofollow, noarchive") +
+      '">',
+    '<meta name="referrer" content="no-referrer">',
+    '<meta name="description" content="' + escape(description) + '">',
+    '<meta property="og:type" content="website">',
+    '<meta property="og:title" content="' + escape(title) + '">',
+    '<meta property="og:description" content="' + escape(description) + '">',
+    '<meta property="og:image" content="' + image + '">',
+    '<meta name="twitter:card" content="summary_large_image">',
+    indexed ? '<link rel="canonical" href="' + url(path) + '">' : "",
+    indexed ? '<meta property="og:url" content="' + url(path) + '">' : "",
+    indexed
+      ? '<script type="application/ld+json">' +
+        graph(path, title, description, image) +
+        "</script>"
+      : "",
+    path === "/nail-designer"
+      ? '<link rel="preload" href="/finishes/natural.webp" as="image" fetchpriority="high">'
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+// Wildcard covers search agents without maintaining a list of bot names.
+// Let crawlers read the noindex directives on preview-only pages.
+export const robots = () =>
+  "User-agent: *\nAllow: /\n\nSitemap: " + origin + "/sitemap.xml\n";
+export const sitemap = () =>
+  [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...discoverable.map((p) => "<url><loc>" + url(p) + "</loc></url>"),
+    "</urlset>",
+  ].join("\n");
+export const guide = () =>
+  [
+    "# Profiles Downtown — Fort Myers, Florida",
+    "",
+    "> This site previews the salon and its interactive design tools. Demo appointments and available times are simulated. Check the official salon for prices and availability.",
+    "",
+    "## Visit and book",
+    "",
+    salon.address + " · " + salon.phone + " · Fort Myers local time",
+    ...salon.hours.map((h) => "- " + h.day + " — " + h.label),
+    "- [Official salon website](" + official + ")",
+    "- [Official STX booking](" + officialBooking + ")",
+    "",
+    "## Services, designers and salon information",
+    "",
+    ...discoverable
+      .filter((p) => !p.startsWith("/team/"))
+      .map((p) => "- [" + pages[p][0] + "](" + url(p) + ") — " + pages[p][1]),
+    "",
+    "## Service menu",
+    "",
+    ...services.map(
+      (g) =>
+        "- [" +
+        g.name +
+        "](" +
+        url(g.path) +
+        ") — " +
+        g.items.map((item) => item.name).join(", "),
+    ),
+    "",
+    "## People",
+    "",
+    ...profiles.map(
+      (p) => "- [" + p.name + "](" + url("/team/" + p.id) + ") — " + p.role,
+    ),
+    "",
+  ].join("\n");

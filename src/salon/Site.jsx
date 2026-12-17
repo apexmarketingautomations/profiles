@@ -98,6 +98,83 @@ function Services({ home = false }) {
     </section>
   );
 }
+function VisitQuestions() {
+  const nails = team.filter((p) => p.services.includes("nails"));
+  const evening = contact.hours.filter((h) => h.closes > "18:00");
+  return (
+    <section className="visit-questions" aria-labelledby="visit-questions">
+      <div className="wrap">
+        <div>
+          <div className="overline">Fort Myers, Florida</div>
+          <h2 id="visit-questions" className="display">
+            Before your <em>visit.</em>
+          </h2>
+          <TextLink href="/contact">Hours &amp; directions</TextLink>
+        </div>
+        <div>
+          <details open>
+            <summary>Where is Profiles Downtown?</summary>
+            <p>
+              Profiles Downtown is a nail and hair salon at {contact.address}.
+              The salon also offers{" "}
+              <a href="/services/skin">facials and dermaplaning</a>,{" "}
+              <a href="/services/lashes">
+                lash extensions, brow shaping and waxing
+              </a>
+              .
+            </p>
+          </details>
+          <details>
+            <summary>Which nights is the salon open late?</summary>
+            <p>
+              {evening.map((h) => h.day + "s").join(" and ")} have the latest
+              hours, {evening[0].label} local time. Check the{" "}
+              <a href="/contact">weekly schedule</a> or call{" "}
+              <a href={contact.tel}>{contact.phone}</a> for availability.
+            </p>
+          </details>
+          <details>
+            <summary>Who does nail art and pedicures?</summary>
+            <p>
+              Explore{" "}
+              <a href="/services/nails">
+                manicures, pedicures and custom nail art
+              </a>
+              . The nail team includes{" "}
+              {nails.map((p, i) => (
+                <React.Fragment key={p.id}>
+                  {i === 0 ? "" : i === nails.length - 1 ? ", and " : ", "}
+                  <a href={"/team/" + p.id}>{p.name}</a>
+                </React.Fragment>
+              ))}
+              . Confirm your preferred artist’s services when booking.
+            </p>
+          </details>
+          <details>
+            <summary>Can I preview a style before I book?</summary>
+            <p>
+              Try shapes and finishes in the{" "}
+              <a href="/nail-designer">nail designer</a> or compare cuts and
+              colors on three models in the{" "}
+              <a href="/hair-designer">hair designer</a>. Save your favorite to
+              show your artist. Your design stays separate from your
+              appointment.
+            </p>
+          </details>
+          <details>
+            <summary>How do I book a real appointment?</summary>
+            <p>
+              Use the <a href={officialBooking}>official STX booking portal</a>{" "}
+              or call <a href={contact.tel}>{contact.phone}</a> to check prices
+              and openings. The booking demo on this site only saves a sample
+              request in your browser.
+            </p>
+          </details>
+        </div>
+      </div>
+    </section>
+  );
+}
 function VisitBand() {
   return (
     <aside className="visit-band">
@@ -183,7 +260,7 @@ function ServicePage({ service: s }) {
       ) : null}
       {s.id !== "hair" && (
         <div className="wrap related">
-          <TextLink href={nail ? "/team?service=nails" : "/team#sarah"}>
+          <TextLink href={nail ? "/team?service=nails" : "/team/sarah"}>
             {nail ? "Meet our nail artists" : "Meet Sarah, our esthetician"}
           </TextLink>
         </div>
@@ -287,6 +364,17 @@ function Team() {
           ))}
         </div>
       </div>
+      <nav
+        className="artist-index wrap"
+        aria-label="Individual artist profiles"
+      >
+        <strong>Artist profiles</strong>
+        {filtered.map((p) => (
+          <a key={p.id} href={"/team/" + p.id}>
+            {p.name}
+          </a>
+        ))}
+      </nav>
       <a className="owner-link wrap" href="/team/randi-jo">
         <Image id="owner" sizes="72px" />
         Meet Randi-Jo, our owner <ArrowUpRight />
@@ -591,6 +679,11 @@ function HairDesigner() {
         <h1 className="display">
           Find your <em>style.</em>
         </h1>
+        <p>
+          Preview 15 haircuts and styles on three models. Try highlights,
+          compare colors and download a style card to bring to your{" "}
+          <a href="/services/hair">Fort Myers hair appointment</a>.
+        </p>
         <p role="status">Loading hair studio…</p>
       </div>
       <div className="hair-left">
@@ -645,7 +738,7 @@ function Page({ path }) {
               </div>
               <div className="fan">
                 {[team[1], team[2], team[3]].map((p) => (
-                  <a key={p.id} href={"/team#" + p.id}>
+                  <a key={p.id} href={"/team/" + p.id}>
                     <Image id={p.id} sizes="300px" alt={p.name} />
                     <span>{p.name}</span>
                   </a>
@@ -653,6 +746,7 @@ function Page({ path }) {
               </div>
             </div>
           </section>
+          <VisitQuestions />
           <VisitBand />
         </>
       );

@@ -3,7 +3,7 @@ import { build } from "esbuild";
 import { readFile, writeFile, rm, mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { routes, headFor, robots } from "../src/salon/seo.js";
+import { routes, headFor, robots, sitemap, guide } from "../src/salon/seo.js";
 
 const out = "dist/client";
 const template = await readFile(join(out, "index.html"), "utf8");
@@ -48,6 +48,8 @@ try {
     );
   }
   await writeFile(join(out, "robots.txt"), robots());
+  await writeFile(join(out, "sitemap.xml"), sitemap());
+  await writeFile(join(out, "llms.txt"), guide());
   console.log("Rendered " + routes.length + " salon routes");
 } finally {
   await rm(entry, { force: true });
