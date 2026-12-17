@@ -1,4 +1,5 @@
 import Desk from "./Desk";
+import StripeSettings from "./StripeSettings";
 import TextSettings from "./TextSettings";
 import Appointments, { staffCalendar } from "./Appointments.jsx";
 import Reputation from "./Reputation";
@@ -23,6 +24,7 @@ const directStudio = new URLSearchParams(location.search).has("studio");
 const directReviews = new URLSearchParams(location.search).has("reviews");
 const directPricing = new URLSearchParams(location.search).has("pricing");
 const directCalendar = new URLSearchParams(location.search).has("calendar");
+const directStripe = new URLSearchParams(location.search).has("stripe");
 const directTexts = new URLSearchParams(location.search).has("texts");
 const initialCode = parseCode(location.hash);
 const signout = "/signout-with-chatgpt?return_to=/back-office/";
@@ -177,6 +179,7 @@ export default function Office() {
             !directReviews &&
             !directPricing &&
             !directCalendar &&
+            !directStripe &&
             !directTexts &&
             sessionStorage.getItem("officePass")));
       let saved, conflict;
@@ -202,6 +205,7 @@ export default function Office() {
         else if (directReviews && !pending) go("Reviews");
         else if (directPricing && !pending) go("Pricing");
         else if (directCalendar && !pending) go("Appointments");
+        else if (directStripe && db.canPrice && !pending) go("Stripe");
         else if (directTexts && db.canPrice && !pending) go("Texts");
         sessionStorage.removeItem("officePass");
         if (pending) {
@@ -337,7 +341,7 @@ export default function Office() {
             <div className="office-bar office-tabs">
               {[
                 "Appointments",
-                ...(data.canPrice ? ["Texts"] : []),
+                ...(data.canPrice ? ["Texts", "Stripe"] : []),
                 "Clients",
                 "Discounts",
                 "Verify",
@@ -425,9 +429,11 @@ export default function Office() {
                                   ? "/back-office/?pricing=1"
                                   : directCalendar
                                     ? "/back-office/?calendar=1"
-                                    : directTexts
-                                      ? "/back-office/?texts=1"
-                                      : "/back-office/",
+                                    : directStripe
+                                      ? "/back-office/?stripe=1"
+                                      : directTexts
+                                        ? "/back-office/?texts=1"
+                                        : "/back-office/",
                           )
                     }
                   >
@@ -442,6 +448,7 @@ export default function Office() {
             </>
           ) : (
             <>
+              {page === "Stripe" && data.canPrice && <StripeSettings />}
               {page === "Texts" && data.canPrice && (
                 <TextSettings key={calendarTick} />
               )}
@@ -689,7 +696,9 @@ export default function Office() {
                       <option>All services</option>
                       {treatmentSections.map(({ section, entries }) => (
                         <optgroup key={section} label={section}>
-                          {entries.map((t) => <option key={t.id}>{t.name}</option>)}
+                          {entries.map((t) => (
+                            <option key={t.id}>{t.name}</option>
+                          ))}
                         </optgroup>
                       ))}
                       {services.map((g) => (

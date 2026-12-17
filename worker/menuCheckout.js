@@ -1,4 +1,4 @@
-import { gateway } from "./pilot.js";
+import { gateway } from "./stripeSandbox.js";
 import { treatments } from "../src/salon/treatments.js";
 
 const testSession = (id) =>

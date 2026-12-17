@@ -6,7 +6,7 @@ import {
   priceMenu,
   floridaToday,
 } from "../src/salon/schedule.js";
-import { stripeEnabled } from "./pilot.js";
+import { stripeEnabled, sandboxEnv } from "./stripeSandbox.js";
 import { menuCheckout } from "./menuCheckout.js";
 import { railwayOrigin } from "../src/salon/host.js";
 import {
@@ -86,6 +86,7 @@ async function publicAction(req, db, notify, env) {
   const b = await body(req);
   if (!b || typeof b.action !== "string") return fail("Invalid request.");
   if (b.action === "testCheckout" || b.action === "testReceipt") {
+    env = await sandboxEnv(env, b.action === "testReceipt");
     if (!stripeEnabled(env))
       return fail("Stripe sandbox isn’t connected yet.", 503);
     if (b.action === "testCheckout" && !validToken(b.attempt))
@@ -106,7 +107,7 @@ async function publicAction(req, db, notify, env) {
       .bind(1)
       .all();
     return reply({
-      ...(stripeEnabled(env) ? { sandbox: true } : {}),
+      ...(stripeEnabled(await sandboxEnv(env)) ? { sandbox: true } : {}),
       prices: Object.fromEntries(
         results
           .filter(({ service }) => priceMenu.includes(service))

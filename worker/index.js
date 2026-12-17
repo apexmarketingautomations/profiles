@@ -1,5 +1,6 @@
 import { railwayOrigin } from "../src/salon/host.js";
 import { pilot } from "./pilot.js";
+import { stripeSettings } from "./stripeSandbox.js";
 import { textSettings, sendBookingTexts, textWebhook } from "./texting.js";
 import { publicAppointments, appointmentDesk } from "./appointments.js";
 import { alertSettings, notifyArtist } from "./artistAlerts.js";
@@ -159,6 +160,10 @@ async function office(req, env, notify) {
   const now = new Date(),
     today = dateInFlorida.format(now),
     stamp = now.toISOString();
+  if (new URL(req.url).pathname === "/api/office/stripe")
+    return manager
+      ? stripeSettings(req, env)
+      : fail("Only managers can connect Stripe.", 403);
   if (new URL(req.url).pathname === "/api/office/texts")
     return manager
       ? textSettings(req, env)
@@ -487,6 +492,7 @@ export default {
     if (
       path !== "/api/office" &&
       path !== "/api/office/texts" &&
+      path !== "/api/office/stripe" &&
       path !== "/api/appointments/staff" &&
       path !== "/api/appointments/alerts" &&
       path !== "/api/feedback" &&

@@ -61,6 +61,14 @@ Use the Sites secret store. Never put keys into the browser, repository, or chat
 - For Stripe sandbox deposits use a dedicated test project with a restricted test key in STRIPE_TEST_KEY permitting Checkout session creation and expiration. Register the public HTTPS endpoint /api/pilot/stripe in that sandbox. Set STRIPE_TEST_WEBHOOK_SECRET to that endpoint's signing secret. Subscribe to checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.async_payment_failed, checkout.session.expired and charge.refunded. Verify signed delivery before testing. Only a verified paid sandbox event can post a Stripe deposit. Return URLs never post funds. An expired or failed session releases the hold. Refund the entire test deposit before cancelling an open Stripe-linked visit. Partial and post-settlement Stripe refunds are outside this pilot.
 - The private staff service uses matching SALON_DRAFT_TOKEN secrets in Sites and Railway. The manager briefing sends counts, reply drafts use the review category and rating, and rebooking prompts use a menu item. The OpenAI credential stays on Railway. OPENAI_MODEL optionally selects the model, defaulting to gpt-4.1-mini. Drafts have no write tools and use store=false. External generations incur usage fees.
 
+### Connect Profiles from the back office
+
+On Sites, open `/back-office/?stripe=1` with an approved manager account. Use the Profiles sandbox ID and a fresh restricted test key. Enable Checkout Sessions write access and current account read access if listed. Webhook Endpoints write access is required on the initial connection. Rotate any key shared outside the secure form. A publishable key is unnecessary for hosted Checkout.
+
+**Connect and test Profiles** verifies the account and creates a $1 test session without collecting a payment. The server registers a webhook, encrypts the credentials, expires the session, and waits for the matching signed expiration event. If delivery fails, review the event in Stripe Workbench, then resend it or repeat the connection test. After setup, remove Webhook Endpoints write permission. Use **Replace restricted key** to verify a new key on the same account. Pausing stops new sessions while allowing signed events on existing sessions.
+
+Keep a unique base64-encoded 32-byte `SALON_STRIPE_VAULT_KEY` in the Sites secrets vault. It protects the encrypted database record. Do not replace this key without migrating the record. Existing `STRIPE_TEST_KEY` or `STRIPE_TEST_WEBHOOK_SECRET` environment settings take precedence and disable editing through the form. Run `node --test tests/stripe-setup.test.mjs` for simulated setup checks.
+
 ### Verify the Stripe sandbox
 
 Use a dedicated Profiles sandbox and Sample guest. Register the webhook on the Sites origin that owns the pilot ledger. The Railway public host does not accept payment events.
@@ -108,6 +116,6 @@ The booking desk, alert selector and text settings use the same assigned name, R
 
 ### Service menu checkout in the dedicated Profiles sandbox
 
-Open **Pricing → Test this price with Stripe** for an eligible published treatment. The independent link is `/checkout/?service=classic-mani`. Use the same Sites server secrets and sandbox as the deposit pilot above, with permission to create and retrieve test Checkout Sessions. Keep those secrets out of client builds, Git and chat. The site shows a price preview when those secrets are missing. The Stripe connector login by itself does not configure the server.
+Open **Pricing → Test this price with Stripe** for an eligible published treatment. The independent link is `/checkout/?service=classic-mani`. Use the same encrypted sandbox connection or Sites server secrets as the deposit pilot above, with permission to create and retrieve test Checkout Sessions. Keep those secrets out of client builds, Git and chat. The site shows a price preview when those secrets are missing. The Stripe connector login by itself does not configure the server.
 
 Only requestable treatments with a published price of at least $0.50 are eligible. The server rechecks the amount. It does not add tax or a second fee. Return links go to the originating salon site. A receipt reads the test session directly from Stripe and checks its purpose, service, currency, total and payment status. Test receipts have no effect on appointment status, staff notifications, coupons or the deposit ledger. Use only Stripe test data. Run `node --test tests/guest-menu.test.mjs` to exercise these checks with simulated Stripe responses.

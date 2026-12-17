@@ -1,4 +1,10 @@
 import Stripe from "stripe";
+import {
+  stripeEnabled,
+  gateway,
+  sandboxEnv,
+  verifyProbe,
+} from "./stripeSandbox.js";
 import { createDraft, hasDrafts } from "./drafts.js";
 import {
   initial,
@@ -29,18 +35,6 @@ const stale = () =>
     { error: "The schedule changed. Refresh and check your selections." },
     409,
   );
-export const stripeEnabled = (env) =>
-  /^(sk|rk)_test_/.test(env.STRIPE_TEST_KEY || "") &&
-  !!env.STRIPE_TEST_WEBHOOK_SECRET;
-export function gateway(env) {
-  check(stripeEnabled(env), "Stripe sandbox is disconnected.");
-  return new Stripe(env.STRIPE_TEST_KEY, {
-    apiVersion: "2026-11-18.endive",
-    httpClient: Stripe.createFetchHttpClient(),
-    maxNetworkRetries: 1,
-    timeout: 8000,
-  });
-}
 async function read(db) {
   const [rows] = await db.batch([
     db.prepare(
@@ -168,6 +162,7 @@ async function webhook(req, env) {
     return json({ error: "Invalid signature." }, 400);
   }
   if (event.livemode !== false) return json({ error: "Sandbox only." }, 400);
+  if (await verifyProbe(env, event)) return json({ ok: true });
   const session = event.data.object;
   if (
     ![
@@ -281,7 +276,7 @@ export async function pilot(req, env, staff) {
   try {
     const { origin, pathname } = new URL(req.url);
     if (pathname === "/api/pilot/stripe" && req.method === "POST")
-      return await webhook(req, env);
+      return await webhook(req, await sandboxEnv(env, true));
     const guest = pathname === "/api/pilot/guest";
     if (!guest && !staff) return json({ error: "Sign in as staff." }, 401);
     const manager =
@@ -290,6 +285,7 @@ export async function pilot(req, env, staff) {
         .split(",")
         .map((x) => x.trim())
         .includes(staff.email);
+    if (manager) env = await sandboxEnv(env);
     const flags = {
       manager,
       stripe: manager && stripeEnabled(env),
