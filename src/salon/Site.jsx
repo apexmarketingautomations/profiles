@@ -156,18 +156,17 @@ function VisitQuestions() {
               Try shapes and finishes in the{" "}
               <a href="/nail-designer">nail designer</a> or compare cuts and
               colors on three models in the{" "}
-              <a href="/hair-designer">hair designer</a>. Save your favorite to
-              show your artist. Your design stays separate from your
-              appointment.
+              <a href="/hair-designer">hair designer</a>. Save your favorite or
+              attach your preview when requesting a visit.
             </p>
           </details>
           <details>
-            <summary>How do I book a real appointment?</summary>
+            <summary>How do I book an appointment?</summary>
             <p>
-              Use the <a href={officialBooking}>official STX booking portal</a>{" "}
-              or call <a href={contact.tel}>{contact.phone}</a> to check prices
-              and openings. The booking demo on this site only saves a sample
-              request in your browser.
+              <a href={officialBooking}>Request your appointment</a> directly
+              with Profiles Downtown. Choose a service, an artist and a
+              preferred time. Save your private link to check for confirmation.
+              Call <a href={contact.tel}>{contact.phone}</a> for pricing.
             </p>
           </details>
         </div>
@@ -564,7 +563,7 @@ function Booking() {
     <section className="wrap duo story section-space booking-page">
       <Image id="salon" urgent />
       <div className="booking-copy">
-        <div className="overline">Booking demo</div>
+        <div className="overline">Direct booking</div>
         <h1 className="display">
           Your <em>visit.</em>
         </h1>
@@ -575,8 +574,8 @@ function Booking() {
           </div>
         )}
         <p>
-          Try the booking process with a sample guest and calendar. Nothing is
-          sent to the salon.
+          Choose your service, artist and preferred time. Your request goes to
+          the salon. You’ll get a private link to check your appointment status.
         </p>
         <div className="cta-row">
           <button
@@ -585,20 +584,14 @@ function Booking() {
             onClick={start}
             aria-haspopup="dialog"
           >
-            Try a booking
+            Request an appointment
           </button>
-          <TextLink href="/requests">View demo inbox</TextLink>
-          <TextLink href="/pilot/">Try multi-service checkout</TextLink>
+          <TextLink href="/requests">Check my visit</TextLink>
         </div>
-        <aside className="stx">
-          <a href={officialBooking} target="_blank" rel="noopener noreferrer">
-            Book a real visit on STX ↗
-          </a>
-          <p>
-            Choose your service and artist again in the salon’s system. Demo
-            details stay here.
-          </p>
-        </aside>
+        <p>
+          Need help with a time or price? Call{" "}
+          <a href={contact.tel}>{contact.phone}</a>.
+        </p>
         {preferences && (
           <Suspense fallback={<p role="status">Opening calendar…</p>}>
             <BookingDialog
@@ -817,14 +810,16 @@ function PublicSite({ path }) {
         <a className="skip" href="#main">
           Skip to main content
         </a>
-        <aside className="concept-note" aria-label="Website preview">
+        <aside className="concept-note" aria-label="Direct booking">
           <div className="wrap">
             <span>
-              Website preview{" "}
-              <span className="demo-explainer">· Sample appointments only</span>
+              Fort Myers, FL{" "}
+              <span className="demo-explainer">
+                · Book directly with the salon
+              </span>
             </span>
             <a href={path === "/requests" ? "/book" : "/requests"}>
-              {path === "/requests" ? "Try a booking" : "Demo inbox"}
+              {path === "/requests" ? "Book a visit" : "My appointment"}
             </a>
           </div>
         </aside>

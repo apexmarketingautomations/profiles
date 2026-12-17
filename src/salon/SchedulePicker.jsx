@@ -7,15 +7,9 @@ import {
   ArrowClockwise,
   Check,
 } from "@phosphor-icons/react";
-import {
-  daysFor,
-  prettyTime,
-  durationFor,
-  artistsFor,
-  availableStarts,
-} from "./schedule.js";
+import { daysFor, prettyTime, durationFor, artistsFor } from "./schedule.js";
 import "./booking.css";
-import { visits } from "./demo.js";
+import { appointment } from "./appointments.js";
 
 const PAGE = 5;
 export function ArtistSelect({ service, artist, onChange }) {
@@ -45,25 +39,43 @@ export function ArtistSelect({ service, artist, onChange }) {
   );
 }
 
-// Read availability from this tab only. Recheck when the visitor returns.
+// The same salon calendar serves the designers, service pages and assistant.
 function useTimes(query) {
   const [response, setResponse] = useState({});
   const [tick, setTick] = useState(0);
   useEffect(() => {
-    function refresh() {
+    let stopped = false,
+      loading = false;
+    async function refresh() {
+      if (loading || stopped || document.hidden) return;
+      loading = true;
       try {
         const options = Object.fromEntries(new URLSearchParams(query));
-        setResponse({ query, slots: availableStarts(options, visits()) });
-      } catch {
-        setResponse({
-          query,
-          error: "Allow browser storage to try the sample schedule.",
+        const { slots, estimate } = await appointment({
+          action: "times",
+          ...options,
         });
+        if (!stopped) setResponse({ query, slots, estimate });
+      } catch (e) {
+        if (!stopped)
+          setResponse({
+            query,
+            error: e.message,
+          });
+      } finally {
+        loading = false;
       }
     }
     refresh();
     window.addEventListener("pageshow", refresh);
-    return () => window.removeEventListener("pageshow", refresh);
+    const timer = setInterval(refresh, 30000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+      window.removeEventListener("pageshow", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, [query, tick]);
   return {
     ...(response.query === query ? response : {}),
@@ -95,7 +107,7 @@ export function SchedulePicker({
     date: selected.id,
     exclude,
   }).toString();
-  const { error: fetchError, slots, retry } = useTimes(query);
+  const { error: fetchError, slots, retry, estimate } = useTimes(query);
   const picked =
     date === selected.id && time && slots?.find((s) => s.time === time);
   const noLongerAvailable = date === selected.id && time && slots && !picked;
@@ -105,6 +117,9 @@ export function SchedulePicker({
   const duration = durationFor(service);
   return (
     <div className="slot-picker">
+      {estimate != null && (
+        <p className="visit-summary">From ${(estimate / 100).toFixed(2)}</p>
+      )}
       <div className="slot-label">
         <strong>Select a date</strong>
         <label className="all-days">
@@ -177,7 +192,7 @@ export function SchedulePicker({
         </div>
       ) : !slots ? (
         <p className="load-times" role="status">
-          Checking the preview schedule…
+          Checking the salon calendar…
         </p>
       ) : !slots.length ? (
         <p className="load-times" role="status">
@@ -218,14 +233,14 @@ export function SchedulePicker({
             {prettyTime(picked.endTime)} · {duration} min
           </>
         ) : (
-          duration + " min · Sample times for this preview"
+          "Allow about " + duration + " min · Eastern time"
         )}
       </div>
       <button
         type="button"
         className="cta"
         disabled={busy || !picked || unchanged}
-        onClick={onConfirm}
+        onClick={() => onConfirm(estimate)}
       >
         {confirmLabel}
         <ArrowRight weight="bold" size={18} />

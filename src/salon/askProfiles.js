@@ -5,7 +5,7 @@ import { sitesOrigin, railwayOrigin } from "./host.js";
 
 // Scheduling details, contact information and service buttons stay local.
 export function canAskForAdvice(question) {
-  return !/@|(?:\d[\s().+-]*){7,}|sk-[\w-]{8,}|https?:\/\/|\b(?:price|prices|cost|costs|hours|open|close|closing|directions|location|address|phone|stx|payment|deposit|booking|reservation|available|availability|book|cancel|reschedule|appointment|confirm|tomorrow|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|how much|\d\s*(?:am|pm)\b/i.test(
+  return !/@|(?:\d[\s().+-]*){7,}|sk-[\w-]{8,}|https?:\/\/|\b(?:price|prices|cost|costs|hours|open|close|closing|directions|location|address|phone|payment|deposit|booking|reservation|available|availability|book|cancel|reschedule|appointment|confirm|tomorrow|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|how much|\d\s*(?:am|pm)\b/i.test(
     question,
   );
 }

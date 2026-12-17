@@ -21,7 +21,7 @@ test("Sitemap, guide, canonical URLs and structured data describe the same publi
     ...(await read("sitemap.xml")).matchAll(/<loc>([^<]+)<\/loc>/g),
   ].map((m) => m[1]);
   const publicPages = routes.filter(
-    (p) => !["/404", "/book", "/requests", "/pilot", "/feedback", "/back-office"].includes(p),
+    (p) => !["/404", "/requests", "/pilot", "/feedback", "/back-office"].includes(p),
   );
   assert.equal(locations.length, publicPages.length);
   const titles = new Set(),
@@ -37,6 +37,7 @@ test("Sitemap, guide, canonical URLs and structured data describe the same publi
     )["@graph"];
     const salon = graph.find((n) => n["@type"] === "BeautySalon");
     assert.equal(salon.telephone, contact.e164);
+    assert.equal(salon.potentialAction.target,origin+"/book/");
     assert.equal(
       salon.openingHoursSpecification.length,
       contact.hours.filter((d) => d.opens).length,

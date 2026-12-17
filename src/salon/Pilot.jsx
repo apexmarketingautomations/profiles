@@ -704,7 +704,7 @@ export default function GuestPilot() {
           Profiles <em>Downtown</em>
         </a>
         <a href={officialBooking} rel="noreferrer" target="_blank">
-          Book on STX
+          Request a salon visit
         </a>
       </div>
       <main>
@@ -718,7 +718,7 @@ export default function GuestPilot() {
         <p>
           Sample appointments and prices only.{" "}
           <a href={officialBooking} target="_blank" rel="noreferrer">
-            For a real appointment, use STX.
+            Request an appointment with the salon.
           </a>
         </p>
         {error && <p role="alert">{error}</p>}

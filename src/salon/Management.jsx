@@ -715,7 +715,7 @@ export function Brief({ db, flags, go, client }) {
         label="Stripe"
         value={flags.stripe ? "Sandbox deposits" : "Simulation"}
       />
-      <Line label="STX" value="Official booking link only" />
+      <Line label="Salon bookings" value="Managed in the CRM calendar" />
       <Line label="SMS and email" value="Drafts only" />
     </>
   );

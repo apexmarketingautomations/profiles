@@ -485,8 +485,7 @@ export default function Reputation(props) {
         </form>
       )}
       <p>
-        Google and STX sync, automatic messaging and AI replies are offline. Use
-        Refresh to check for new feedback.
+        New feedback appears automatically. Staff review and send replies. Google reviews can be added manually.
       </p>
     </>
   );

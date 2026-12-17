@@ -1,4 +1,4 @@
-// These durations model chair capacity in the local demonstration only.
+// Planning estimates used for appointment requests and conflict checks.
 // The salon's published open days and artist specialties come from data.js.
 import { contact, services, team } from "./data.js";
 

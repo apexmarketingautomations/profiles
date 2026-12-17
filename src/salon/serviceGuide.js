@@ -134,12 +134,12 @@ export function interpret(raw, previous = {}, tip = {}) {
       text:
         "For current prices call " +
         contact.phone +
-        " or check the official STX booking page.",
+        " or ask your artist when requesting a visit.",
       state,
     };
-  if (/real booking|official|stx|live booking/.test(q))
+  if (/real booking|official|live booking/.test(q))
     return {
-      text: "Use the official STX link below to book a real appointment. Select your artist again there.",
+      text: "Request your visit here. Choose a service and preferred artist, then save your private link to check for confirmation.",
       state: previous,
     };
   const warn = conflict
@@ -147,7 +147,7 @@ export function interpret(raw, previous = {}, tip = {}) {
     : "";
   if (!group)
     return {
-      text: "I can help you pick a service, design a look or try a booking. What would you like to explore?",
+      text: "I can help you pick a service, design a look or request a visit. What would you like to explore?",
       state: {},
     };
   const options = group.items.map((i) => i.name);
@@ -204,7 +204,7 @@ export function interpret(raw, previous = {}, tip = {}) {
         ? "Try a cut or shade in the hair studio before you book. "
         : "";
   const ask = hair
-    ? "The demo uses a shared hair calendar."
+    ? "Our hair team shares a calendar."
     : artist
       ? "Your artist is " + artist + "."
       : "Pick an artist or choose first available.";
@@ -214,7 +214,7 @@ export function interpret(raw, previous = {}, tip = {}) {
       service +
       " · " +
       durationFor(service) +
-      " min in the demo. " +
+      " min estimated. " +
       prompt +
       ask +
       (state.time ? " Check the calendar for that time." : ""),

@@ -20,7 +20,7 @@ const serviceTitles = {
 const pages = {
   "/": [
     "Fort Myers Nail & Hair Salon",
-    "Explore Profiles Downtown in Fort Myers, FL. Browse nail art, pedicures, hair color, facials and lashes. Try a virtual look and find the official booking link.",
+    "Explore Profiles Downtown in Fort Myers, FL. Browse nail art, pedicures, hair color, facials and lashes. Try a virtual look and request an appointment directly.",
   ],
   "/services": [
     "Beauty Salon Services in Fort Myers",
@@ -70,10 +70,10 @@ const pages = {
   ],
   "/shop": [shop.name + " | Fort Myers Beauty Products", shop.description],
   "/book": [
-    "Sample booking",
-    "Try a sample appointment. Real appointments are handled separately through the salon’s STX portal.",
+    "Request a salon appointment",
+    "Request an appointment directly with Profiles Downtown in Fort Myers. Choose your service, artist and preferred time.",
   ],
-  "/requests": ["Demo inbox", "Sample requests in this browser tab only."],
+  "/requests": ["My appointment", "Use your private link to check the status of a visit."],
   "/pilot": ["Pilot checkout","Test a sample visit with multiple services and cash pricing."],
   "/feedback": ["Guest feedback", "Review Profiles Downtown or contact the salon privately."],
   "/back-office": ["Staff back office","Private client and discount management."],
@@ -81,7 +81,7 @@ const pages = {
 };
 export const routes = Object.keys(pages);
 const discoverable = routes.filter(
-  (p) => !["/book", "/requests", "/pilot", "/feedback", "/back-office", "/404"].includes(p),
+  (p) => !["/requests", "/pilot", "/feedback", "/back-office", "/404"].includes(p),
 );
 const escape = (s) =>
   s
@@ -113,6 +113,11 @@ const business = {
       closes: h.closes,
     })),
   sameAs: [salon.facebook],
+  potentialAction: {
+    "@type":"ReserveAction",
+    "name":"Request an appointment",
+    "target":new URL(officialBooking,origin).href
+  },
 };
 const ref = { "@id": business["@id"] };
 function graph(path, title, description, image) {
@@ -183,7 +188,7 @@ function graph(path, title, description, image) {
       "@type": "WebSite",
       "@id": origin + "/#site",
       url: origin + "/",
-      name: "Profiles Downtown salon preview",
+      name: "Profiles Downtown salon",
       inLanguage: "en-US",
     },
     business,
@@ -268,14 +273,14 @@ export const guide = () =>
   [
     "# Profiles Downtown — Fort Myers, Florida",
     "",
-    "> This site previews the salon and its interactive design tools. Demo appointments and available times are simulated. Check the official salon for prices and availability.",
+    "> Request appointments directly with Profiles Downtown. Choose a service, artist and preferred time. Requests are pending until the salon confirms. Contact the salon for current pricing.",
     "",
     "## Visit and book",
     "",
     salon.address + " · " + salon.phone + " · Fort Myers local time",
     ...salon.hours.map((h) => "- " + h.day + " — " + h.label),
     "- [Official salon website](" + official + ")",
-    "- [Official STX booking](" + officialBooking + ")",
+    "- [Request an appointment](" + new URL(officialBooking, origin).href + ")",
     "",
     "## Services, designers and salon information",
     "",

@@ -22,7 +22,7 @@ import {
   portrait,
   describe,
 } from "./hair";
-import { officialBooking } from "./data";
+
 
 const storage = "profiles.hair.v1";
 function read() {
@@ -470,14 +470,8 @@ export default function HairStudio() {
           Plan a hair consultation <ArrowRight />
         </button>
         <p>
-          Style previews use generated models. Colors are approximate. Demo
-          requests include your look. The salon lists no individual hair
-          stylist.
+          Style previews use generated models. Colors are approximate. Send your look directly to the salon’s hair team when requesting your consultation.
         </p>
-        <a href={officialBooking} rel="noopener noreferrer" target="_blank">
-          Book on STX ↗
-        </a>{" "}
-        <small>Share your style card separately.</small>
       </div>
       {full && (
         <Dialog

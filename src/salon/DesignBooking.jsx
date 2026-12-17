@@ -9,8 +9,8 @@ import {
   CheckCircle,
   ShareNetwork,
 } from "@phosphor-icons/react";
-import { services, officialBooking } from "./data";
-import { guest, saveVisit } from "./demo";
+import { services } from "./data";
+import { appointment, visitPath, previewJPEG } from "./appointments.js";
 import {
   groupFor,
   nailServices,
@@ -46,6 +46,9 @@ export function DesignBooking({
     [fallback, setFallback] = useState(false),
     [busy, setBusy] = useState(false);
   const heading = useRef(null);
+  const token = useRef("");
+  const [estimate, quote] = useState(null);
+  const [guest, setGuest] = useState({ name: "", phone: "" });
   const galleryReturn = useRef(null);
   // A nested dialog can scroll its parent while restoring focus on phones.
   // Keep the visitor at the original offset, including on a short screen.
@@ -143,24 +146,47 @@ export function DesignBooking({
       setBusy(false);
     }
   }
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault();
     if (saving || receipt) return;
     setSaving(true);
     try {
-      const result = saveVisit({
-        ...design,
-        ...preferences,
-        image,
-        summary: hair?.summary || (canvas ? designText(design) : ""),
+      const fields = new FormData(e.currentTarget);
+      token.current ||= crypto.randomUUID();
+      const result = await appointment({
+        action: "request",
+        token: token.current,
+        name: guest.name,
+        phone: guest.phone,
+        consent: fields.has("consent"),
+        website: fields.get("website"),
+        service,
+        artist: artist || "",
+        date,
+        time,
+        notes: notes || "",
+        estimate,
+        photo: image && fields.has("preview") ? await previewJPEG(image) : null,
+        design: [
+          hair?.summary || (canvas ? designText(design) : ""),
+          options.reference,
+        ]
+          .filter(Boolean)
+          .join(" · ")
+          .slice(0, 1000),
       });
+      try {
+        sessionStorage.setItem("salon-visit", token.current);
+      } catch {
+        /* The private link is always displayed. */
+      }
       setReceipt(result);
       go("done");
     } catch (err) {
       if (err.conflict) {
         pick({ time: "" });
         go("time", err.message);
-      } else setError(err.message || "Couldn’t save this sample visit.");
+      } else setError(err.message || "Couldn’t send your request.");
     } finally {
       setSaving(false);
     }
@@ -171,7 +197,7 @@ export function DesignBooking({
     first = stage === "design";
   const index = when ? 2 : first ? 1 : 3;
   const [title, emphasis] = done
-    ? ["Request", "saved."]
+    ? ["Request", "received."]
     : when
       ? ["Choose your", "time."]
       : review
@@ -211,7 +237,7 @@ export function DesignBooking({
         <div className="visit-top">
           <div className="visit-progress">
             <span>
-              {done ? "Booking demo" : "Demo · Step " + index + " of 3"}
+              {done ? "Profiles Downtown" : "Step " + index + " of 3"}
             </span>
             {!done && (
               <div aria-hidden="true">
@@ -330,7 +356,7 @@ export function DesignBooking({
                     placeholder={
                       canvas
                         ? "Try “Match both thumbs to the ring finger”"
-                        : "Add a sample preference…"
+                        : "Tell us about your preferred style…"
                     }
                   />
                 </label>
@@ -343,43 +369,8 @@ export function DesignBooking({
                   Choose a time <ArrowRight weight="bold" size={18} />
                 </button>
                 <p className="visit-caption">
-                  <a
-                    style={{ textDecoration: "underline" }}
-                    href="/pilot/"
-                    onClick={() => {
-                      sessionStorage.setItem(
-                        "pilot-look",
-                        JSON.stringify({
-                          artist,
-                          service,
-                          notes: [
-                            hair?.summary || (canvas ? designText(design) : ""),
-                            notes,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")
-                            .slice(0, 500),
-                        }),
-                      );
-                    }}
-                  >
-                    Try this look with pilot checkout
-                  </a>
-                  <br />
-                  For a real visit,{" "}
-                  <a
-                    style={{ textDecoration: "underline" }}
-                    href={officialBooking}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    open STX
-                  </a>{" "}
-                  and choose your professional there. Your design stays here.
-                </p>
-                <p className="visit-caption">
-                  Try a sample appointment. Use fictional details only.{" "}
-                  {canvas && "Notes appear on your design card."}
+                  Request a time directly with the salon. Your artist will
+                  review your preferences before confirming.
                 </p>
               </>
             )}
@@ -392,16 +383,20 @@ export function DesignBooking({
                 <SchedulePicker
                   {...{ service, artist, date, time, error }}
                   onChange={pick}
-                  onConfirm={() => go("review")}
+                  onConfirm={(value) => {
+                    quote(value);
+                    go("review");
+                  }}
                   confirmLabel="Review request"
                 />
                 <p className="visit-caption">
-                  These sample times are separate from the salon’s calendar.
+                  Choose a preferred start time. The salon will confirm your
+                  visit.
                 </p>
               </>
             )}
             {review && (
-              <form onSubmit={submit} noValidate>
+              <form onSubmit={submit}>
                 {back("time")}
                 <p className="visit-summary">
                   {prettyDay(date)} · {prettyTime(time)} ET
@@ -409,14 +404,54 @@ export function DesignBooking({
                 <p className="visit-artist">
                   {service} · {artist || "First available artist"}
                 </p>
-                <div className="demo-guest">
-                  <span>Sample guest</span>
-                  <strong>{guest.name}</strong>
-                  <span>{guest.phone}</span>
-                </div>
+                {estimate != null && (
+                  <p className="visit-caption">
+                    From ${(estimate / 100).toFixed(2)} · Your artist will
+                    confirm the final price.
+                  </p>
+                )}
+                <label>
+                  Your name
+                  <input
+                    autoComplete="name"
+                    name="name"
+                    required
+                    maxLength={80}
+                    value={guest.name}
+                    onChange={(e) =>
+                      setGuest({ ...guest, name: e.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  US phone number
+                  <input
+                    autoComplete="tel"
+                    type="tel"
+                    name="phone"
+                    required
+                    maxLength={26}
+                    value={guest.phone}
+                    onChange={(e) =>
+                      setGuest({ ...guest, phone: e.target.value })
+                    }
+                  />
+                </label>
+                <input type="hidden" name="website" defaultValue="" />
+                {image && (
+                  <label className="visit-consent">
+                    <input type="checkbox" name="preview" defaultChecked />
+                    Attach this design preview for my artist.
+                  </label>
+                )}
+                <label className="visit-consent">
+                  <input type="checkbox" name="consent" required />I agree to
+                  share my details and any design notes with Profiles Downtown
+                  so the salon can contact me about this request.
+                </label>
                 <p className="visit-caption">
-                  This saves a demo request in this tab only. No appointment is
-                  made and no one is contacted.
+                  Your request is pending until the salon confirms it. No
+                  payment is taken.
                 </p>
                 {error && (
                   <p className="slot-error" id="booking-error" role="alert">
@@ -424,7 +459,7 @@ export function DesignBooking({
                   </p>
                 )}
                 <button className="cta" type="submit" disabled={saving}>
-                  {saving ? "Saving…" : "Save preview request"}
+                  {saving ? "Sending…" : "Request appointment"}
                   <ArrowRight weight="bold" size={18} />
                 </button>
               </form>
@@ -432,28 +467,43 @@ export function DesignBooking({
             {done && (
               <div className="visit-success">
                 <CheckCircle size={32} weight="fill" />
-                <h3>Sample request · #{receipt.id}</h3>
+                <h3>
+                  {receipt.status} · #{receipt.id.slice(0, 8)}
+                </h3>
                 <p className="visit-summary">
                   {prettyDay(receipt.date)}
                   <br />
                   {prettyTime(receipt.time)} – {prettyTime(receipt.endTime)} ET
                 </p>
                 <p>
-                  {service} with {receipt.assignedArtist}
+                  {receipt.service} with {receipt.assignedArtist}
                 </p>
                 <p className="visit-caption">
-                  Your sample request is in this tab’s salon inbox. Try
-                  approving or rescheduling it there. No real appointment was
-                  made.
+                  Save this private link to check your status or cancel. Anyone
+                  with the link can manage this visit.
                 </p>
-                <TextLink
-                  href={
-                    "/requests?tech=" +
-                    encodeURIComponent(receipt.assignedArtist)
-                  }
-                >
-                  View {receipt.assignedArtist}’s demo alert
+                <TextLink href={visitPath(token.current)}>
+                  View my appointment
                 </TextLink>
+                <div className="visit-tools">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(
+                          location.origin + visitPath(token.current),
+                        );
+                        setNotice("Private appointment link copied.");
+                      } catch {
+                        setNotice(
+                          "Open your appointment and bookmark the page.",
+                        );
+                      }
+                    }}
+                  >
+                    Copy private link
+                  </button>
+                </div>
               </div>
             )}
           </motion.div>

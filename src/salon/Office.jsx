@@ -1,4 +1,5 @@
 import Desk from "./Desk";
+import Appointments, { staffCalendar } from "./Appointments.jsx";
 import Reputation from "./Reputation";
 import Pricing, { Redeem, Receipt } from "./Pricing";
 import React, { useEffect, useState } from "react";
@@ -19,6 +20,7 @@ const parseCode = (s) =>
 const directStudio = new URLSearchParams(location.search).has("studio");
 const directReviews = new URLSearchParams(location.search).has("reviews");
 const directPricing = new URLSearchParams(location.search).has("pricing");
+const directCalendar = new URLSearchParams(location.search).has("calendar");
 const initialCode = parseCode(location.hash);
 const signout = "/signout-with-chatgpt?return_to=/back-office/";
 
@@ -86,6 +88,33 @@ export default function Office() {
     [query, search] = useState(""),
     [confirm, ask] = useState("");
   const [kind, unit] = useState("percent");
+  const [alerts, setAlerts] = useState([]);
+  const [alertTick, updateAlerts] = useState(0);
+  const [calendarTick, updateCalendar] = useState(0);
+  useEffect(() => {
+    if (!data) return;
+    let stopped = false;
+    async function poll() {
+      if (document.hidden) return;
+      try {
+        const result = await staffCalendar("?alerts=1");
+        if (!stopped) setAlerts(result.alerts);
+      } catch (e) {
+        if (!stopped && [401, 403].includes(e.status)) {
+          set(null);
+          gate(e.status);
+        }
+      }
+    }
+    poll();
+    const timer = setInterval(poll, 20000);
+    document.addEventListener("visibilitychange", poll);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", poll);
+    };
+  }, [data, alertTick]);
   const client = data?.clients.find((c) => c.id === id);
   const pass = data?.passes.find((p) => p.code === code);
   const status = (p) =>
@@ -144,6 +173,7 @@ export default function Office() {
           (!directStudio &&
             !directReviews &&
             !directPricing &&
+            !directCalendar &&
             sessionStorage.getItem("officePass")));
       let saved, conflict;
       if (pending && /^[A-F0-9]{20}$/.test(pending)) {
@@ -167,6 +197,7 @@ export default function Office() {
         if (directStudio && !pending) go("Studio");
         else if (directReviews && !pending) go("Reviews");
         else if (directPricing && !pending) go("Pricing");
+        else if (directCalendar && !pending) go("Appointments");
         sessionStorage.removeItem("officePass");
         if (pending) {
           history.replaceState(null, "", location.pathname);
@@ -299,26 +330,49 @@ export default function Office() {
         {data && (
           <>
             <div className="office-bar office-tabs">
-              {["Clients", "Discounts", "Verify", "Pricing", "Reviews"].map(
-                (n) => (
-                  <React.Fragment key={n}>
-                    {button(
-                      n === "Reviews"
-                        ? "Reviews & Reputation" +
-                            (data.feedback.some((f) => f.state === "New")
-                              ? " •"
-                              : "")
-                        : n === "Pricing"
-                          ? "Pricing & tracking"
-                          : n,
-                      () => go(n),
-                      page === n ? "pink" : "",
-                    )}
-                  </React.Fragment>
-                ),
+              {[
+                "Appointments",
+                "Clients",
+                "Discounts",
+                "Verify",
+                "Pricing",
+                "Reviews",
+              ].map((n) => (
+                <React.Fragment key={n}>
+                  {button(
+                    n === "Reviews"
+                      ? "Reviews & Reputation" +
+                          (data.feedback.some((f) => f.state === "New")
+                            ? " •"
+                            : "")
+                      : n === "Pricing"
+                        ? "Pricing & tracking"
+                        : n,
+                    () => go(n),
+                    page === n ? "pink" : "",
+                  )}
+                </React.Fragment>
+              ))}
+              {button("Test workspace", () => go("Studio"))}
+              {button(
+                "Refresh",
+                () => {
+                  updateCalendar((n) => n + 1);
+                  sync();
+                },
+                "link",
               )}
-              {button("Salon pilot", () => go("Studio"), "pink")}
-              {button("Refresh", () => sync(), "link")}
+            </div>
+            <div role="status" className="booking-alert">
+              {alerts.length > 0 &&
+                button(
+                  "Pending visits · " +
+                    alerts
+                      .map((v) => v.artist + " (" + v.total + ")")
+                      .join(" · "),
+                  () => go("Appointments"),
+                  "link",
+                )}
             </div>
             <p>
               {data.clients.length}{" "}
@@ -363,7 +417,9 @@ export default function Office() {
                                 ? "/back-office/?reviews=1"
                                 : directPricing
                                   ? "/back-office/?pricing=1"
-                                  : "/back-office/",
+                                  : directCalendar
+                                    ? "/back-office/?calendar=1"
+                                    : "/back-office/",
                           )
                     }
                   >
@@ -378,6 +434,20 @@ export default function Office() {
             </>
           ) : (
             <>
+              {page === "Appointments" && (
+                <Appointments
+                  clients={data.clients}
+                  refreshAlerts={() => updateAlerts((n) => n + 1)}
+                  refreshKey={calendarTick}
+                  expired={(s) => {
+                    set(null);
+                    gate(s);
+                  }}
+                  openClient={async (key) => {
+                    if (await sync()) go("Client", key);
+                  }}
+                />
+              )}
               {page === "Pricing" && (
                 <>
                   {notice && <p role="status">{notice}</p>}
@@ -790,8 +860,8 @@ export default function Office() {
         </div>
         {data && (
           <p>
-            Apply the discount manually at checkout. This workspace does not
-            update STX or process payments.
+            Apply redeemed discounts at the register. No card payment is taken
+            here.
           </p>
         )}
       </main>

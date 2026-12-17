@@ -10,7 +10,7 @@ const Booking = lazy(() =>
   import("./DesignBooking").then((m) => ({ default: m.DesignBooking })),
 );
 const welcome = {
-  text: "Hi! I can help you choose a service, design a look and try a booking. What are you planning?",
+  text: "Hi! I can help you choose a service, design a look and request an appointment. What are you planning?",
   state: {},
 };
 const hasStyleTips =
@@ -115,7 +115,7 @@ export default function Concierge({ path }) {
         >
           <header>
             <b>Ask Profiles</b>
-            <small>Sample bookings only · Book on STX for a real visit</small>
+            <small>Request a visit directly with the salon</small>
             {hasStyleTips && (
               <label className="style-tips">
                 <input
@@ -221,7 +221,7 @@ export default function Concierge({ path }) {
                         setPrefs({ ...state, notes: state.notes || "" });
                       }}
                     >
-                      Check demo times
+                      Check salon times
                       {state.artist ? " with " + state.artist : ""}{" "}
                       <ArrowRight />
                     </button>
@@ -274,7 +274,7 @@ export default function Concierge({ path }) {
               Start over
             </button>
             <a href={officialBooking} target="_blank" rel="noopener noreferrer">
-              Real bookings on STX ↗
+              Request a visit ↗
             </a>
           </footer>
         </Dialog>

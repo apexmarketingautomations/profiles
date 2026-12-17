@@ -680,7 +680,7 @@ export default function Desk({ data, leave, expired, defaultClient }) {
             </Button>
           </div>
           <div className="pd-banner">
-            Pilot only · Sample prices · No live payments or STX changes
+            Pilot only · Sample prices · Separate from salon bookings and payments
           </div>
           {error && <p role="alert">{error}</p>}
           {changed ? (

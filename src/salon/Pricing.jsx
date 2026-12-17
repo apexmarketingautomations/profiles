@@ -112,6 +112,7 @@ export function Redeem({ pass, prices, busy, sync, cancel, client }) {
 
 function PriceEditor({ service, record, sync, busy }) {
   const [value, edit] = useState(amount(record));
+  const [published, publish] = useState(!!record?.published);
   const cents = parseUSD(value);
   return (
     <form
@@ -123,14 +124,29 @@ function PriceEditor({ service, record, sync, busy }) {
             action: "savePrice",
             service,
             cents,
+            published,
             version: record?.version ?? 0,
           });
       }}
     >
       <PriceInput label="Service price" value={value} change={edit} />
+      <label>
+        Price visibility
+        <select
+          value={published ? "public" : "private"}
+          onChange={(e) => publish(e.target.value === "public")}
+        >
+          <option value="private">Staff only</option>
+          <option value="public">Show as starting price</option>
+        </select>
+      </label>
       <button
         className="pink"
-        disabled={busy || cents <= 0 || cents === record?.cents}
+        disabled={
+          busy ||
+          cents <= 0 ||
+          (cents === record?.cents && published === !!record?.published)
+        }
       >
         Save price
       </button>
@@ -187,12 +203,14 @@ export default function Pricing({ data, busy, sync }) {
           <h3>Service prices</h3>
           <p>
             Set the starting subtotal for QR discounts. Staff can adjust it per
-            visit. Pilot prices and STX stay separate.
+            visit. Pilot prices stay separate.
           </p>
           <Service service={service} change={choose} />
           {record ? (
             <small>
-              {money(record.cents)} · Updated {time(record.updated)} ET
+              {money(record.cents)} ·{" "}
+              {record.published ? "Shown when booking" : "Staff only"} · Updated{" "}
+              {time(record.updated)} ET
             </small>
           ) : (
             <small>No price saved yet</small>

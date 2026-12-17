@@ -75,7 +75,7 @@ test("all 16 service types have times and appropriate staff", () => {
     }
   }
 });
-test("the presentation has working local links, only the official external booking link and no indexable demo appointments", async () => {
+test("the presentation has working local links, direct salon booking and private appointment pages", async () => {
   const files = await readdir("dist/client", { recursive: true });
   assert(files.includes("sitemap.xml"));
   for (const path of routes) {
@@ -84,7 +84,7 @@ test("the presentation has working local links, only the official external booki
         ? "404.html"
         : (path === "/" ? "" : path.slice(1) + "/") + "index.html";
     const doc = await readFile("dist/client/" + file, "utf8");
-    const excluded = ["/book", "/requests", "/pilot", "/feedback", "/back-office", "/404"].includes(path);
+    const excluded = ["/requests", "/pilot", "/feedback", "/back-office", "/404"].includes(path);
     assert.match(
       doc,
       excluded
@@ -101,11 +101,7 @@ test("the presentation has working local links, only the official external booki
   for (const file of files.filter((f) => /\.(html|js)$/.test(f))) {
     const contents = await readFile("dist/client/" + file, "utf8");
     assert.doesNotMatch(
-      contents.replaceAll(
-        "https://stxcloud.com/#/clientlogin/profilesdowntown",
-        "",
-      ),
-      /stxcloud/i,
+      contents, /stxcloud|\bSTX\b/i,
     );
     assert.doesNotMatch(
       contents.replaceAll("https://www.profilesdowntown.com/", ""),

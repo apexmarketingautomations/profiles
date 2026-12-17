@@ -1,4 +1,5 @@
 import { pilot } from "./pilot.js";
+import { publicAppointments, appointmentDesk } from "./appointments.js";
 import { hasDrafts } from "./drafts.js";
 import { menu } from "../src/salon/ledger.js";
 import { discountTotals } from "../src/salon/discounts.js";
@@ -126,6 +127,8 @@ async function office(req, env) {
     return fail("This account is not on the salon staff list.", 403);
   if (new URL(req.url).pathname === "/api/pilot")
     return pilot(req, env, { uid, email });
+  if (new URL(req.url).pathname === "/api/appointments/staff")
+    return appointmentDesk(req, env.DB, uid);
   const manager = !env.SALON_DESK_EMAILS?.toLowerCase()
     .split(",")
     .map((x) => x.trim())
@@ -152,7 +155,7 @@ async function office(req, env) {
         db.prepare("SELECT * FROM invitations ORDER BY created DESC"),
         db.prepare("SELECT link FROM review_settings WHERE id=1"),
         db.prepare(
-          "SELECT service,cents,version,updated FROM salon_prices ORDER BY service",
+          "SELECT service,cents,version,updated,published FROM salon_prices ORDER BY service",
         ),
       ]);
     return reply({
@@ -220,15 +223,17 @@ async function office(req, env) {
     const result =
       version === 0
         ? await run(
-            "INSERT OR IGNORE INTO salon_prices(service,cents,updated) VALUES(?,?,?)",
+            "INSERT OR IGNORE INTO salon_prices(service,cents,updated,published) VALUES(?,?,?,?)",
             service,
             data.cents,
             stamp,
+            data.published === true ? 1 : 0,
           )
         : await run(
-            "UPDATE salon_prices SET cents=?,updated=?,version=version+1 WHERE service=? AND version=?",
+            "UPDATE salon_prices SET cents=?,updated=?,published=?,version=version+1 WHERE service=? AND version=?",
             data.cents,
             stamp,
+            data.published === true ? 1 : 0,
             service,
             version,
           );
@@ -434,10 +439,13 @@ async function office(req, env) {
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
+    if (path === "/api/appointments")
+      return publicAppointments(request, env.DB);
     if (["/api/pilot/guest", "/api/pilot/stripe"].includes(path))
       return pilot(request, env);
     if (
       path !== "/api/office" &&
+      path !== "/api/appointments/staff" &&
       path !== "/api/feedback" &&
       path !== "/api/pilot"
     )

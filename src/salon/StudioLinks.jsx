@@ -2,7 +2,7 @@ import { tileStyle } from "./hair";
 import React from "react";
 import { ArrowUpRight } from "@phosphor-icons/react";
 import { Image, BookLink, TextLink } from "./Elements";
-import { officialBooking } from "./data";
+
 
 export function ArtistPage({ person: p }) {
   const [primary] = p.services;
@@ -38,15 +38,6 @@ export function ArtistPage({ person: p }) {
               Design nails with {p.name}
             </TextLink>
           )}
-          <aside className="stx">
-            <a href={officialBooking} target="_blank" rel="noopener noreferrer">
-              Official salon booking ↗
-            </a>
-            <p>
-              Real appointments are made in STX. Choose your professional there.
-              This preview sends no details.
-            </p>
-          </aside>
         </div>
       </div>
     </section>

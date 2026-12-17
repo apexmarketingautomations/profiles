@@ -1,0 +1,43 @@
+.office .appointments summary {
+  color: var(--accent);
+  cursor: pointer;
+  padding: 12px 0;
+}
+.office .appointments details {
+  border-block: 1px solid #ffffff24;
+  padding: 6px 0;
+}
+.office .appointment-row {
+  border-top: 1px solid #ffffff29;
+  padding: 24px 0;
+  margin-top: 20px;
+}
+.office .appointment-row h3 {
+  margin: 12px 0 6px;
+}
+.office .appointment-row p {
+  margin: 6px 0 10px;
+}
+.office .appointment-row img {
+  display: block;
+  width: min(100%, 370px);
+  border-radius: 15px;
+  margin: 12px 0;
+}
+.office .appointment-row [data-state="Confirmed"] {
+  color: #aff3c4;
+  background: #12351e;
+}
+.office .booking-alert {
+  color: var(--accent);
+  margin: 8px 0;
+}
+.office .appointment-row .office-actions {
+  margin-bottom: 0;
+}
+.office .appointments .office-actions label {
+  flex-basis: 170px;
+}
+.office .appointments input[type="date"] {
+  min-height: 50px;
+}

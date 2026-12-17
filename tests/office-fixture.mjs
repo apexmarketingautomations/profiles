@@ -26,11 +26,21 @@ export function fixture() {
       "utf8",
     ),
   );
+  sql.exec(
+    readFileSync(
+      new URL("../drizzle/0004_appointments.sql", import.meta.url),
+      "utf8",
+    ),
+  );
   const DB = {
     prepare(query) {
       const stmt = sql.prepare(query);
       return {
-        bind: (...args) => ({ run: () => ({ meta: stmt.run(...args) }) }),
+        bind: (...args) => ({
+          run: () => ({ meta: stmt.run(...args) }),
+          first: () => stmt.get(...args),
+          all: () => ({ results: stmt.all(...args) }),
+        }),
         select: () => ({ results: stmt.all() }),
       };
     },

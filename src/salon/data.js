@@ -1,5 +1,5 @@
 // Published details from www.profilesdowntown.com/contact and the salon's
-// booking page. STX handles account access, pricing and appointment times.
+// booking page. Appointment requests go to our shared salon calendar.
 const e164 = "+12394666245";
 const street = "2282 First St, Suite 101";
 const city = "Fort Myers";
@@ -257,7 +257,5 @@ export const shop = {
     "Shop beauty products in person at Profiles Downtown on First Street. Our online shop is coming soon.",
 };
 
-// One shared public client portal listed on every original team profile.
-export const officialBooking =
-  "https://stxcloud.com/#/clientlogin/profilesdowntown";
+export const officialBooking = "/book/";
 export const profiles = [...team, { ...owner, services: [] }];

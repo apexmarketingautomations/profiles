@@ -46,7 +46,7 @@ test("Profiles keep correct providers and booking destination", () => {
   assert.equal(interpret("lashes with Sarah").state.artist, "Sarah");
   assert.equal(
     officialBooking,
-    "https://stxcloud.com/#/clientlogin/profilesdowntown",
+    "/book/",
   );
 });
 test("Guided choices carry artist, date, time and finish", () => {

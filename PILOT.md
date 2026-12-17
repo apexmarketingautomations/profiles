@@ -1,4 +1,12 @@
-# Profiles Downtown salon pilot
+# Profiles Downtown salon operations
+
+## Direct appointment calendar
+
+Guests can request appointments from [/book/](/book/), the designers, team pages and Ask Profiles. The server checks salon hours, artist eligibility, existing reservations and overlapping visits for the same phone. New requests reserve the requested time as pending. The guest can use a private receipt link to view the current status or cancel a future visit. The link is a bearer credential and should stay private.
+
+Approved staff use [/back-office/?calendar=1](/back-office/?calendar=1). Add existing appointments and days off with **Reserve time**. The calendar starts without imported records. Review pending visits, confirm availability with the artist, and confirm, move or decline each request. Approved visits can be saved as client records. Staff can mark started visits complete. The inbox groups pending alerts by artist and refreshes while open. Staff should call guests about changes. No automatic messages are sent. Service durations are planning estimates. Check them before confirming.
+
+The calendar and guest links use the shared salon database. The financial test workspace below uses separate records.
 
 The staff entry point is [/back-office/?studio=1](/back-office/?studio=1). Use **Salon pilot** from the CRM or **Plan pilot visit** on a client. Allowed staff sign in through the existing Sites flow. For testing without a customer record, select **Sample guest**.
 
@@ -6,10 +14,11 @@ The staff entry point is [/back-office/?studio=1](/back-office/?studio=1). Use *
 
 Sign in at [/back-office/?pricing=1](/back-office/?pricing=1). The price list starts blank. Managers enter the salon's approved amounts here. The sample prices below stay in the isolated pilot.
 
-1. Under **Clients**, create or select a client. Issue a percentage or whole-dollar discount, select the eligible service and set the expiration date. Download the QR. Edits keep the same code.
-2. Open the QR with the phone camera or use **Verify** to read a photo or enter the code. Each successful lookup through these paths increments the check count. A check alone never spends an offer.
-3. Choose **Redeem** and confirm the service subtotal. Staff can use the saved price or enter the eligible amount for this visit. Review the savings, confirm once and apply the amount at the register. A second simultaneous attempt is rejected. The CRM never debits a card.
-4. **Pricing & tracking** shows the totals and exports a CSV without client details or QR codes. Historical discounts keep their original amounts. Older redemptions without subtotals are counted separately from the dollar totals.
+1. Prices are staff only by default. Select **Show as starting price** and save an approved amount to display it during booking. The receipt keeps the amount shown at the time of the request.
+2. Under **Clients**, create or select a client. Issue a percentage or whole-dollar discount, select the eligible service and set the expiration date. Download the QR. Edits keep the same code.
+3. Open the QR with the phone camera or use **Verify** to read a photo or enter the code. Each successful lookup through these paths increments the check count. A check alone never spends an offer.
+4. Choose **Redeem** and confirm the service subtotal. Staff can use the saved price or enter the eligible amount for this visit. Review the savings, confirm once and apply the amount at the register. A second simultaneous attempt is rejected. The CRM never debits a card.
+5. **Pricing & tracking** shows the totals and exports a CSV without client details or QR codes. Historical discounts keep their original amounts. Older redemptions without subtotals are counted separately from the dollar totals.
 
 ## Test a complete visit
 
@@ -51,7 +60,7 @@ The server allows six requests per IP per minute, three in flight and 200 attemp
 
 ## Boundaries
 
-The authoritative appointment book remains STX. The pilot has no access to STX availability, real charges, terminals, payroll, renewal billing, automatic SMS or email, or live price changes. A desk checkout simulates the remaining balance, including after a Stripe sandbox deposit. Do not use it to collect real customer funds.
+The test workspace has no access to real bookings, live charges, terminals, payroll, renewal billing, automatic SMS or email, or live price changes. A pilot checkout simulates the remaining balance, including after a Stripe sandbox deposit. Do not use it to collect real customer funds.
 
 The sandbox stores one versioned D1 snapshot under a single salon key with a 1.4 MB guard. Writes use compare-and-swap so two sessions cannot overwrite the same calendar revision. Only the most recent 150 pilot activity entries are retained. This architecture is for a bounded evaluation. Before production, migrate to a transactional normalized ledger and durable audit trail, verify restore procedures, confirm staff schedules, prices and policies, reconcile payment events and refunds, and agree a cutover with the salon. Avoid customer contact details in pilot notes.
 
