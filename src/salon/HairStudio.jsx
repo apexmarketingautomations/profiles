@@ -202,7 +202,7 @@ export default function HairStudio() {
             alt={describe(h)}
             initial={{ opacity: reduce ? 1 : 0.94, scale: reduce ? 1 : 1.012 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.24 }}
+            transition={{ duration: 0.192 }}
           />
         ) : (
           <p role="status">Preparing preview…</p>

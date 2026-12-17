@@ -704,7 +704,17 @@ export function Site({ path }) {
     !designer &&
     !["/book", "/requests", "/contact", "/hair-designer"].includes(path);
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig
+      reducedMotion="user"
+      transition={{
+        scale: {
+          type: "spring",
+          stiffness: 859.375,
+          damping: 37.5,
+          restSpeed: 12.5,
+        },
+      }}
+    >
       <div
         data-route={path}
         className={(quick ? "has-quick " : "") + (designer ? "" : "edition")}

@@ -1,9 +1,9 @@
 import React from "react";
 import { motion, useReducedMotion, useSpring } from "motion/react";
 
-export const fluid = { duration: 0.36, ease: [0.22, 1, 0.36, 1] };
+export const fluid = { duration: 0.288, ease: [0.22, 1, 0.36, 1] };
 export function MagneticLink({ children, ...props }) {
-  const spring = { stiffness: 320, damping: 30, mass: 0.8 };
+  const spring = { stiffness: 500, damping: 37.5, mass: 0.8 };
   const x = useSpring(0, spring),
     y = useSpring(0, spring);
   const reduce = useReducedMotion();

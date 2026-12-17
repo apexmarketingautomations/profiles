@@ -243,13 +243,13 @@ export default function Photo({
           { opacity: 1, offset: 0.78 },
           { maskPosition: "0% 0", opacity: 0 },
         ],
-        { duration: 540, easing: "ease-out" },
+        { duration: 432, easing: "ease-out" },
       );
     }
     target.dataset.ready = "true";
     if (fade)
       layer.animate?.([{ opacity: 1 }, { opacity: 0 }], {
-        duration: 210,
+        duration: 168,
         easing: "ease-out",
       });
   }, [photo, tone, finish, look]);

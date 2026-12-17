@@ -42,7 +42,7 @@
   width: 28px;
   height: 2px;
   background: #554a50;
-  transition: background 0.23s;
+  transition: background 0.184s;
 }
 .visit-progress .filled {
   background: var(--pink);
@@ -577,16 +577,16 @@
 @media (prefers-reduced-motion: no-preference) {
   .booking-studio[open] .visit-shell,
   .request-change[open] .slot-picker {
-    animation: visit-in 0.34s cubic-bezier(0.2, 0.7, 0.26, 1);
+    animation: visit-in 0.272s cubic-bezier(0.2, 0.7, 0.26, 1);
   }
   .visit-fields {
-    animation: visit-in 0.23s cubic-bezier(0.2, 0.7, 0.26, 1);
+    animation: visit-in 0.184s cubic-bezier(0.2, 0.7, 0.26, 1);
   }
   .slot-picker .times-grid button,
   .dates-strip button {
     transition:
-      background 0.16s,
-      border-color 0.16s;
+      background 0.128s,
+      border-color 0.128s;
   }
 }
 @keyframes visit-in {

@@ -19,8 +19,8 @@ export function enterSections(root = document) {
               { opacity: 1, transform: "translateY(0)" },
             ],
             {
-              duration: 540,
-              delay: Math.min(i, 4) * 60,
+              duration: 432,
+              delay: Math.min(i, 4) * 48,
               fill: "backwards",
               easing: "cubic-bezier(.18,.72,.22,1)",
             },

@@ -239,7 +239,7 @@
   color: var(--wine);
   padding: 2%;
   box-shadow: 0 12px 26px #460f262e;
-  transition: scale 0.3s;
+  transition: scale 0.24s;
 }
 .snapshot {
   position: absolute;
@@ -359,8 +359,8 @@
   object-fit: cover;
   rotate: 0;
   transition:
-    scale 0.35s,
-    rotate 0.35s;
+    scale 0.28s,
+    rotate 0.28s;
 }
 .menu-row .folio {
   top: 50%;
@@ -624,21 +624,21 @@
   }
   .cover-copy > *,
   .feature-bio {
-    animation: coverRise 0.65s var(--ease) backwards;
+    animation: coverRise 0.52s var(--ease) backwards;
   }
   .cover-copy h1 em:after {
-    animation: ink 0.6s 0.35s backwards;
+    animation: ink 0.48s 0.28s backwards;
     transform-origin: left;
   }
   .cover-image.revealed:not(.shot-campaign) img {
     animation:
-      settle 7s var(--ease) both,
-      enter-soft 0.42s var(--ease);
+      settle 5.6s var(--ease) both,
+      enter-soft 0.336s var(--ease);
   }
   .roster button {
     transition:
-      background 0.25s,
-      padding 0.3s;
+      background 0.2s,
+      padding 0.24s;
   }
   .roster button[aria-pressed="true"] {
     padding-inline: 15px;

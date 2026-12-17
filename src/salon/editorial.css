@@ -20,9 +20,9 @@
   --body: #ccc6c9;
   --hairline: #ffffff2b;
   --face: Editorial, Georgia, serif;
-  --press: 150ms;
-  --flow: 320ms;
-  --edit: 640ms;
+  --press: 120ms;
+  --flow: 256ms;
+  --edit: 512ms;
   --ease: cubic-bezier(0.16, 0.76, 0.24, 1);
   --space: clamp(56px, 7vw, 124px);
 }
@@ -421,7 +421,7 @@ body {
   width: 100%;
   height: auto;
   border-radius: 4px;
-  transition: filter 0.3s;
+  transition: filter 0.24s;
 }
 .mini-collection button[aria-pressed="true"] img {
   outline: 2px solid var(--pink);
@@ -873,52 +873,52 @@ body {
   /* Keep interactive controls stationary, even when a focused input unmounts. */
   .content > :first-child:not(.campaign),
   .designer .visual {
-    animation: enter-soft 0.42s var(--ease) backwards;
+    animation: enter-soft 0.336s var(--ease) backwards;
   }
   .campaign-frame.revealed img {
-    animation: campaign-in 1.35s var(--ease) both;
+    animation: campaign-in 1.08s var(--ease) both;
   }
   .campaign-copy .line > * {
-    animation: typeset 0.72s var(--ease) both;
+    animation: typeset 0.576s var(--ease) both;
   }
   .campaign-copy .line em {
-    animation-delay: 0.085s;
+    animation-delay: 0.068s;
   }
   .campaign-copy .overline,
   .campaign-copy p,
   .campaign-choices,
   .look-callout {
-    animation: enter-soft 0.52s var(--ease) both;
+    animation: enter-soft 0.416s var(--ease) both;
   }
   .campaign-copy p {
-    animation-delay: 0.12s;
+    animation-delay: 0.096s;
   }
   .campaign-choices {
-    animation-delay: 0.165s;
+    animation-delay: 0.132s;
   }
   .fitting-photo img.ready,
   .large-photo img,
   .photo-grid button {
-    animation: change-photo 0.48s var(--ease);
+    animation: change-photo 0.384s var(--ease);
   }
   .popup[open],
   .sheet[open] {
-    animation: enter-soft 0.3s var(--ease);
+    animation: enter-soft 0.24s var(--ease);
   }
   .quick-actions:not([hidden]) {
-    animation: enter-soft 0.32s var(--ease);
+    animation: enter-soft 0.256s var(--ease);
   }
   .artists article {
-    animation: enter-soft 0.42s var(--ease);
+    animation: enter-soft 0.336s var(--ease);
   }
   .designer .pattern-choice {
-    animation: enter-soft 0.28s var(--ease);
+    animation: enter-soft 0.224s var(--ease);
   }
   .designer .inscription {
-    animation: enter-soft 0.28s var(--ease);
+    animation: enter-soft 0.224s var(--ease);
   }
   .designer .save[aria-pressed="true"] svg {
-    animation: change-photo 0.3s var(--ease);
+    animation: change-photo 0.24s var(--ease);
   }
 }
 .photo-tools {
@@ -940,7 +940,7 @@ body {
   min-width: 40px;
   background: #0c0c0de8;
   border: 1px solid #ffffff35;
-  transition: background 0.2s;
+  transition: background 0.16s;
 }
 .photo-tools button:disabled,
 .magnification button:disabled {

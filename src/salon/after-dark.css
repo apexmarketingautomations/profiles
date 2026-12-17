@@ -15,15 +15,15 @@ html {
   position: sticky;
   top: 0;
   transition:
-    background 0.3s,
-    border-color 0.3s;
+    background 0.24s,
+    border-color 0.24s;
 }
 .mast[data-pinned="true"] {
   background: #0c090bf0;
   backdrop-filter: blur(16px);
 }
 .mast-inner {
-  transition: height 0.32s var(--ease);
+  transition: height 0.256s var(--ease);
 }
 .mast[data-pinned="true"] .mast-inner {
   height: 66px;
@@ -278,7 +278,7 @@ html {
     position: relative;
     overflow: hidden;
     border-radius: 5px;
-    transition: flex 0.52s var(--ease);
+    transition: flex 0.416s var(--ease);
   }
   .is-home .tile-image {
     height: clamp(360px, 31vw, 580px);
@@ -318,7 +318,7 @@ html {
 @media (hover: hover) and (pointer: fine) {
   .artists article img {
     filter: saturate(0.5);
-    transition: filter 0.4s;
+    transition: filter 0.32s;
   }
   .artists article:is(:hover, :focus-within, :target) img {
     filter: none;
@@ -409,22 +409,22 @@ html {
   }
   .campaign-frame.revealed img {
     animation:
-      settle 7s var(--ease) both,
-      enter-soft 0.48s var(--ease);
+      settle 5.6s var(--ease) both,
+      enter-soft 0.384s var(--ease);
   }
   .mobile-nav nav a {
-    animation: enter-soft 0.36s var(--ease) both;
+    animation: enter-soft 0.288s var(--ease) both;
   }
   .mobile-nav nav a:nth-child(n + 3) {
-    animation-delay: 55ms;
+    animation-delay: 44ms;
   }
   .mobile-nav nav a:nth-child(n + 5) {
-    animation-delay: 110ms;
+    animation-delay: 88ms;
   }
   .visit-success svg,
   .large-photo img,
   .print .collect[aria-pressed="true"] svg {
-    animation: openFrame 0.34s var(--ease);
+    animation: openFrame 0.272s var(--ease);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -528,8 +528,8 @@ html {
   .mini-collection button img,
   .color-chip {
     transition:
-      scale 0.22s var(--ease),
-      border-color 0.2s;
+      scale 0.176s var(--ease),
+      border-color 0.16s;
   }
   .day-option:active,
   .times-grid button:active,
