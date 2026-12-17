@@ -1072,3 +1072,9 @@
     transition: none;
   }
 }
+.footer-grid .social {
+  align-items: center;
+  gap: 7px;
+  color: var(--accent);
+  font-weight: 600;
+}

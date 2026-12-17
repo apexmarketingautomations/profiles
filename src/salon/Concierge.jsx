@@ -24,6 +24,9 @@ import {
   detectLanguage,
   normalizeQuestion,
 } from "./zayaLanguages.js";
+import ZayaContact from "./ZayaContact";
+import { bookingContact, rememberContact } from "./chatContact.js";
+import { privateDetails } from "./zayaPrivacy.js";
 import { ZayaVoice } from "./ZayaVoice";
 import { wantsCalendar, whenRequested } from "./zayaSchedule.js";
 import { owner, services } from "./data";
@@ -58,6 +61,9 @@ export default function Concierge({ path }) {
     [pending, setPending] = useState(null),
     [prefs, setPrefs] = useState(null),
     [notice, report] = useState("");
+  const [guest, setGuest] = useState(null);
+  const [skipContact, skip] = useState(false);
+  const [promptContact, prompt] = useState(false);
   const [offerState, setOfferState] = useState(null);
   const [studio, setStudio] = useState(null);
   const log = useRef(null),
@@ -108,6 +114,10 @@ export default function Concierge({ path }) {
   }
   function reset() {
     cancel();
+    rememberContact(null);
+    setGuest(null);
+    skip(false);
+    prompt(false);
     setText("");
     setOfferState(null);
     const live = studioInfo();
@@ -133,6 +143,7 @@ export default function Concierge({ path }) {
     ]);
   }
   function launch(language) {
+    setGuest(bookingContact());
     const live = studioInfo();
     setStudio(live);
     if (turns.length <= 1) setTurns([welcome(path, language, live)]);
@@ -226,7 +237,12 @@ export default function Concierge({ path }) {
     setLang(language);
     setText("");
     report("");
-    const shown = dateChoice?.caption || (typed ? q : label(q, language));
+    const sensitive =
+      typed && privateDetails(q.replace(/\b\d{4}-\d\d-\d\d\b/g, ""));
+    const shown = sensitive
+      ? "•••"
+      : dateChoice?.caption || (typed ? q : label(q, language));
+    prompt(sensitive && !guest);
     const calendar = wantsCalendar(query) || whenRequested(query).specified;
     setPending({ user: shown, calendar });
     const timeout = window.setTimeout(() => controller.abort(), 16000);
@@ -441,6 +457,30 @@ export default function Concierge({ path }) {
                 </motion.div>
               </div>
             ))}
+            {!pending &&
+              !guest &&
+              (promptContact || (!skipContact && turns.length === 1)) && (
+                <ZayaContact
+                  lang={lang}
+                  onSkip={() => {
+                    skip(true);
+                    prompt(false);
+                    input.current?.focus({ preventScroll: true });
+                  }}
+                  onSave={(details) => {
+                    rememberContact(details);
+                    setGuest(details);
+                    prompt(false);
+                    log.current?.scrollTo(0, 0);
+                  }}
+                />
+              )}
+            {!pending && guest && turns.length === 1 && (
+              <p className="z-meta" role="status">
+                {t("Thanks")}, {guest.name.split(/\s/)[0]}!{" "}
+                {t("Your details are ready for booking.")} 💕
+              </p>
+            )}
             {pending ? (
               <div data-latest="">
                 <div className="said">{pending.user}</div>
@@ -479,6 +519,7 @@ export default function Concierge({ path }) {
             </div>
           )}
           <form
+            className="z-compose"
             onSubmit={(e) => {
               e.preventDefault();
               ask(text, true);
@@ -507,6 +548,24 @@ export default function Concierge({ path }) {
               <ArrowCounterClockwise />
               {t("Start over")}
             </button>
+            {!guest &&
+              !pending &&
+              !promptContact &&
+              (skipContact || turns.length > 1) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    prompt(true);
+                    requestAnimationFrame(() =>
+                      log.current
+                        ?.querySelector(".z-contact")
+                        ?.scrollIntoView({ block: "nearest" }),
+                    );
+                  }}
+                >
+                  {t("Contact details")}
+                </button>
+              )}
             {hasStyleTips && (
               <label className="style-tips">
                 <input

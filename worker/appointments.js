@@ -8,6 +8,7 @@ import {
 } from "../src/salon/schedule.js";
 import { stripeEnabled, sandboxEnv } from "./stripeSandbox.js";
 import { menuCheckout } from "./menuCheckout.js";
+import { usPhone, validName } from "../src/salon/chatContact.js";
 import { railwayOrigin } from "../src/salon/host.js";
 import {
   deskArtists as artists,
@@ -85,6 +86,47 @@ async function slots(db, b, exclude = "") {
 async function publicAction(req, db, notify, env) {
   const b = await body(req);
   if (!b || typeof b.action !== "string") return fail("Invalid request.");
+  if (b.action === "introduce") {
+    const phone = usPhone(b.phone);
+    if (
+      !validName(b.name) ||
+      !phone ||
+      b.consent !== true ||
+      b.form !== "zaya-v1" ||
+      b.website
+    )
+      return fail("Check your name, phone number and permission.");
+    const stamp = new Date().toISOString();
+    const ip = req.headers.get("cf-connecting-ip");
+    const bucket = ip
+      ? await digest("intro|" + ip + "|" + stamp.slice(0, 13))
+      : "";
+    const limit = await db
+      .prepare("SELECT COUNT(*) AS n FROM salon_chat_contacts WHERE bucket=?")
+      .bind(bucket)
+      .first();
+    if (bucket && limit.n >= 5) return fail("Please try again later.", 429);
+    // Identical retries get the same private acknowledgement. Never expose a CRM match.
+    await db
+      .prepare(
+        "INSERT INTO salon_chat_contacts(id,name,phone,consent_form,created,bucket) SELECT ?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM salon_chat_contacts WHERE phone=? AND lower(name)=lower(?) AND created>=?) AND (?='' OR (SELECT count(*) FROM salon_chat_contacts WHERE bucket=?)<5)",
+      )
+      .bind(
+        crypto.randomUUID(),
+        b.name.trim(),
+        phone,
+        b.form,
+        stamp,
+        bucket,
+        phone,
+        b.name.trim(),
+        new Date(Date.now() - 86400000).toISOString(),
+        bucket,
+        bucket,
+      )
+      .run();
+    return reply({ ok: true });
+  }
   if (b.action === "testCheckout" || b.action === "testReceipt") {
     env = await sandboxEnv(env, b.action === "testReceipt");
     if (!stripeEnabled(env))

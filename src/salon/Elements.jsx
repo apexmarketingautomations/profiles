@@ -218,7 +218,7 @@ export function Footer() {
               rel="noopener noreferrer"
               aria-label="Profiles Downtown on Facebook"
             >
-              <FacebookLogo size={26} weight="fill" />
+              <FacebookLogo size={23} weight="fill" /> Facebook
             </a>
           </div>
           <div>

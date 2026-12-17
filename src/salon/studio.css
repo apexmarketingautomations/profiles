@@ -697,7 +697,7 @@
   color: #d0bfca;
   margin: 4px 0 10px;
 }
-.concierge form {
+.concierge .z-compose {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -707,10 +707,10 @@
   padding: 4px;
   background: #1b171b;
 }
-.concierge form:focus-within {
+.concierge .z-compose:focus-within {
   border-color: var(--pink);
 }
-.concierge form input {
+.concierge .z-compose input {
   flex: 1;
   min-width: 0;
   background: transparent;
@@ -719,11 +719,11 @@
   padding: 8px 0 8px 12px;
   font-size: 16px;
 }
-.concierge form input::placeholder {
+.concierge .z-compose input::placeholder {
   color: #cdbecc;
   font-size: 14px;
 }
-.concierge form button {
+.concierge .z-compose button {
   background: var(--pink);
   color: var(--black);
   border-radius: 50%;
@@ -1326,4 +1326,79 @@
     grid-template-columns: 1fr;
     gap: 32px;
   }
+}
+
+/* Salon contact details never enter the conversation composer. */
+.concierge .z-contact {
+  display:grid;
+  gap:10px;
+  margin:0 0 14px;
+  padding:10px 14px 14px;
+  background:#21131c;
+  border:1px solid #914564;
+  border-radius:18px;
+  color:#fff8fc;
+}
+.z-contact-title {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  font-size:14px;
+}
+.z-contact-title button {
+  padding:4px;
+  min-height:36px;
+  color:#ffb2d7;
+  font-size:13px;
+  text-decoration:underline;
+  text-underline-offset:3px;
+}
+.z-contact-fields {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);
+  gap:10px;
+}
+.z-contact-fields label {
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  gap:4px;
+  color:#ffcee5;
+  font-size:13px;
+  font-weight:600;
+}
+.z-contact-fields input{
+  border-radius:10px;
+  background:#120d11;
+  border:1px solid #8b596e;
+  padding:9px;
+  font:inherit;
+  font-size:16px;
+  min-width:0;
+  width:100%;
+  color:white;
+}
+.concierge .z-contact p{
+  font:inherit;
+  font-size:13px;
+  line-height:1.45;
+  color:#e6d6de;
+  margin:0;
+}
+.z-contact a, .concierge .z-contact p[role=alert]{color:#ffabd0;text-decoration:underline}
+.z-contact .z-share{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  border-radius:30px;
+  font-weight:700;
+  color:#1d0b14;
+  background:#ff94c7;
+  min-height:42px;
+}
+.concierge footer{flex-wrap:wrap}
+@media(max-width:365px){
+  .z-contact-fields{grid-template-columns:minmax(0,1fr)}
 }

@@ -90,6 +90,13 @@ export function SalonPolicy({ path }) {
             prevent abuse and troubleshoot delivery. Please leave sensitive
             information out of messages and design notes.
           </p>
+          <p>
+            Zaya’s optional contact form sends your name and US phone number
+            to salon staff for help planning a visit. Staff can save your details
+            to a client record. The form stays separate from AI chat and does
+            not subscribe you to texts. This tab can prefill booking for 30
+            minutes. Start over in chat to clear the saved copy on this device.
+          </p>
           <h2>Your mobile number and consent</h2>
           <p>
             SMS choices are optional. We record the permissions you select and

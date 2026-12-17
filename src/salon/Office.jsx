@@ -1,4 +1,5 @@
 import Desk from "./Desk";
+import ZayaInbox from "./ZayaInbox";
 import StripeSettings from "./StripeSettings";
 import TextSettings from "./TextSettings";
 import Appointments, { staffCalendar } from "./Appointments.jsx";
@@ -260,12 +261,22 @@ export default function Office() {
           return;
         }
         if (!r.ok) return;
-        const { feedback } = await r.json();
+        const { feedback, introductions = [] } = await r.json();
         const seen = new Set(data.feedback.map((f) => f.id));
         const incoming = feedback.filter((f) => !seen.has(f.id));
-        if (incoming.length && !controller.signal.aborted) {
-          set({ ...data, feedback: [...incoming, ...data.feedback] });
-          notify("New feedback received");
+        const changedContacts =
+          introductions.map((c) => c.id).join(",") !==
+          (data.introductions || []).map((c) => c.id).join(",");
+        if (
+          (incoming.length || changedContacts) &&
+          !controller.signal.aborted
+        ) {
+          set({
+            ...data,
+            introductions,
+            feedback: [...incoming, ...data.feedback],
+          });
+          if (incoming.length) notify("New feedback received");
         }
       } catch {
         /* Keep the current view during a temporary outage. */
@@ -350,14 +361,16 @@ export default function Office() {
               ].map((n) => (
                 <React.Fragment key={n}>
                   {button(
-                    n === "Reviews"
-                      ? "Reviews & Reputation" +
+                    n === "Clients" && data.introductions?.length
+                      ? "Clients · " + data.introductions.length + " new"
+                      : n === "Reviews"
+                        ? "Reviews & Reputation" +
                           (data.feedback.some((f) => f.state === "New")
                             ? " •"
                             : "")
-                      : n === "Pricing"
-                        ? "Pricing & tracking"
-                        : n,
+                        : n === "Pricing"
+                          ? "Pricing & tracking"
+                          : n,
                     () => go(n),
                     page === n ? "pink" : "",
                   )}
@@ -519,6 +532,9 @@ export default function Office() {
                     value={query}
                     onChange={(e) => search(e.target.value)}
                   />
+                  {page === "Clients" && (
+                    <ZayaInbox {...{ data, busy, sync, go, matches }} />
+                  )}
                   {page === "Clients" ? (
                     data.clients.some((c) => matches(c.name, c.contact)) ? (
                       data.clients
@@ -539,7 +555,7 @@ export default function Office() {
                     ) : (
                       <p>
                         {query
-                          ? "No clients found."
+                          ? "No saved clients found."
                           : "Add a client to issue the first single-use discount."}
                       </p>
                     )

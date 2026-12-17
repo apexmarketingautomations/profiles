@@ -12,6 +12,7 @@ import {
   CheckCircle,
   ShareNetwork,
 } from "@phosphor-icons/react";
+import { bookingContact, rememberContact } from "./chatContact.js";
 import { useMenuPrices, formatPrice } from "./MenuPrice";
 import { optionFor, treatmentFor, treatmentSections } from "./treatments";
 import { services, owner, ownerNotice } from "./data";
@@ -64,7 +65,9 @@ export function DesignBooking({
   const token = useRef("");
   const [estimate, quote] = useState(null);
   const [programs, offer] = useState({});
-  const [guest, setGuest] = useState({ name: "", phone: "" });
+  const [guest, setGuest] = useState(
+    () => bookingContact() || { name: "", phone: "" },
+  );
   const galleryReturn = useRef(null);
   // A nested dialog can scroll its parent while restoring focus on phones.
   // Keep the visitor at the original offset, including on a short screen.
@@ -219,6 +222,7 @@ export function DesignBooking({
       } catch {
         /* The private link is always displayed. */
       }
+      rememberContact(null);
       setReceipt(result);
       go("done");
     } catch (err) {

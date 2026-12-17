@@ -172,25 +172,37 @@ async function office(req, env, notify) {
     const inbox = db.prepare(
       "SELECT id,source,tech,topic,rating,message,contact,created,state,notes,draft,version FROM feedback ORDER BY created DESC",
     );
+    const introductions = db.prepare(
+      "SELECT id,name,phone,created FROM salon_chat_contacts WHERE handled IS NULL AND NOT EXISTS(SELECT 1 FROM salon_clients WHERE salon_clients.id=salon_chat_contacts.id) ORDER BY created DESC LIMIT 100",
+    );
     if (new URL(req.url).searchParams.has("inbox")) {
-      const [rows] = await db.batch([inbox]);
-      return reply({ feedback: rows.results });
+      const [rows, leads] = await db.batch([inbox, introductions]);
+      return reply({ feedback: rows.results, introductions: leads.results });
     }
-    const [clients, passes, feedbackRows, invitations, settings, prices] =
-      await db.batch([
-        db.prepare("SELECT * FROM salon_clients ORDER BY updated DESC"),
-        db.prepare(
-          "SELECT code,client,title,kind,amount,service,expires,state,version,created,closed,feedback_id,subtotal,redeemed_service,checks,checked FROM salon_passes ORDER BY created DESC",
-        ),
-        inbox,
-        db.prepare("SELECT * FROM invitations ORDER BY created DESC"),
-        db.prepare("SELECT link FROM review_settings WHERE id=1"),
-        db.prepare(
-          "SELECT service,cents,version,updated,published FROM salon_prices ORDER BY service",
-        ),
-      ]);
+    const [
+      clients,
+      passes,
+      feedbackRows,
+      invitations,
+      settings,
+      prices,
+      leads,
+    ] = await db.batch([
+      db.prepare("SELECT * FROM salon_clients ORDER BY updated DESC"),
+      db.prepare(
+        "SELECT code,client,title,kind,amount,service,expires,state,version,created,closed,feedback_id,subtotal,redeemed_service,checks,checked FROM salon_passes ORDER BY created DESC",
+      ),
+      inbox,
+      db.prepare("SELECT * FROM invitations ORDER BY created DESC"),
+      db.prepare("SELECT link FROM review_settings WHERE id=1"),
+      db.prepare(
+        "SELECT service,cents,version,updated,published FROM salon_prices ORDER BY service",
+      ),
+      introductions,
+    ]);
     return reply({
       feedback: feedbackRows.results,
+      introductions: leads.results,
       aiDrafts: hasDrafts(env) && manager,
       canPrice: manager,
       prices: prices.results,
@@ -239,6 +251,25 @@ async function office(req, env, notify) {
       .prepare(sql)
       .bind(...args)
       .run();
+  if (action === "saveIntroduction" || action === "closeIntroduction") {
+    if (!validText(id, 36) || id.length !== 36)
+      return fail("Check this contact.");
+    if (action === "closeIntroduction") {
+      const result = await run(
+        "UPDATE salon_chat_contacts SET handled=? WHERE id=? AND handled IS NULL AND NOT EXISTS (SELECT 1 FROM salon_clients WHERE id=?)",
+        stamp,
+        id,
+        id,
+      );
+      return result.meta.changes ? reply({ ok: true }) : conflict();
+    }
+    const result = await run(
+      "INSERT OR IGNORE INTO salon_clients(id,name,contact,notes,updated) SELECT id,name,phone,'Introduced through Zaya. Verify contact details with the guest.',? FROM salon_chat_contacts WHERE id=? AND handled IS NULL",
+      stamp,
+      id,
+    );
+    return result.meta.changes ? reply({ id }) : conflict();
+  }
   if (action === "google") return addFeedback(db, data, stamp);
   if (action === "savePrice") {
     if (!manager) return fail("Only managers can change prices.", 403);

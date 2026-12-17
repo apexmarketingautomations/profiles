@@ -41,7 +41,7 @@ export const contact = {
   ],
   directions: `https://www.google.com/maps/dir/?api=1&destination=${destination}`,
   mapEmbed: `https://www.google.com/maps?q=${destination}&output=embed`,
-  facebook: "https://www.facebook.com/DowntownProfiles",
+  facebook: "https://www.facebook.com/share/19xfkGTTem/?mibextid=wwXlfr",
 };
 
 // Service names and groupings follow the salon's four public service pages.

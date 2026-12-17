@@ -9,6 +9,47 @@ export const languages = {
 };
 export const locales = { en: "en-US", es: "es-US", pt: "pt-BR", fr: "fr-FR" };
 const words = {
+  "Who am I planning for?": [
+    "¿Para quién es la cita?",
+    "Para quem é a visita?",
+    "Pour qui est le rendez-vous ?",
+  ],
+  "Contact details": ["Datos de contacto", "Dados de contato", "Coordonnées"],
+  "Your name": ["Tu nombre", "Seu nome", "Ton nom"],
+  "US phone number": [
+    "Teléfono de EE. UU.",
+    "Telefone dos EUA",
+    "Téléphone américain",
+  ],
+  "Share with Profiles Downtown for help with this visit and to prefill booking. No marketing texts.":
+    [
+      "Comparte tus datos con Profiles Downtown para planear la visita y completar la reserva. Sin mensajes promocionales.",
+      "Compartilhe seus dados com a Profiles Downtown para planejar a visita e preencher a reserva. Sem mensagens promocionais.",
+      "Partage tes coordonnées avec Profiles Downtown pour préparer ta visite et préremplir ta réservation. Aucun SMS publicitaire.",
+    ],
+  "Share with salon": [
+    "Compartir con el salón",
+    "Compartilhar com o salão",
+    "Partager avec le salon",
+  ],
+  "Saving…": ["Guardando…", "Salvando…", "Enregistrement…"],
+  "Enter your name and a 10-digit US number.": [
+    "Escribe tu nombre y un teléfono de EE. UU. de 10 dígitos.",
+    "Insira seu nome e um telefone dos EUA com 10 dígitos.",
+    "Indique ton nom et un numéro américain à 10 chiffres.",
+  ],
+  "Couldn’t save your details. Try again or skip for now.": [
+    "No pude guardar tus datos. Intenta de nuevo o salta este paso.",
+    "Não consegui salvar. Tente de novo ou pule esta etapa.",
+    "Impossible d’enregistrer tes coordonnées. Réessaie ou passe cette étape.",
+  ],
+  Thanks: ["Gracias", "Obrigada", "Merci"],
+  "Your details are ready for booking.": [
+    "Tus datos están listos para reservar.",
+    "Seus dados estão prontos para a reserva.",
+    "Tes coordonnées sont prêtes pour la réservation.",
+  ],
+  Skip: ["Omitir", "Pular", "Passer"],
   Prices: ["Precios", "Preços", "Tarifs"],
   "Randi-Jo · by request": [
     "Randi-Jo · a petición",

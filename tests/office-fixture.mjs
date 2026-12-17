@@ -47,6 +47,12 @@ export function fixture() {
       "utf8",
     ),
   );
+  sql.exec(
+    readFileSync(
+      new URL("../drizzle/0010_zaya_contacts.sql", import.meta.url),
+      "utf8",
+    ),
+  );
   const DB = {
     prepare(query) {
       const stmt = sql.prepare(query);
