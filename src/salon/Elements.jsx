@@ -12,6 +12,7 @@ import {
   Sparkle,
   MapPin,
   CalendarBlank,
+  LockKey,
 } from "@phosphor-icons/react";
 import { contact, services } from "./data";
 import photos from "./photos.json";
@@ -118,6 +119,14 @@ export function Logo() {
     </a>
   );
 }
+export function StaffLogin() {
+  return (
+    <a className="staff-login" href="/back-office/" rel="nofollow" target="_top">
+      <LockKey size={16} weight="bold" aria-hidden="true" />
+      Staff login
+    </a>
+  );
+}
 export function Header({ path, onDesign }) {
   const [open, setOpen] = useState(false);
   const [pinned, setPinned] = useState(false);
@@ -183,6 +192,7 @@ export function Header({ path, onDesign }) {
           onClose={() => setOpen(false)}
         >
           <Logo />
+          <StaffLogin />
           <nav aria-label="Mobile">{links(true)}</nav>
           <a className="text-link" href={contact.tel}>
             <Phone size={18} />
@@ -223,6 +233,7 @@ export function Footer() {
           </div>
           <div>
             <h2>Salon</h2>
+            <StaffLogin />
             {nav.slice(4).map(([n, p]) => (
               <a key={p} href={p}>
                 {n}
@@ -253,9 +264,8 @@ export function Footer() {
         </div>
         <small>
           Profiles Downtown · Fort Myers, FL ·{" "}
-          <a href="/requests">My appointment</a>
+          <a href="/requests">My appointment</a> ·{" "}
           <a href="/feedback/" rel="nofollow">Leave feedback</a>
-          <a href="/back-office/" rel="nofollow">Staff sign-in</a>
         </small>
       </div>
     </footer>

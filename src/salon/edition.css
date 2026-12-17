@@ -5,6 +5,57 @@
   background: #170b12;
   border-bottom: 1px solid #ff60ae33;
 }
+.concept-note .access-links {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2vw, 28px);
+  min-height: 46px;
+  white-space: nowrap;
+}
+.concept-note .staff-login,
+.mobile-nav .staff-login,
+.footer-grid a.staff-login:not(.brand) {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 5px 14px;
+  border: 1px solid #ff8bc2;
+  border-radius: 999px;
+  background: #351326;
+  color: #ffadd5;
+  font: 700 13px/1.4 Montserrat, sans-serif;
+  white-space: nowrap;
+}
+:is(.concept-note, .mobile-nav, .salon-footer) a.staff-login:is(:hover, :focus-visible) {
+  background: #ff8bc2;
+  color: #170b12;
+  text-decoration: none;
+}
+.mobile-nav .staff-login {
+  display: flex;
+  width: fit-content;
+  margin-top: 24px;
+  min-height: 44px;
+}
+@media (max-width: 680px) {
+  .concept-note .demo-explainer {
+    display: none;
+  }
+}
+@media (max-width: 460px) {
+  .concept-note .salon-location {
+    display: none;
+  }
+  .concept-note .access-links {
+    width: 100%;
+    justify-content: space-between;
+    min-height: 50px;
+  }
+  .concept-note .staff-login {
+    min-height: 40px;
+  }
+}
 .edition[data-route] > .mast {
   height: auto;
   margin: 0;

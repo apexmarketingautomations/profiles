@@ -47,6 +47,7 @@ test("Railway serves the studio pages, guest demo and seekable video", async () 
 
 test("Railway sends staff links to the authenticated origin", async () => {
   for (const path of [
+    "/back-office/",
     "/back-office/?reviews=1",
     "/back-office/?pricing=1",
     "/back-office/?stripe=1",

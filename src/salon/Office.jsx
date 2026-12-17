@@ -402,7 +402,7 @@ export default function Office() {
                 {auth === 403
                   ? "Account not authorized"
                   : auth === 401
-                    ? "Staff sign-in"
+                    ? "Staff login"
                     : busy
                       ? "Checking access…"
                       : "Connection unavailable"}
@@ -410,8 +410,9 @@ export default function Office() {
               {auth ? (
                 <>
                   <p>
-                    Only approved salon accounts can access client records and
-                    discounts.
+                    {auth === 403
+                      ? "Switch to the ChatGPT account approved by the salon."
+                      : "Sign in with the ChatGPT account approved by the salon to open the back office."}
                   </p>
                   <a
                     className="pink"

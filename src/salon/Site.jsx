@@ -14,6 +14,7 @@ import {
 import {
   Dialog,
   Header,
+  StaffLogin,
   Footer,
   MobileActions,
   BookLink,
@@ -887,19 +888,22 @@ function PublicSite({ path }) {
         <a className="skip" href="#main">
           Skip to main content
         </a>
-        <aside className="concept-note" aria-label="Direct booking">
+        <nav className="concept-note" aria-label="Appointments and staff access">
           <div className="wrap">
-            <span>
+            <span className="salon-location">
               Fort Myers, FL{" "}
               <span className="demo-explainer">
                 · Book directly with the salon
               </span>
             </span>
-            <a href={path === "/requests" ? "/book" : "/requests"}>
-              {path === "/requests" ? "Book a visit" : "My appointment"}
-            </a>
+            <div className="access-links">
+              <a href={path === "/requests" ? "/book" : "/requests"}>
+                {path === "/requests" ? "Book a visit" : "My appointment"}
+              </a>
+              <StaffLogin />
+            </div>
           </div>
-        </aside>
+        </nav>
         {designer ? (
           <Designer />
         ) : (

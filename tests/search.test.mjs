@@ -68,6 +68,26 @@ test("Sitemap, guide, canonical URLs and structured data describe the same publi
   assert.equal(descriptions.size, publicPages.length);
 });
 
+test("Staff login appears above the main navigation and in the salon footer", async () => {
+  for (const path of routes.filter(
+    (p) => !["/pilot", "/feedback", "/back-office", "/404"].includes(p),
+  )) {
+    const html = await read(
+      (path === "/" ? "" : path.slice(1) + "/") + "index.html",
+    );
+    const login =
+      /<a class="staff-login" href="\/back-office\/" rel="nofollow" target="_top">[^]*?Staff login<\/a>/;
+    const header = html.indexOf('<header class="mast"');
+    assert.ok(header > 0, path);
+    assert.match(html.slice(0, header), login, path);
+    assert.match(
+      html.slice(html.indexOf('<footer class="salon-footer"')),
+      login,
+      path,
+    );
+  }
+});
+
 test("Every published profile and original gallery image is reachable from the public site", async () => {
   const [home, team, owner, gallery, skin] = await Promise.all(
     ["", "team/", "team/randi-jo/", "gallery/", "services/skin/"].map((s) =>
