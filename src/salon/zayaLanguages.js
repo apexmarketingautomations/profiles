@@ -61,6 +61,7 @@ const words = {
     "Ondulations effet plage",
   ],
   "Ask Zaya": ["Pregúntale a Zaya", "Fale com a Zaya", "Parler à Zaya"],
+  Multilingual: ["Multilingüe", "Multilíngue", "Multilingue"],
   "AI beauty concierge": [
     "Asistente de belleza con IA",
     "Assistente de beleza com IA",

@@ -228,6 +228,7 @@ export default function Concierge({ path }) {
   ]
     .filter(Boolean)
     .join(". ");
+  const launcherLabel = [t("Ask Zaya"), t("Multilingual")].join(" · ");
   const links = current.links || [];
   const actions = current.options || services.map((g) => g.name);
   return (
@@ -235,12 +236,15 @@ export default function Concierge({ path }) {
       <button
         className="ask-profiles"
         onClick={() => launch(lang)}
-        aria-label={t("Ask Zaya")}
+        aria-label={launcherLabel}
         aria-haspopup="dialog"
-        title={t("Ask Zaya")}
+        title={launcherLabel}
       >
         {avatar}
-        <span>{t("Ask Zaya")}</span>
+        <span className="z-launch-copy">
+          <span>{t("Ask Zaya")}</span>
+          <small>{t("Multilingual")}</small>
+        </span>
         <ChatCircleDots weight="fill" size={21} />
       </button>
       {open && (
@@ -250,7 +254,9 @@ export default function Concierge({ path }) {
               {avatar}
               <div>
                 <b>Zaya</b>
-                <small>{t("AI beauty concierge")}</small>
+                <small>
+                  {t("AI beauty concierge")} · {t("Multilingual")}
+                </small>
               </div>
             </div>
             <div className="z-tools">
