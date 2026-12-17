@@ -1,12 +1,15 @@
 :root {
-  --pink: #ff3194;
+  /* Profiles Downtown's original base and primary colors. */
+  --black: oklch(13% 0.003 330);
+  --pink: oklch(65% 0.26 354);
+  --ink: #fffafd;
+  color-scheme: dark;
   --accent: #ff72b6;
-  --gold: #d8b98a;
   --glass: #121216bc;
   --sheet: #111113;
 }
 body {
-  background: #09090a;
+  background: var(--black);
 }
 html {
   scroll-padding-top: 100px;
@@ -29,10 +32,10 @@ html {
   height: 66px;
 }
 .overline:before {
-  background: var(--gold);
+  background: var(--accent);
 }
 .campaign-copy .overline {
-  color: #f2d7b9;
+  color: var(--accent);
 }
 .campaign-photos:after {
   background: linear-gradient(0deg, #09090ad9, transparent 29%);
@@ -74,7 +77,7 @@ html {
   border-radius: 3px;
 }
 .plate-caption span {
-  color: #f2d7b9;
+  color: var(--accent);
 }
 .cta:hover:not(.secondary) {
   box-shadow: 0 6px 28px #ff319429;
@@ -130,7 +133,7 @@ html {
   row-gap: 4px;
 }
 .artists article > div {
-  color: var(--gold);
+  color: var(--accent);
   font-size: 12px;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -140,12 +143,12 @@ html {
 }
 .visit-fields .visit-success {
   padding: 20px;
-  border: 1px solid #d8b98a66;
+  border: 1px solid #ff4ca666;
   background: #1b161a;
   border-radius: 12px;
 }
 .visit-success svg {
-  color: var(--gold);
+  color: var(--accent);
 }
 .visit-progress > div span.filled {
   background: var(--pink);

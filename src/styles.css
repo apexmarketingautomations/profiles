@@ -11,7 +11,6 @@
 }
 :root {
   color-scheme: dark;
-  --pink: #ff2495;
   --line: #343034;
   --paper: #faf7f8;
   --muted: #beb4b9;
@@ -126,11 +125,11 @@ header {
     border-color 0.144s;
 }
 .button {
-  background: #d90072;
-  color: white;
+  background: var(--pink);
+  color: var(--black);
 }
 .button:hover {
-  background: #be055f;
+  background: var(--accent);
 }
 .book {
   min-height: 41px;

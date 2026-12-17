@@ -59,14 +59,15 @@ async function card(h) {
   out.width = 800;
   out.height = 1100;
   const c = out.getContext("2d");
-  c.fillStyle = "#fff2ed";
+  c.fillStyle = "#080608";
   c.fillRect(0, 0, 800, 1100);
-  c.fillStyle = "#420e24";
+  c.fillStyle = "#ff62ac";
   c.font = "bold 23px sans-serif";
   c.fillText("PROFILES DOWNTOWN    /    HAIR STUDIO", 60, 65);
   c.drawImage(image, 60, 105, 680, 680);
   c.font = "italic 60px Georgia";
   c.fillText(cuts[h.cut], 60, 866, 680);
+  c.fillStyle = "#fffafd";
   c.font = "30px sans-serif";
   c.fillText(shadeName(h.color) + "   /   " + h.method, 60, 925, 680);
   c.font = "22px sans-serif";

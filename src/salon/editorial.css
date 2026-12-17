@@ -13,10 +13,6 @@
   font-display: swap;
 }
 :root {
-  --sheet: #101011;
-  --ink: #fbf8f6;
-  --pink: #ff3898;
-  --accent: #ff68ae;
   --body: #ccc6c9;
   --hairline: #ffffff2b;
   --face: Editorial, Georgia, serif;

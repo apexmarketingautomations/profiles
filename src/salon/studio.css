@@ -1,12 +1,6 @@
-.profile-page,
-.hair-entry,
-.hair-studio {
-  --plum: #420e24;
-  --rose: #ae164d;
-}
 .profile-page {
-  background: #fff2ed;
-  color: var(--plum);
+  background: var(--black);
+  color: var(--ink);
 }
 .profile-page > .wrap,
 .hair-entry {
@@ -33,21 +27,21 @@
 .profile-page .text-link svg,
 .owner-link,
 .profile-page strong {
-  color: var(--berry);
+  color: var(--accent);
 }
 .profile-page h1 {
   margin-bottom: 15px;
 }
 .profile-page .wrap p,
 .booking-page .stx p {
-  color: #53313d;
+  color: var(--body);
   margin-block: 14px;
 }
 .profile-page .cta {
   display: flex;
   width: fit-content;
-  background: var(--wine);
-  color: white;
+  background: var(--pink);
+  color: var(--black);
   border-radius: 30px;
   margin: 10px 0;
 }
@@ -269,7 +263,7 @@
   min-height: 36px;
 }
 .hair-range input {
-  accent-color: #ff3194;
+  accent-color: var(--pink);
   flex: 1;
   min-width: 0;
   margin-inline: 8px;
@@ -427,15 +421,15 @@
   gap: 8px;
   border-radius: 40px;
   padding: 13px 18px;
-  background: #571633;
-  color: #fff0f4;
-  border: 1px solid #ff9bbb;
+  background: #100c0f;
+  color: var(--accent);
+  border: 1px solid var(--pink);
   box-shadow: 0 5px 24px #2e031c42;
   font-size: 13px;
   font-weight: 650;
 }
 .ask-profiles:hover {
-  background: #96234d;
+  background: #361026;
 }
 .popup.concierge[open] {
   position: fixed;
@@ -445,13 +439,13 @@
   flex-direction: column;
   width: min(440px, 94vw);
   max-height: 88dvh;
-  background: #fff4ef;
-  color: #420e24;
+  background: var(--black);
+  color: var(--ink);
   overflow: hidden;
   border: 0;
 }
 .concierge header {
-  background: #480e26;
+  background: #1c0d15;
   color: #fff;
   padding: 22px 60px 20px 22px;
 }
@@ -474,7 +468,7 @@
 .said,
 .reply {
   border-radius: 16px 16px 16px 2px;
-  background: #f7dedf;
+  background: #211d21;
   padding: 12px 15px;
   margin-bottom: 10px;
   width: fit-content;
@@ -484,7 +478,7 @@
 .said {
   margin-left: auto;
   border-radius: 16px 16px 2px 16px;
-  background: #631b39;
+  background: #47132c;
   color: white;
 }
 .answers {
@@ -500,8 +494,8 @@
 }
 .answers button:is(:hover, [aria-pressed="true"]),
 .chat-log .cta {
-  background: #53152f;
-  color: white;
+  background: var(--pink);
+  color: var(--black);
 }
 .chat-log .cta {
   display: flex;
@@ -515,21 +509,21 @@
   justify-content: space-between;
   padding: 12px 18px;
   gap: 10px;
-  border-top: 1px solid #49172738;
+  border-top: 1px solid var(--rule, #ff66b14a);
 }
 .concierge form input {
   font: inherit;
-  color: #420e24;
-  background: white;
-  border: 1px solid #cba1ac;
+  color: var(--ink);
+  background: #171417;
+  border: 1px solid #ac6288;
   min-width: 0;
   flex: 1;
   padding: 12px;
   border-radius: 10px;
 }
 .concierge form button {
-  background: #56102e;
-  color: white;
+  background: var(--pink);
+  color: var(--black);
   border-radius: 50%;
   width: 44px;
   height: 44px;
@@ -542,7 +536,7 @@
   padding-block: 16px;
 }
 .concierge :focus-visible {
-  outline: 2px solid #c13876;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 @media (max-width: 950px) {
@@ -616,18 +610,30 @@
   }
 }
 @media (min-width: 951px) {
-  [data-route$="-designer"] .ask-profiles span {
-    display: none;
-  }
-  [data-route$="-designer"] .ask-profiles {
+  .ask-profiles {
     padding: 10px;
-    right: 5px;
+    right: 6px;
+    gap: 0;
+  }
+  .ask-profiles span {
+    white-space: nowrap;
+    overflow: hidden;
+    max-width: 0;
+  }
+  .ask-profiles:is(:hover, :focus-visible) span {
+    max-width: 10em;
+    margin-inline: 8px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .ask-profiles span {
+      transition: max-width var(--flow) var(--ease), margin var(--flow) var(--ease);
+    }
   }
 }
 
 .visit-questions {
-  background: #100d0f;
-  color: #fff2ed;
+  background: var(--black);
+  color: var(--ink);
   padding-block: clamp(45px, 6vw, 92px);
 }
 .visit-questions > .wrap {
@@ -641,10 +647,10 @@
   max-width: 9em;
 }
 .visit-questions details {
-  border-top: 1px solid #fff2ed38;
+  border-top: 1px solid #ff6cb63d;
 }
 .visit-questions details:last-child {
-  border-bottom: 1px solid #fff2ed38;
+  border-bottom: 1px solid #ff6cb63d;
 }
 .visit-questions summary {
   cursor: pointer;
@@ -679,7 +685,6 @@
   text-underline-offset: 3px;
 }
 .artist-index {
-  --accent: var(--berry);
   display: flex;
   align-items: center;
   justify-content: center;
