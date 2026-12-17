@@ -1,11 +1,12 @@
 import { MagneticLink } from "./Interactions";
-import React, { useEffect, useState, useRef } from "react";
 import {
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpRight,
-  Sparkle,
-} from "@phosphor-icons/react";
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from "motion/react";
+import React, { useEffect, useState, useRef } from "react";
+import { ArrowLeft, ArrowRight, ArrowUpRight } from "@phosphor-icons/react";
 import { Image } from "./Elements";
 import { presets } from "./presets";
 import { useSwipe } from "./gestures";
@@ -14,10 +15,10 @@ const chapters = [
   {
     image: "campaign",
     label: "Downtown Fort Myers, FL",
-    title: "Your beauty.",
-    accent: "Our passion.",
+    title: "Beauty,",
+    accent: "your way.",
     description:
-      "A full-service beauty salon on First Street. Custom nails, hair, skin and lashes, all in one place.",
+      "Custom nails, hair, skin and lashes in the heart of downtown Fort Myers.",
     cta: "Book a visit",
     url: "/book",
     secondary: "Design your nails",
@@ -28,15 +29,15 @@ const chapters = [
   {
     image: "brush",
     label: "The nail studio",
-    title: "Little details.",
-    accent: "All yours.",
+    title: "Nail art,",
+    accent: "all yours.",
     description:
       "Start with a manicure from our gallery. Choose a finish, add your initials and bring your idea to an artist.",
     cta: "Design your nails",
     url: "/nail-designer?inspiration=brush",
     secondary: "See the gallery",
     next: "/gallery",
-    caption: "Gilded brushstrokes",
+    caption: "Gilded tips",
     feature: "/nail-designer?inspiration=brush",
   },
   {
@@ -55,6 +56,13 @@ const chapters = [
   },
 ];
 export function Campaign() {
+  const cover = useRef(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: cover,
+    offset: ["start start", "end start"],
+  });
+  const shift = useTransform(scrollYProgress, [0, 1], [0, -44]);
   const [index, setIndex] = useState(0);
   const [last, setLast] = useState(null);
   const [ready, setReady] = useState(0);
@@ -81,7 +89,7 @@ export function Campaign() {
       key={i}
       ref={back ? undefined : frame}
       className={
-        "campaign-frame shot-" +
+        "cover-image shot-" +
         chapters[i].image +
         (back ? " retiring" : ready === i ? " revealed" : " waiting")
       }
@@ -102,7 +110,8 @@ export function Campaign() {
   );
   return (
     <section
-      className="campaign home-hero"
+      className="cover home-hero"
+      ref={cover}
       style={{ "--drift": direction * 1.5 + "%" }}
       onKeyDown={(e) => {
         if (e.key === "ArrowRight") move(1);
@@ -112,40 +121,68 @@ export function Campaign() {
       aria-roledescription="carousel"
       {...swipe}
     >
-      <div className="campaign-photos">
-        {last !== null &&
-          last !== index &&
-          ready !== index &&
-          paint(last, true)}
-        {paint(index)}
-      </div>
-      <div className="wrap campaign-body">
-        <div className="campaign-copy" key={index}>
+      <div className="wrap cover-grid">
+        <div className="cover-copy" key={index}>
           <div className="overline">{now.label}</div>
-          <h1 aria-live="polite" aria-atomic="true">
-            <span className="line">
-              <span>{now.title}</span>
-            </span>
-            <span className="line">
-              <em>{now.accent}</em>
-            </span>
+          <h1 aria-live="polite">
+            <span>{now.title}</span> <em>{now.accent}</em>
             <span className="sr-only">
               {" "}
               Profiles Downtown beauty salon in Fort Myers
             </span>
           </h1>
           <p>{now.description}</p>
-          <div className="campaign-choices">
+          <div className="cover-links">
             <MagneticLink href={now.url} className="cta">
               {now.cta}
-              <ArrowUpRight weight="bold" size={17} />
+              <ArrowUpRight size={18} weight="bold" />
             </MagneticLink>
-            <a className="editorial-link" href={now.next}>
-              {index === 0 ? <Sparkle weight="fill" size={17} /> : null}
+            <a href={now.next}>
               {now.secondary}
               <ArrowRight size={17} />
             </a>
           </div>
+        </div>
+        <div className="cover-art">
+          <div className="arch">
+            {last !== null &&
+              last !== index &&
+              ready !== index &&
+              paint(last, true)}
+            {paint(index)}
+            {failed && <span role="status">Photo unavailable</span>}
+          </div>
+          <svg className="orbit" viewBox="0 0 120 120" aria-hidden="true">
+            <defs>
+              <path
+                id="circle-type"
+                d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1 -88 0"
+              />
+            </defs>
+            <text>
+              <textPath href="#circle-type" textLength="275">
+                PROFILES DOWNTOWN ✦ FORT MYERS ✦{" "}
+              </textPath>
+            </text>
+            <path
+              fill="currentColor"
+              d="M60 25Q62 58 88 60Q62 62 60 95Q58 62 32 60Q58 58 60 25M81 34Q82 44 91 45Q82 46 81 56Q80 46 71 45Q80 44 81 34"
+            />
+          </svg>
+          <motion.a
+            className="snapshot"
+            style={{ y: reduce ? 0 : shift, rotate: -8 }}
+            key={now.feature}
+            href={now.feature}
+          >
+            <img
+              alt=""
+              src={"/salon/" + ["fuchsia", "brush", "window"][index] + ".webp"}
+            />
+            <span>
+              {now.caption} <ArrowUpRight size={16} />
+            </span>
+          </motion.a>
         </div>
         <div className="scene-controls">
           <button
@@ -183,18 +220,6 @@ export function Campaign() {
           </span>
           <span className="counter total">03</span>
         </div>
-        {!failed && (
-          <a className="look-callout" key={now.feature} href={now.feature}>
-            <span>{index < 2 ? "Try this look" : "Meet the owner"}</span>
-            <strong>{now.caption}</strong>
-            <ArrowUpRight size={19} />
-          </a>
-        )}
-        {failed && (
-          <span role="status" className="visually-sm">
-            Photo unavailable
-          </span>
-        )}
       </div>
     </section>
   );

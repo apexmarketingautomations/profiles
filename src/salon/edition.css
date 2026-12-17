@@ -1,0 +1,996 @@
+.edition {
+  --paper: #fff2ed;
+  --blush: #fbdde1;
+  --wine: #420e24;
+  --berry: #b61452;
+  --rule: #420e243d;
+}
+.edition .concept-note {
+  background: var(--wine);
+}
+.edition[data-route] > .mast {
+  height: auto;
+  margin: 0;
+  background: var(--paper);
+  color: var(--wine);
+  pointer-events: auto;
+  border-bottom: 1px solid var(--rule);
+}
+.edition[data-route] > .mast:before {
+  display: none;
+}
+.edition[data-route] .main-links a {
+  text-shadow: none;
+}
+.edition
+  .mast-inner
+  :is(
+    .brand small,
+    .nav-spark,
+    .main-links a:hover,
+    .main-links a[aria-current]
+  ) {
+  color: var(--berry);
+}
+.edition .mast-inner .small-menu {
+  background: none;
+  color: var(--wine);
+  border-color: var(--rule);
+}
+.edition .mast-inner .cta,
+.cover .cta,
+.feature-bio .cta,
+.booking-page > .booking-copy > .cta-row .cta {
+  background: var(--wine);
+  color: white;
+  min-height: 46px;
+  border-radius: 40px;
+  border: none;
+}
+.edition .mast-inner .cta:hover,
+.cover .cta:hover,
+.feature-bio .cta:hover {
+  background: var(--berry);
+}
+.edition
+  :is(.mast-inner, .cover, .cast, .booking-copy, .cast-link)
+  :focus-visible {
+  outline: 3px solid #b62562;
+  outline-offset: 3px;
+}
+.cover,
+.team,
+.cast-link,
+.booking-page {
+  background: var(--paper);
+  color: var(--wine);
+}
+.cover {
+  overflow: hidden;
+  touch-action: pan-y pinch-zoom;
+  background:
+    radial-gradient(ellipse at 73% 74%, #f6b6c540 10%, transparent 70%),
+    linear-gradient(120deg, #fff4ee, #fce0e3);
+}
+.cover-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: 51% 47%;
+  justify-content: space-between;
+  align-items: center;
+  padding: clamp(42px, 4vw, 78px) 0 clamp(50px, 4.6vw, 90px);
+}
+.cover-copy {
+  padding: 0 0 5vw 2%;
+  position: relative;
+}
+.cover .overline,
+.team .overline,
+.booking-copy > .overline,
+.cast-link .overline {
+  color: var(--berry);
+}
+.cover .overline:before,
+.team .overline:before,
+.cast-link .overline:before,
+.booking-copy > .overline:before {
+  background: var(--berry);
+}
+.cover-copy h1 {
+  font: 460 clamp(72px, 9.15vw, 161px)/0.95 var(--face);
+  letter-spacing: -0.073em;
+  margin: 0.21em 0 0.34em -0.035em;
+}
+.cover-copy h1 em,
+.cast h1 em,
+.booking-copy h1 em,
+.cast-link h2 em {
+  color: var(--berry);
+}
+.cover-copy h1 em {
+  display: block;
+  white-space: nowrap;
+  font-weight: 460;
+  position: relative;
+  width: fit-content;
+}
+.cover-copy h1 em:after {
+  content: "";
+  position: absolute;
+  bottom: -0.18em;
+  left: 39%;
+  width: 65%;
+  height: 0.12em;
+  border-top: 3px solid #e66087;
+  border-radius: 50%;
+  rotate: -4deg;
+}
+.cover .cover-copy p {
+  color: #553642;
+  max-width: 24em;
+  font-size: clamp(15px, 1.23vw, 21px);
+  line-height: 1.6;
+}
+.cover-links,
+.cover-links a {
+  display: flex;
+  align-items: center;
+  gap: 2.1vw;
+}
+.cover-links {
+  margin-top: 2vw;
+}
+.cover-links a {
+  font-size: clamp(13px, 1vw, 17px);
+  font-weight: 650;
+  gap: 12px;
+}
+.cover-links .cta {
+  min-height: 54px;
+  padding-inline: 26px;
+}
+.cover-links a:last-child {
+  border-bottom: 1px solid;
+  padding: 8px 0;
+}
+.cover-art {
+  position: relative;
+  width: 94%;
+  margin-left: auto;
+  aspect-ratio: 1.02;
+}
+.arch {
+  position: absolute;
+  inset: 0;
+  border-radius: 50% 50% 2px 2px;
+  overflow: hidden;
+  background: var(--wine);
+}
+.arch:after {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border-radius: inherit;
+  border: 1px solid #ffeed996;
+  pointer-events: none;
+}
+.cover-image,
+.cover-image img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 76% center;
+}
+.cover-image.waiting {
+  opacity: 0;
+}
+.cover-image:not(.shot-campaign) img {
+  object-position: center;
+}
+.orbit {
+  position: absolute;
+  width: 22%;
+  top: 3%;
+  right: 0;
+  color: var(--wine);
+  border-radius: 100%;
+  background: #ff97b8;
+  rotate: 12deg;
+  box-shadow: 0 8px 25px #40051c14;
+}
+.orbit text {
+  font:
+    650 9px Montserrat,
+    sans-serif;
+  letter-spacing: 1.5px;
+  fill: currentColor;
+}
+.snapshot,
+.fan a {
+  display: block;
+  background: #fffaf5;
+  color: var(--wine);
+  padding: 2%;
+  box-shadow: 0 12px 26px #460f262e;
+  transition: scale 0.3s;
+}
+.snapshot {
+  position: absolute;
+  bottom: 2%;
+  left: -16%;
+  width: 36%;
+}
+.snapshot:hover,
+.fan a:hover {
+  scale: 1.06;
+  z-index: 2;
+}
+.snapshot img,
+.fan img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.snapshot span,
+.fan span {
+  font:
+    700 clamp(16px, 1.65vw, 30px) InkScript,
+    cursive;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding-top: 6%;
+}
+.cover .scene-controls {
+  z-index: 2;
+  left: 1%;
+  bottom: 7%;
+  gap: 9px;
+}
+.cover .scene-controls button.round {
+  color: var(--wine);
+  border-color: var(--rule);
+}
+.cover .scene-controls button.round:hover {
+  background: var(--wine);
+  color: white;
+}
+.cover .scene-controls .filmstrip button[aria-pressed="true"] {
+  border-color: var(--berry);
+}
+.cover .scene-controls .bar {
+  background: var(--rule);
+}
+.cover .scene-controls .bar i {
+  background: var(--berry);
+}
+.cover .scene-controls .counter {
+  color: var(--wine);
+}
+.ribbon {
+  display: flex;
+  background: var(--wine);
+  color: var(--blush);
+  align-items: center;
+  justify-content: space-evenly;
+  padding-block: 1.5vw;
+}
+.ribbon a {
+  font: italic 460 clamp(22px, 2.6vw, 52px) var(--face);
+  letter-spacing: -0.04em;
+}
+.ribbon a:before {
+  content: "✦";
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 5vw;
+  font: normal 60% sans-serif;
+  color: #fb90ac;
+}
+.ribbon a:first-child:before {
+  display: none;
+}
+.ribbon a:hover {
+  color: white;
+}
+.edition .service-block {
+  border: 0;
+  background: #32101e;
+  width: 100%;
+  padding-inline: max(5.25%, (100% - 1580px)/2);
+}
+.edition .service-block em,
+.edition .portfolio em {
+  color: #ff93b7;
+}
+.menu-list {
+  border-top: 1px solid #ffffff42;
+}
+.menu-row {
+  display: grid;
+  grid-template-columns: 5% 15% 39% 1fr 6%;
+  align-items: center;
+  gap: 2%;
+  padding: 22px 0;
+  border-bottom: 1px solid #ffffff42;
+  position: relative;
+}
+.menu-row .menu-photo {
+  grid-column: 2;
+  position: static;
+  aspect-ratio: 1.62;
+  overflow: visible;
+  background: none;
+}
+.menu-row .menu-photo img {
+  position: static;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  aspect-ratio: 1.62;
+  object-fit: cover;
+  rotate: 0;
+  transition:
+    scale 0.35s,
+    rotate 0.35s;
+}
+.menu-row .folio {
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
+  color: #fa9cb9;
+}
+.menu-title {
+  display: contents;
+}
+.menu-title :is(h3, h2) {
+  font: 450 clamp(28px, 3.2vw, 62px)/1.12 var(--face);
+  letter-spacing: -0.045em;
+}
+.menu-title svg {
+  grid-column: 5;
+  grid-row: 1;
+  justify-self: end;
+  border: 1px solid #ffffff57;
+  border-radius: 50%;
+  padding: 12px;
+  width: 48px;
+  height: 48px;
+}
+.menu-row p {
+  grid-column: 4;
+  grid-row: 1;
+  font-size: clamp(13px, 1vw, 17px);
+  color: #ead3dc;
+}
+.menu-row:is(:hover, :focus-visible) img {
+  scale: 1.12;
+  rotate: -5deg;
+}
+.menu-row:is(:hover, :focus-visible) .menu-title {
+  color: #ff9bbd;
+}
+.menu-row:is(:hover, :focus-visible) svg {
+  background: #ff9bbd;
+  color: var(--wine);
+}
+.cast {
+  display: grid;
+  grid-template-columns: 46% 47%;
+  justify-content: space-between;
+  align-items: start;
+  padding-block: clamp(45px, 5vw, 95px);
+}
+.feature {
+  grid-column: 1;
+  grid-row: 1/3;
+  position: sticky;
+  top: 98px;
+}
+.feature-art {
+  position: relative;
+  width: 84%;
+  margin-inline: auto;
+}
+.feature-art .portrait {
+  display: block;
+  overflow: hidden;
+  border-radius: 48% 48% 0 0;
+  aspect-ratio: 1.04;
+}
+.feature-art img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center 47%;
+}
+.feature-art .portrait:after {
+  bottom: 18px;
+  right: 18px;
+  color: white;
+}
+.feature-art > span {
+  position: absolute;
+  left: -9%;
+  bottom: -0.21em;
+  font:
+    700 clamp(68px, 7vw, 125px)/1 InkScript,
+    cursive;
+  rotate: -10deg;
+  color: var(--berry);
+  -webkit-text-stroke: 0.095em var(--paper);
+  paint-order: stroke;
+  pointer-events: none;
+}
+.feature-bio {
+  width: 84%;
+  margin: 3.5vw auto 0;
+}
+.feature-bio p,
+.booking-page .booking-copy p {
+  color: #543340;
+  margin: 12px 0 20px;
+  max-width: 38em;
+}
+.cast-intro,
+.roster {
+  grid-column: 2;
+}
+.content .cast h1.display {
+  font-size: clamp(55px, 5.75vw, 108px);
+  margin: 16px 0 28px;
+  line-height: 0.98;
+}
+.cast .filters {
+  border: 0;
+  gap: 8px;
+  margin: 0 0 24px;
+}
+.cast .filters button {
+  border: 1px solid var(--rule);
+  color: var(--wine);
+  padding: 12px 16px;
+  border-radius: 28px;
+  box-shadow: none;
+}
+.cast .filters button[aria-pressed="true"] {
+  background: var(--wine);
+  color: white;
+}
+.roster button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 18px;
+  padding: 12px 6px;
+  border-top: 1px solid var(--rule);
+  text-align: left;
+  color: var(--wine);
+}
+.roster button:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+.roster img {
+  width: 55px;
+  height: 55px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.roster span {
+  font: 480 clamp(28px, 2.6vw, 50px) var(--face);
+  letter-spacing: -0.04em;
+}
+.roster small {
+  margin-left: auto;
+  font-size: 12px;
+}
+.roster button:is([aria-pressed="true"], :hover) {
+  color: var(--berry);
+  background: #ffdee1;
+}
+.roster button[aria-pressed="true"] span {
+  font-style: italic;
+}
+.cast-link {
+  overflow: hidden;
+  background: var(--blush);
+}
+.cast-link > .wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 7vw;
+}
+.cast-link h2.display {
+  font-size: 5vw;
+  margin-block: 18px;
+}
+.cast-link .text-link,
+.booking-copy > .cta-row .text-link {
+  color: var(--wine);
+}
+.fan {
+  display: flex;
+  width: 49%;
+  align-items: center;
+}
+.fan a {
+  width: 37%;
+  rotate: -9deg;
+}
+.fan a:nth-child(2) {
+  rotate: 4deg;
+  margin-inline: -6%;
+  z-index: 1;
+  translate: 0 -8%;
+}
+.fan a:last-child {
+  rotate: 12deg;
+}
+.fan img {
+  aspect-ratio: 0.8;
+}
+.edition .booking-page {
+  width: 100%;
+  padding-inline: 6%;
+  grid-template-columns: 43% 50%;
+  gap: 7%;
+}
+.booking-page > img {
+  border-radius: 50% 50% 0 0;
+  max-height: 72vh;
+  object-fit: cover;
+}
+.booking-copy > .booking-entry {
+  border-color: var(--rule);
+}
+.booking-copy .booking-entry .cta {
+  background: transparent;
+  color: var(--wine);
+  border-color: var(--wine);
+}
+.booking-copy .preference {
+  color: var(--berry);
+}
+.edition .portfolio .photo-grid {
+  grid-template-columns: repeat(12, 1fr);
+  align-items: center;
+  gap: 2vw;
+}
+.edition .portfolio .print {
+  grid-column: span 3;
+  margin: 0;
+}
+.edition .portfolio .print:nth-child(4n + 1) {
+  grid-column: span 4;
+}
+.edition .portfolio .print:nth-child(4n + 2) {
+  grid-column: span 2;
+}
+.edition .portfolio .print:nth-child(4n + 3) {
+  margin-top: 5vw;
+}
+.edition .portfolio .print:nth-child(4n + 1) .photo-frame {
+  aspect-ratio: 1;
+}
+.edition .portfolio .print:nth-child(4n + 2) .photo-frame {
+  aspect-ratio: 0.68;
+  border-radius: 50% 50% 0 0;
+}
+.edition .portfolio .shot-title {
+  font: 450 clamp(19px, 1.7vw, 34px) var(--face);
+  letter-spacing: -0.03em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes coverRise {
+    from {
+      transform: translateY(22px);
+      opacity: 0.35;
+    }
+  }
+  @keyframes ink {
+    from {
+      scale: 0 1;
+    }
+  }
+  .cover-copy > *,
+  .feature-bio {
+    animation: coverRise 0.65s var(--ease) backwards;
+  }
+  .cover-copy h1 em:after {
+    animation: ink 0.6s 0.35s backwards;
+    transform-origin: left;
+  }
+  .cover-image.revealed img {
+    animation:
+      settle 7s var(--ease) both,
+      enter-soft 0.42s var(--ease);
+  }
+  .roster button {
+    transition:
+      background 0.25s,
+      padding 0.3s;
+  }
+  .roster button[aria-pressed="true"] {
+    padding-inline: 15px;
+  }
+}
+.menu-row .menu-photo {
+  min-width: 0;
+  width: 100%;
+  height: auto;
+}
+.menu-row .menu-photo img {
+  display: block;
+  height: auto;
+}
+.fan img {
+  height: auto;
+}
+.cover .scene-controls .counter {
+  color: var(--wine);
+}
+.edition .cast-link .text-link svg,
+.booking-copy .text-link svg,
+.booking-copy .booking-entry .cta svg {
+  color: var(--berry);
+}
+.edition .cast .roster img {
+  object-position: center 45%;
+}
+.edition .menu-panel .menu-shot {
+  border-radius: 46% 46% 0 0;
+}
+.edition .portfolio .print:only-child {
+  grid-column: span 5;
+}
+.edition .menu-row {
+  gap: 2%;
+  grid-template-columns: 4% 15% 35% 1fr 6%;
+}
+@media (min-width: 741px) and (max-width: 1100px) {
+  .cover-grid {
+    padding: 46px 0 60px;
+  }
+  .cover-copy h1 {
+    font-size: 8.6vw;
+  }
+  .cover-copy {
+    padding: 0 0 50px;
+  }
+  .cover-copy p {
+    width: 86%;
+  }
+  .cover .scene-controls {
+    bottom: 5%;
+  }
+  .cover-links .cta {
+    padding: 0 15px;
+    min-height: 46px;
+  }
+  .cover-links a {
+    gap: 6px;
+    font-size: 12px;
+  }
+  .roster small {
+    max-width: 90px;
+  }
+  .roster button {
+    gap: 10px;
+  }
+  .cast .filters button {
+    padding: 11px;
+    font-size: 12px;
+  }
+  .cast .filters {
+    gap: 5px;
+  }
+  .feature-bio {
+    margin-top: 42px;
+  }
+  .cast {
+    grid-template-columns: 46% 50%;
+  }
+  .menu-title svg {
+    padding: 8px;
+    width: 36px;
+    height: 36px;
+  }
+}
+@media (max-width: 740px) {
+  .cover-grid {
+    display: flex;
+    flex-direction: column;
+    padding: 24px 0 16px;
+  }
+  .cover-copy {
+    display: contents;
+  }
+  .cover-copy .overline {
+    font-size: 9px;
+    gap: 8px;
+    letter-spacing: 0.16em;
+  }
+  .cover-copy h1 {
+    font-size: clamp(40px, 12.15vw, 78px);
+    margin: 13px 0 25px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .cover-copy h1 em {
+    display: inline-block;
+    margin-left: 0.05em;
+  }
+  .cover-copy h1 em:after {
+    border-width: 2px;
+  }
+  .cover-art {
+    order: 1;
+    width: 79%;
+    max-width: 385px;
+    aspect-ratio: 1.16;
+    margin: 0 0 0 7%;
+  }
+  .cover-image img {
+    object-position: 78% center;
+  }
+  .arch:after {
+    inset: 6px;
+  }
+  .orbit {
+    width: 24%;
+    right: -5%;
+  }
+  .snapshot {
+    left: -13%;
+    width: 37%;
+    bottom: 0;
+  }
+  .snapshot span {
+    font-size: clamp(12px, 3.5vw, 18px);
+  }
+  .snapshot svg {
+    width: 12px;
+  }
+  .cover .scene-controls {
+    order: 2;
+    position: static;
+    margin: 14px 0 8px;
+    gap: 12px;
+  }
+  .cover .scene-controls .bar {
+    width: 84px;
+  }
+  .cover .scene-controls button.round {
+    width: 40px;
+    height: 40px;
+  }
+  .cover-copy p {
+    order: 3;
+    text-align: center;
+    font-size: 14px;
+    max-width: 25em;
+  }
+  .cover-links {
+    order: 4;
+    gap: 18px;
+    margin: 16px 0 10px;
+  }
+  .cover-links a {
+    gap: 6px;
+    font-size: 12px;
+  }
+  .cover-links .cta {
+    padding: 0 16px;
+    min-height: 46px;
+  }
+  .ribbon {
+    padding: 15px 1%;
+  }
+  .ribbon a {
+    font-size: clamp(15px, 4.55vw, 26px);
+  }
+  .ribbon a:before {
+    margin-right: 2vw;
+  }
+  .cast {
+    display: flex;
+    flex-direction: column;
+    padding-block: 30px 48px;
+  }
+  .cast-intro,
+  .feature,
+  .roster {
+    width: 100%;
+  }
+  .content .cast h1.display {
+    font-size: 11.6vw;
+    margin: 10px 0 20px;
+  }
+  .cast .filters button {
+    font-size: 12px;
+    padding: 10px 13px;
+  }
+  .cast .filters {
+    margin-bottom: 14px;
+    gap: 5px;
+  }
+  .roster {
+    order: 1;
+    display: flex;
+    overflow: auto;
+    gap: 12px;
+    scrollbar-width: thin;
+    padding-bottom: 8px;
+    scroll-snap-type: x proximity;
+  }
+  .cast .roster button,
+  .cast .roster button[aria-pressed="true"] {
+    padding: 4px 0;
+    flex: 0 0 57px;
+    gap: 5px;
+    flex-direction: column;
+    border: none;
+    background: none;
+    scroll-snap-align: start;
+  }
+  .roster button[aria-pressed="true"] img {
+    outline: 2px solid var(--berry);
+    outline-offset: 2px;
+  }
+  .roster button img {
+    width: 48px;
+    height: 48px;
+  }
+  .roster button span {
+    font:
+      600 12px Montserrat,
+      sans-serif;
+  }
+  .roster small,
+  .roster svg {
+    display: none;
+  }
+  .feature {
+    order: 2;
+    position: relative;
+    top: 0;
+    margin-top: 12px;
+  }
+  .feature-art {
+    max-width: 365px;
+    width: 88%;
+  }
+  .feature-art .portrait {
+    aspect-ratio: 1.18;
+  }
+  .feature-art > span {
+    font-size: clamp(46px, 14vw, 76px);
+  }
+  .feature-bio {
+    width: 88%;
+    margin: 32px auto 0;
+  }
+  .feature-bio p {
+    font-size: 14px;
+    margin: 10px 0 14px;
+  }
+  .edition .menu-row {
+    grid-template-columns: 24% 1fr 34px;
+    gap: 6px 12px;
+    padding: 18px 0;
+  }
+  .menu-row .menu-photo {
+    grid-area: 1/1/3;
+    aspect-ratio: 0.7;
+  }
+  .menu-row .menu-photo img {
+    height: 100%;
+    aspect-ratio: 0.7;
+  }
+  .menu-row .folio {
+    display: none;
+  }
+  .menu-title :is(h3, h2) {
+    font-size: clamp(22px, 5.8vw, 34px);
+    grid-area: 1/2;
+  }
+  .menu-title svg {
+    grid-area: 1/3;
+    width: 33px;
+    height: 33px;
+    padding: 7px;
+  }
+  .menu-row p {
+    grid-area: 2/2/3/4;
+    font-size: 12px;
+    line-height: 1.55;
+  }
+  .cast-link > .wrap {
+    flex-direction: column;
+    text-align: center;
+    gap: 45px;
+    padding-block: 48px 68px;
+  }
+  .cast-link .overline {
+    justify-content: center;
+  }
+  .cast-link h2.display {
+    font-size: 10vw;
+  }
+  .fan {
+    width: 92%;
+  }
+  .edition .portfolio .photo-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 24px 12px;
+  }
+  .edition .portfolio .photo-grid .print:nth-child(n) {
+    grid-column: span 1;
+    margin: 0;
+  }
+  .edition .portfolio .print:nth-child(even) {
+    translate: 0 14px;
+  }
+  .edition .portfolio .photo-grid .print .photo-frame {
+    aspect-ratio: 0.8;
+  }
+  .edition .booking-page {
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+    padding-top: 26px;
+  }
+  .edition .booking-page > img {
+    display: block;
+    width: 90%;
+    height: clamp(230px, 36dvh, 440px);
+    object-position: 50% 45%;
+    order: 1;
+  }
+}
+@media (max-width: 380px) {
+  .cast .filters button {
+    padding: 10px;
+    font-size: 11px;
+  }
+  .cover-links {
+    gap: 10px;
+  }
+  .cover-links .cta {
+    padding: 0 12px;
+  }
+  .cover-links a {
+    font-size: 11px;
+  }
+}
+.edition .content .service-block .menu-row p {
+  color: #efdce3;
+}
+.edition .menu-row:focus-visible {
+  outline: 2px solid white;
+}
+@media (min-width: 741px) {
+  .cast:has(.roster button:only-child) {
+    grid-template-rows: auto 1fr;
+  }
+}
+@media (max-width: 740px) {
+  .edition .booking-page .booking-copy {
+    width: 100%;
+  }
+  .edition .booking-page .booking-copy .cta-row {
+    flex-wrap: wrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .edition .menu-row .menu-photo img,
+  .fan a,
+  .snapshot {
+    transition: none;
+  }
+}

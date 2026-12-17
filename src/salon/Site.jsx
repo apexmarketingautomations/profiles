@@ -59,14 +59,10 @@ function Services({ home = false }) {
           .
         </p>
       )}
-      <div className="services-grid">
+      <div className="menu-list">
         {services.map((s, i) => (
-          <a
-            className={"service-tile service-" + s.id}
-            href={s.path}
-            key={s.id}
-          >
-            <div className="tile-image">
+          <a className={"menu-row service-" + s.id} href={s.path} key={s.id}>
+            <div className="menu-photo">
               <span className="folio" aria-hidden="true">
                 0{i + 1}
               </span>
@@ -79,11 +75,11 @@ function Services({ home = false }) {
                 alt=""
               />
             </div>
-            <div className="tile-details">
+            <div className="menu-title">
               {home ? <h3>{s.name}</h3> : <h2>{s.name}</h2>}
               <ArrowUpRight weight="bold" size={21} />
             </div>
-            {!home && <p>{s.description}</p>}
+            <p>{s.description}</p>
           </a>
         ))}
       </div>
@@ -177,9 +173,12 @@ function ServicePage({ service: s }) {
   );
 }
 function Team() {
+  const [selected, setSelected] = useState(team[0].id);
   const [profile, setProfile] = useState(null);
   const [area, setArea] = useState("all");
   useEffect(() => {
+    if (team.some((p) => p.id === location.hash.slice(1)))
+      setSelected(location.hash.slice(1));
     if (
       new URLSearchParams(location.search).get("service") === "nails" &&
       !location.hash
@@ -189,36 +188,38 @@ function Team() {
   const filtered = team.filter(
     (p) => area === "all" || p.services.includes(area),
   );
+  const person = filtered.find((p) => p.id === selected) || filtered[0];
   return (
-    <section className="wrap section-space team">
-      <div className="section-head">
-        <h1 className="display">
-          Meet the <em>team.</em>
-        </h1>
-        <TextLink href="/about">Our story</TextLink>
-      </div>
-      <div className="filters" role="group" aria-label="Specialty">
-        {[
-          ["all", "All artists"],
-          ["nails", "Nails"],
-          ["skin", "Skin & lashes"],
-        ].map(([id, label]) => (
-          <button
-            key={id}
-            aria-pressed={area === id}
-            onClick={() => setArea(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <div className="artists">
-        {filtered.map((person, i) => (
-          <motion.article
-            layout="position"
-            transition={fluid}
+    <section className="team">
+      <div className="wrap cast">
+        <div className="cast-intro">
+          <div className="overline">Profiles Downtown · Fort Myers</div>
+          <h1 className="display">
+            Meet the <em>artists.</em>
+          </h1>
+          <div className="filters" role="group" aria-label="Specialty">
+            {[
+              ["all", "All artists"],
+              ["nails", "Nails"],
+              ["skin", "Skin & lashes"],
+            ].map(([id, label]) => (
+              <button
+                key={id}
+                aria-pressed={area === id}
+                onClick={() => setArea(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="feature">
+          <motion.div
             key={person.id}
-            id={person.id}
+            className="feature-art"
+            initial={{ opacity: 0.75 }}
+            animate={{ opacity: 1 }}
+            transition={fluid}
           >
             <button
               className="portrait"
@@ -228,22 +229,40 @@ function Team() {
             >
               <Image
                 id={person.id}
-                urgent={i === 0}
-                sizes="(max-width:540px) 90vw, (max-width:850px) 45vw, 23vw"
+                urgent
+                sizes="(max-width:740px) 88vw, 42vw"
               />
             </button>
-            <h2>{person.name}</h2>
-            <div>{person.role}</div>
+            <span aria-hidden="true">{person.name}</span>
+          </motion.div>
+          <div className="feature-bio" aria-live="polite">
+            <div className="overline">{person.role}</div>
             <p>{person.bio}</p>
-            <TextLink
+            <BookLink
               href={
                 "/book?artist=" + person.id + "&service=" + person.services[0]
               }
             >
               Book with {person.name}
-            </TextLink>
-          </motion.article>
-        ))}
+            </BookLink>
+          </div>
+        </div>
+        <div className="roster" role="group" aria-label="Choose your artist">
+          {filtered.map((p) => (
+            <motion.button
+              key={p.id}
+              layout="position"
+              transition={fluid}
+              aria-pressed={person.id === p.id}
+              onClick={() => setSelected(p.id)}
+            >
+              <Image id={p.id} sizes="64px" alt="" />
+              <span>{p.name}</span>
+              <small>{p.role}</small>
+              <ArrowUpRight size={20} />
+            </motion.button>
+          ))}
+        </div>
       </div>
       {profile && (
         <Dialog
@@ -420,10 +439,10 @@ function Booking() {
   return (
     <section className="wrap duo story section-space booking-page">
       <Image id="salon" urgent />
-      <div>
-        <div className="eyebrow">Booking demo</div>
+      <div className="booking-copy">
+        <div className="overline">Booking demo</div>
         <h1 className="display">
-          Book a <em>visit.</em>
+          Your <em>visit.</em>
         </h1>
         {service && (
           <div className="preference">
@@ -432,8 +451,8 @@ function Booking() {
           </div>
         )}
         <p>
-          Choose a service, an artist and a time. This preview uses a sample
-          guest and calendar. Nothing is sent to the salon.
+          Try the booking process with a sample guest and calendar. Nothing is
+          sent to the salon.
         </p>
         <div className="cta-row">
           <button
@@ -522,9 +541,41 @@ function Page({ path }) {
       return (
         <>
           <Campaign />
+          <nav aria-label="Explore the salon" className="ribbon">
+            {[
+              ["Nail art", "/services/nails"],
+              ["Hair", "/services/hair"],
+              ["Skin", "/services/skin"],
+              ["Lashes", "/services/lashes"],
+              ["Our artists", "/team"],
+            ].map(([label, url]) => (
+              <a key={url} href={url}>
+                {label}
+              </a>
+            ))}
+          </nav>
           <TryOn />
           <Services home />
           <Gallery mode="home" />
+          <section className="cast-link">
+            <div className="wrap">
+              <div>
+                <div className="overline">Behind the chair</div>
+                <h2 className="display">
+                  Meet the <em>artists.</em>
+                </h2>
+                <TextLink href="/team">Explore the team</TextLink>
+              </div>
+              <div className="fan">
+                {[team[1], team[2], team[3]].map((p) => (
+                  <a key={p.id} href={"/team#" + p.id}>
+                    <Image id={p.id} sizes="300px" alt={p.name} />
+                    <span>{p.name}</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          </section>
           <VisitBand />
         </>
       );
@@ -575,7 +626,10 @@ export function Site({ path }) {
   const quick = !designer && !["/book", "/requests", "/contact"].includes(path);
   return (
     <MotionConfig reducedMotion="user">
-      <div data-route={path} className={quick ? "has-quick" : ""}>
+      <div
+        data-route={path}
+        className={(quick ? "has-quick " : "") + (designer ? "" : "edition")}
+      >
         <a className="skip" href="#main">
           Skip to main content
         </a>

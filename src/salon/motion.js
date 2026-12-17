@@ -43,7 +43,7 @@ export function enterSections(root = document) {
   root.addEventListener("focusin", focus);
   root
     .querySelectorAll(
-      "[data-reveal],.services-grid,.photo-grid,.visit-band .wrap,.artists",
+      "[data-reveal],.menu-list,.photo-grid,.visit-band .wrap,.fan",
     )
     .forEach((e) => {
       if (e.getBoundingClientRect().top > innerHeight * 0.94)

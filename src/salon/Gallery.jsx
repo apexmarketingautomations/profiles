@@ -129,7 +129,7 @@ export default function Gallery({ mode = "gallery" }) {
                 <Image
                   id={id}
                   urgent={full && i === 0}
-                  sizes="(max-width:700px) 45vw, 24vw"
+                  sizes="(max-width:700px) 45vw, 32vw"
                 />
                 <span>
                   <ArrowsOutSimple size={18} />
