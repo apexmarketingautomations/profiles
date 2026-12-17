@@ -37,17 +37,17 @@ test("Profiles keep correct providers and booking destination", () => {
   assert.equal(profiles.length, 9);
   for (const p of profiles) {
     assert.equal(p.photo, p.id === "randi-jo" ? "owner" : p.id);
-    assert.equal(interpret("haircut with " + p.name).state.artist, "");
+    assert.equal(
+      interpret("haircut with " + p.name).state.artist,
+      p.requestOnly ? "Randi-Jo" : "",
+    );
     assert.equal(
       interpret("pedicure with " + p.name).state.artist,
-      p.services.includes("nails") ? p.name : "",
+      p.services.includes("nails") || p.requestOnly ? p.name : "",
     );
   }
   assert.equal(interpret("lashes with Sarah").state.artist, "Sarah");
-  assert.equal(
-    officialBooking,
-    "/book/",
-  );
+  assert.equal(officialBooking, "/book/");
 });
 test("Guided choices carry artist, date, time and finish", () => {
   const day = daysFor()[0];

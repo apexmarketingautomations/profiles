@@ -26,7 +26,7 @@ import {
 } from "./zayaLanguages.js";
 import { ZayaVoice } from "./ZayaVoice";
 import { wantsCalendar, whenRequested } from "./zayaSchedule.js";
-import { services } from "./data";
+import { owner, services } from "./data";
 import { prettyTime } from "./schedule";
 
 import { sitesOrigin } from "./host";
@@ -46,7 +46,7 @@ function studioInfo() {
 }
 function welcome(path, lang, studio) {
   const step = greeting(path, studio);
-  return { ...localize({ ...step, kind: "welcome" }, lang), lang };
+  return { ...localize({ ...step, kind: step.kind || "welcome" }, lang), lang };
 }
 
 export default function Concierge({ path }) {
@@ -83,6 +83,7 @@ export default function Concierge({ path }) {
   const canTry = designer && current.design?.startsWith(path);
   const offer =
     current.book &&
+    state.artist !== owner.name &&
     !current.conflict &&
     !current.pricingOnly &&
     (!current.lookup || current.slots?.length) &&

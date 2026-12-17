@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { artists } from "./ledger";
+import { deskArtists as artists } from "./ledger";
 const scope = "/back-office/";
 const script = scope + "artist-push.js";
 const supported = () =>

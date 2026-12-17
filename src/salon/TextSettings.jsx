@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { artists } from "./ledger";
+import { deskArtists as artists } from "./ledger";
 import "./texts.css";
 import { guide, textWebhook, helpReply } from "./telnyxGuide.js";
 import { railwayOrigin } from "./host.js";

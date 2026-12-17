@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { CaretDown, CheckCircle, CalendarBlank } from "@phosphor-icons/react";
 import { cuts, portrait, tileStyle } from "./hair";
-import { services } from "./data";
+import { services, owner } from "./data";
 import { presets } from "./presets";
 import { ZayaCalendar } from "./ZayaCalendar";
-import { artistsFor, durationFor } from "./schedule";
+import { requestArtistsFor, durationFor } from "./schedule";
 import { findOpenings } from "./zayaSchedule";
 import { label } from "./zayaLanguages";
 
@@ -189,7 +189,7 @@ export function ZayaChoices({
       event.currentTarget.scrollIntoView({ block: "nearest" });
   }
   const service = state.service;
-  const roster = service ? artistsFor(service).filter((p) => p.id) : [];
+  const roster = service ? requestArtistsFor(service).filter((p) => p.id) : [];
   const chips = (items, photo = false) => (
     <div className={"answers" + (photo ? " z-picks" : "")}>
       {items.map((name) => (
@@ -201,7 +201,7 @@ export function ZayaChoices({
           onClick={() => ask(name)}
         >
           {photo && <Thumb name={name} />}
-          {t(name)}
+          {name === owner.name ? t("Randi-Jo · by request") : t(name)}
         </button>
       ))}
     </div>
@@ -229,7 +229,7 @@ export function ZayaChoices({
               target={url.startsWith("https") ? "_blank" : undefined}
               rel="noreferrer"
             >
-              {t(name)}
+              {name === owner.name ? t("Randi-Jo · by request") : t(name)}
             </a>
           ))}
         </div>
@@ -305,7 +305,13 @@ export function NextStep({ turn, lang, ask, designer }) {
     <div className="z-primary">
       <button className="cta" onClick={() => ask("Find an opening")}>
         <CalendarBlank size={19} />
-        {t(currentLook ? "Find times for my look" : "Find an opening")}
+        {t(
+          turn.state.artist === owner.name
+            ? "Choose a preferred time"
+            : currentLook
+              ? "Find times for my look"
+              : "Find an opening",
+        )}
       </button>
     </div>
   );

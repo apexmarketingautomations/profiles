@@ -24,7 +24,6 @@
 .profile-page .text-link,
 .profile-name,
 .profile-page .text-link svg,
-.owner-link,
 .profile-page strong {
   color: var(--accent);
 }
@@ -46,7 +45,6 @@
 .profile-page .text-link {
   margin-top: 12px;
 }
-.owner-link,
 .profile-name {
   display: flex;
   align-items: center;
@@ -55,16 +53,53 @@
   font-size: 14px;
   padding-bottom: 20px;
 }
-.owner-link {
+.facial-guide {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2rem;
+  padding-block: 2.5rem;
   border-top: 1px solid var(--rule);
-  padding-block: 24px;
-  justify-content: center;
 }
-.owner-link img {
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  object-fit: cover;
+.facial-guide img {
+  width: min(100%, 360px);
+  height: auto;
+  border-radius: 20px;
+}
+.facial-guide div {
+  flex: 1 1 280px;
+}
+.facial-guide h2 {
+  font: 450 clamp(2rem, 4vw, 4rem) var(--face);
+  margin: 0.5rem 0;
+}
+.facial-guide p {
+  max-width: 36em;
+  margin-bottom: 1.25rem;
+}
+.cast-link .owner-intro {
+  max-width: 34em;
+  color: var(--body);
+  margin: 0 0 1.25rem;
+}
+.cast-link > nav.artist-index {
+  flex-direction: row;
+  gap: 10px 24px;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  padding-block: 1.5rem;
+  border-block-start: 1px solid var(--rule);
+}
+.cast-link .owner-intro + .cta-row {
+  flex-wrap: wrap;
+}
+.cast-link > div.wrap > div:first-child {
+  max-width: 48%;
+}
+@media (max-width: 740px) {
+  .cast-link > div.wrap > div:first-child {
+    max-width: 100%;
+  }
 }
 .hair-entry {
   border-top: 1px solid var(--hairline);
@@ -709,10 +744,14 @@
     padding: 3px 7px 5px;
     border-radius: 18px;
   }
-  :is([data-route="/nail-designer"], [data-route="/hair-designer"]) .z-launch-copy span {
+  :is([data-route="/nail-designer"], [data-route="/hair-designer"])
+    .z-launch-copy
+    span {
     display: none;
   }
-  :is([data-route="/nail-designer"], [data-route="/hair-designer"]) .ask-profiles .z-avatar {
+  :is([data-route="/nail-designer"], [data-route="/hair-designer"])
+    .ask-profiles
+    .z-avatar {
     width: 30px;
     height: 30px;
   }
@@ -999,13 +1038,35 @@
 .z-edits .answers {
   margin: 4px 0;
 }
-.concierge .chat-log [data-latest]:focus {outline:none;}
-.concierge .z-advice:last-child {margin:0;}
-.z-edits .answers button {text-decoration:none;}
-.z-picks button:last-child:nth-child(odd) {grid-column:1/-1;justify-content:center;}
-.concierge .answers button:is(:hover,:focus-visible){background:#511a35;color:#fff6fb;border-color:#ffabcb;}
-.visit-fields .z-separate {margin:0 0 14px;border-left:2px solid #ec73ab;padding-left:10px;}
-.z-proof{padding:28px 12px;color:#f9cbdf;background:#24131d;border-radius:14px;}
+.concierge .chat-log [data-latest]:focus {
+  outline: none;
+}
+.concierge .z-advice:last-child {
+  margin: 0;
+}
+.z-edits .answers button {
+  text-decoration: none;
+}
+.z-picks button:last-child:nth-child(odd) {
+  grid-column: 1/-1;
+  justify-content: center;
+}
+.concierge .answers button:is(:hover, :focus-visible) {
+  background: #511a35;
+  color: #fff6fb;
+  border-color: #ffabcb;
+}
+.visit-fields .z-separate {
+  margin: 0 0 14px;
+  border-left: 2px solid #ec73ab;
+  padding-left: 10px;
+}
+.z-proof {
+  padding: 28px 12px;
+  color: #f9cbdf;
+  background: #24131d;
+  border-radius: 14px;
+}
 
 .z-primary + .z-notice,
 .z-next {

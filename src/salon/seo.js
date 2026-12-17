@@ -305,6 +305,7 @@ export const guide = () =>
     "",
     "## People",
     "",
+    "Randi-Jo is the owner and a licensed cosmetologist. Guests may request her by name. The salon confirms the service and time. Her personal schedule and specialties are not published.",
     ...profiles.map(
       (p) => "- [" + p.name + "](" + url("/team/" + p.id) + ") — " + p.role,
     ),

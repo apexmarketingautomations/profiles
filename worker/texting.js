@@ -7,7 +7,7 @@ import {
   recipientHash,
 } from "./telnyx.js";
 import { railwayOrigin } from "../src/salon/host.js";
-import { artists } from "../src/salon/ledger.js";
+import { deskArtists as artists } from "../src/salon/ledger.js";
 import { prettyDay, prettyTime } from "../src/salon/schedule.js";
 import { contact } from "../src/salon/data.js";
 

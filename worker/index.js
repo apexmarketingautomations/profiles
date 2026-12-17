@@ -26,7 +26,7 @@ const conflict = () =>
     409,
   );
 
-const validTech = (t) => validText(t, 32) && /^[a-z]*$/.test(t);
+const validTech = (t) => validText(t, 32) && (/^[a-z]*$/.test(t) || t === "randi-jo");
 async function feedback(req, env) {
   const db = env.DB;
   if (req.method === "GET") {

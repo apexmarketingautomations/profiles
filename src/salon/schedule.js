@@ -1,6 +1,6 @@
 // Planning estimates used for appointment requests and conflict checks.
 // The salon's published open days and artist specialties come from data.js.
-import { contact, services, team } from "./data.js";
+import { contact, services, team, owner } from "./data.js";
 
 const minutesByService = new Map([
   ["Pedicures", 60],
@@ -33,6 +33,13 @@ export function artistsFor(service) {
   return team.filter((person) => person.services.includes(id));
 }
 export const durationFor = (service) => minutesByService.get(service);
+// A named owner request is a preference, never a specialty or an automatic
+// assignment. The public desk checks for conflicts and staff confirm both
+// service and time. The separate pilot uses its verified providers only.
+export function requestArtistsFor(service) {
+  const roster = artistsFor(service);
+  return groupFor(service) && owner.requestOnly ? [...roster, owner] : roster;
+}
 export const step = 30;
 export const horizon = 90;
 
@@ -131,7 +138,7 @@ export function availableStarts(
     (r) =>
       r.id !== exclude && r.date === date && r.time && r.status !== "Cancelled",
   );
-  const candidates = artistsFor(service)
+  const candidates = (artist ? requestArtistsFor(service) : artistsFor(service))
     .filter((p) => !artist || p.name === artist)
     .map((p) => {
       const blocks = reserved

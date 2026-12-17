@@ -28,6 +28,9 @@ import {
   services,
   team,
   owner,
+  ownerBooking,
+  ownerNotice,
+  profileBooking,
   shop,
   profiles,
   officialBooking,
@@ -258,6 +261,23 @@ function ServicePage({ service: s }) {
           <Gallery mode="nails" />
         </>
       ) : null}
+      {s.id === "skin" && (
+        <section className="wrap facial-guide">
+          <Image id="skin" sizes="(max-width: 740px) 90vw, 360px" />
+          <div>
+            <div className="overline">Circadia Signature Facials</div>
+            <h2>Find your facial</h2>
+            <p>
+              The salon’s guide features C2O2, Calming, Luxe Lift, Dream,
+              Radiance C and SWiCH. Ask Sarah which options are available for
+              your visit.
+            </p>
+            <TextLink href="/book/?artist=sarah&service=skin&item=0&start=1">
+              Request a facial with Sarah
+            </TextLink>
+          </div>
+        </section>
+      )}
       {s.id !== "hair" && (
         <div className="wrap related">
           <TextLink href={nail ? "/team?service=nails" : "/team/sarah"}>
@@ -270,7 +290,7 @@ function ServicePage({ service: s }) {
   );
 }
 function Team() {
-  const [selected, setSelected] = useState(team[0].id);
+  const [selected, setSelected] = useState(owner.id);
   const [profile, setProfile] = useState(null);
   const [area, setArea] = useState("all");
   useEffect(() => {
@@ -282,7 +302,7 @@ function Team() {
     )
       setArea("nails");
   }, []);
-  const filtered = team.filter(
+  const filtered = profiles.filter(
     (p) => area === "all" || p.services.includes(area),
   );
   const person = filtered.find((p) => p.id === selected) || filtered[0];
@@ -325,7 +345,7 @@ function Team() {
               onClick={() => setProfile(person)}
             >
               <Image
-                id={person.id}
+                id={person.photo}
                 urgent
                 sizes="(max-width:740px) 88vw, 42vw"
               />
@@ -338,12 +358,9 @@ function Team() {
             <a className="profile-name" href={"/team/" + person.id}>
               View {person.name}’s profile <ArrowUpRight />
             </a>
-            <BookLink
-              href={
-                "/book?artist=" + person.id + "&service=" + person.services[0]
-              }
-            >
-              Book with {person.name}
+            <BookLink href={profileBooking(person)}>
+              {person.requestOnly ? "Request " : "Book with "}
+              {person.name}
             </BookLink>
           </div>
         </div>
@@ -356,7 +373,7 @@ function Team() {
               aria-pressed={person.id === p.id}
               onClick={() => setSelected(p.id)}
             >
-              <Image id={p.id} sizes="64px" alt="" />
+              <Image id={p.photo} sizes="64px" alt="" />
               <span>{p.name}</span>
               <small>{p.role}</small>
               <ArrowUpRight size={20} />
@@ -375,17 +392,13 @@ function Team() {
           </a>
         ))}
       </nav>
-      <a className="owner-link wrap" href="/team/randi-jo">
-        <Image id="owner" sizes="72px" />
-        Meet Randi-Jo, our owner <ArrowUpRight />
-      </a>
       {profile && (
         <Dialog
           label={"Meet " + profile.name}
           extra="artist-profile"
           onClose={() => setProfile(null)}
         >
-          <Image id={profile.id} urgent />
+          <Image id={profile.photo} urgent />
           <div>
             <span className="overline">{profile.role}</span>
             <h2 className="display">
@@ -399,12 +412,9 @@ function Team() {
                 {services.find((s) => s.id === id).name}
               </TextLink>
             ))}
-            <BookLink
-              href={
-                "/book?artist=" + profile.id + "&service=" + profile.services[0]
-              }
-            >
-              Book with {profile.name}
+            <BookLink href={profileBooking(profile)}>
+              {profile.requestOnly ? "Request " : "Book with "}
+              {profile.name}
             </BookLink>
           </div>
         </Dialog>
@@ -446,8 +456,9 @@ function Info({ isShop }) {
               <h2>Meet {owner.name}</h2>
               <p>{owner.story}</p>
               <div className="cta-row">
-                <BookLink href="/team">Meet the team</BookLink>
-                <TextLink href="/services">Our services</TextLink>
+                <BookLink href={ownerBooking}>Request Randi-Jo</BookLink>
+                <TextLink href="/team/randi-jo">View owner profile</TextLink>
+                <TextLink href="/team">Meet the team</TextLink>
               </div>
             </>
           )}
@@ -531,13 +542,15 @@ function Booking() {
     const query = new URLSearchParams(location.search);
     const service = services.find((s) => s.id === query.get("service"));
     const artist = team.find(
-      (p) => p.id === query.get("artist") && p.services.includes(service?.id),
+      (p) =>
+        p.id === query.get("artist") &&
+        (p.requestOnly || p.services.includes(service?.id)),
     );
     const item = service?.items.find((_, i) => String(i) === query.get("item"));
     setChoice({ service, artist, item });
     if (artist && query.get("start") === "1")
       setPreferences({
-        service: item?.name || service.items[0].name,
+        service: item?.name || service?.items[0].name || "",
         artist: artist.name,
         notes: "",
         date: "",
@@ -553,7 +566,10 @@ function Booking() {
   if (item) params.set("item", String(service.items.indexOf(item)));
   function start() {
     setPreferences({
-      service: item?.name || service?.items[0].name || "Manicures",
+      service:
+        item?.name ||
+        service?.items[0].name ||
+        (artist?.requestOnly ? "" : "Manicures"),
       artist: artist?.name || "",
       notes: "",
       date: "",
@@ -562,11 +578,19 @@ function Booking() {
   }
   return (
     <section className="wrap duo story section-space booking-page">
-      <Image id="salon" urgent />
+      <Image id={artist?.requestOnly ? artist.photo : "salon"} urgent />
       <div className="booking-copy">
         <div className="overline">Direct booking</div>
         <h1 className="display">
-          Your <em>visit.</em>
+          {artist?.requestOnly ? (
+            <>
+              Request <em>{artist.name}.</em>
+            </>
+          ) : (
+            <>
+              Your <em>visit.</em>
+            </>
+          )}
         </h1>
         {service && (
           <div className="preference">
@@ -575,8 +599,10 @@ function Booking() {
           </div>
         )}
         <p>
-          Choose your service, artist and preferred time. Your request goes to
-          the salon. You’ll get a private link to check your appointment status.
+          {artist?.requestOnly
+            ? ownerNotice
+            : "Choose your service, artist and preferred time. Your request goes to the salon."}{" "}
+          You’ll get a private link to check your appointment status.
         </p>
         <div className="cta-row">
           <button
@@ -603,7 +629,15 @@ function Booking() {
           </Suspense>
         )}
         {service?.id === "hair" && (
-          <DesignerLink href="/hair-designer">Open hair studio</DesignerLink>
+          <DesignerLink
+            href={
+              artist?.requestOnly
+                ? "/hair-designer?artist=" + artist.id
+                : "/hair-designer"
+            }
+          >
+            Open hair studio
+          </DesignerLink>
         )}
         {isNails && (
           <div className="booking-entry">
@@ -729,17 +763,31 @@ function Page({ path }) {
                 <h2 className="display">
                   Meet the <em>artists.</em>
                 </h2>
-                <TextLink href="/team">Explore the team</TextLink>
+                <p className="owner-intro">
+                  Meet Randi-Jo, our owner and licensed cosmetologist, and the
+                  artists at Profiles Downtown.
+                </p>
+                <div className="cta-row">
+                  <BookLink href={ownerBooking}>Request Randi-Jo</BookLink>
+                  <TextLink href="/team">Explore the team</TextLink>
+                </div>
               </div>
               <div className="fan">
                 {[team[1], team[2], team[3]].map((p) => (
                   <a key={p.id} href={"/team/" + p.id}>
-                    <Image id={p.id} sizes="300px" alt={p.name} />
+                    <Image id={p.photo} sizes="300px" alt={p.name} />
                     <span>{p.name}</span>
                   </a>
                 ))}
               </div>
             </div>
+            <nav aria-label="Meet the team" className="artist-index wrap">
+              {profiles.map((p) => (
+                <a key={p.id} href={"/team/" + p.id}>
+                  {p.name}
+                </a>
+              ))}
+            </nav>
           </section>
           <VisitQuestions />
           <VisitBand />

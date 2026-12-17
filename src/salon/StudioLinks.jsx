@@ -1,8 +1,8 @@
+import { ownerBooking, ownerNotice } from "./data";
 import { tileStyle } from "./hair";
 import React from "react";
 import { ArrowUpRight } from "@phosphor-icons/react";
 import { Image, BookLink, TextLink } from "./Elements";
-
 
 export function ArtistPage({ person: p }) {
   const [primary] = p.services;
@@ -11,7 +11,7 @@ export function ArtistPage({ person: p }) {
       <div className="wrap">
         <Image id={p.photo} urgent sizes="(max-width:740px) 92vw, 42vw" />
         <div>
-          <a href={"/team" + (primary ? "#" + p.id : "")}>← All artists</a>
+          <a href={"/team#" + p.id}>← All artists</a>
           <div className="overline">{p.role}</div>
           <h1 className="display">
             {p.name}
@@ -25,6 +25,14 @@ export function ArtistPage({ person: p }) {
           )}
           <p>{p.bio}</p>
           {p.story && <p>{p.story}</p>}
+          {p.requestOnly && (
+            <>
+              <BookLink href={ownerBooking}>
+                Request a visit with {p.name}
+              </BookLink>
+              <p className="fine">{ownerNotice}</p>
+            </>
+          )}
           {p.services.map((id) => (
             <BookLink
               key={id}

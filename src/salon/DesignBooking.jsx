@@ -12,7 +12,7 @@ import {
   CheckCircle,
   ShareNetwork,
 } from "@phosphor-icons/react";
-import { services } from "./data";
+import { services, owner, ownerNotice } from "./data";
 import { appointment, visitPath, previewJPEG } from "./appointments.js";
 import {
   groupFor,
@@ -84,7 +84,12 @@ export function DesignBooking({
   const { artist, service, notes, date, time } = preferences;
   const design = { look, finish: finish?.name, tone };
   const group = groupFor(service);
-  const preview = group?.id === "skin" ? "sarah" : group?.id || "salon";
+  const byRequest = artist === owner.name;
+  const preview = byRequest
+    ? owner.photo
+    : group?.id === "skin"
+      ? "sarah"
+      : group?.id || "salon";
   const options = {
     ...design,
     service,
@@ -103,7 +108,9 @@ export function DesignBooking({
             ...(v.inspiration ? { notes: "" } : {}),
           }
         : {}),
-      ...(key === "service" && groupFor(value) !== group ? { artist: "" } : {}),
+      ...(key === "service" && !byRequest && groupFor(value) !== group
+        ? { artist: "" }
+        : {}),
       ...(key === "artist" || key === "service" ? { time: "" } : {}),
     }));
   }
@@ -310,7 +317,9 @@ export function DesignBooking({
             ) : (
               children || (
                 <p className="chosen-look">
-                  {service} · {group?.name}
+                  {byRequest
+                    ? "Randi-Jo · Owner & Licensed Cosmetologist"
+                    : service + " · " + group?.name}
                 </p>
               )
             )}
@@ -362,7 +371,12 @@ export function DesignBooking({
               <>
                 <label>
                   Service
-                  <select {...bind("service")}>
+                  <select {...bind("service")} required>
+                    {!service && (
+                      <option disabled value="">
+                        Choose a service to request
+                      </option>
+                    )}
                     {hair
                       ? services
                           .find((g) => g.id === "hair")
@@ -404,13 +418,15 @@ export function DesignBooking({
                 <button
                   type="button"
                   className="cta"
+                  disabled={!service}
                   onClick={() => go("time")}
                 >
                   Choose a time <ArrowRight weight="bold" size={18} />
                 </button>
                 <p className="visit-caption">
-                  Request a time directly with the salon. Your artist will
-                  review your preferences before confirming.
+                  {byRequest
+                    ? ownerNotice
+                    : "Request a time directly with the salon. Your artist will review your preferences before confirming."}
                 </p>
               </>
             )}
@@ -436,8 +452,9 @@ export function DesignBooking({
                   confirmLabel="Review request"
                 />
                 <p className="visit-caption">
-                  Choose a preferred start time. The salon will confirm your
-                  visit.
+                  {byRequest
+                    ? "Your preferred time will go to Randi-Jo for review."
+                    : "Choose a preferred start time. The salon will confirm your visit."}
                 </p>
               </>
             )}
@@ -509,8 +526,10 @@ export function DesignBooking({
                   !programs.reviewTexts &&
                   !programs.offerTexts && <PolicyLinks />}
                 <p className="visit-caption">
-                  Your request is pending until the salon confirms it. No
-                  payment is taken.
+                  {byRequest
+                    ? "This request is pending until the salon confirms the service and time with Randi-Jo."
+                    : "Your request is pending until the salon confirms it."}{" "}
+                  No payment is taken.
                 </p>
                 {error && (
                   <p className="slot-error" id="booking-error" role="alert">
@@ -595,7 +614,10 @@ export function defaultPreferences() {
   const params = new URLSearchParams(location.search);
   const service = params.get("service") === "nails" ? params.get("item") : null;
   return {
-    artist: nailArtists.find((a) => a.id === params.get("artist"))?.name || "",
+    artist:
+      params.get("artist") === owner.id
+        ? owner.name
+        : nailArtists.find((a) => a.id === params.get("artist"))?.name || "",
     service:
       {
         0: "Manicures",

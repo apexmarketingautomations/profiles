@@ -8,6 +8,7 @@ import {
   Check,
   ArrowRight,
 } from "@phosphor-icons/react";
+import { owner } from "./data";
 import { Dialog } from "./Elements";
 import { DesignBooking } from "./DesignBooking";
 import {
@@ -178,6 +179,10 @@ export default function HairStudio() {
             : "Try a touch more gloss to bring out the shade, then compare it with your original.",
         selection: {
           service: "Cuts & Styling",
+          artist:
+            new URLSearchParams(location.search).get("artist") === owner.id
+              ? owner.name
+              : "",
           cut: h.cut,
           color: shadeName(h.color),
         },
@@ -212,7 +217,12 @@ export default function HairStudio() {
       ? requested
       : "Cuts & Styling";
     setPreferences({
-      artist: "",
+      artist:
+        options.artist === owner.name ||
+        (options.artist == null &&
+          new URLSearchParams(location.search).get("artist") === owner.id)
+          ? owner.name
+          : "",
       service,
       notes: "Consultation for the attached style",
       fromChat: options.fromChat,

@@ -7,6 +7,7 @@ import {
   ArrowClockwise,
   Check,
 } from "@phosphor-icons/react";
+import { owner } from "./data";
 import { daysFor, prettyTime, durationFor, artistsFor } from "./schedule.js";
 import "./booking.css";
 import { appointment } from "./appointments.js";
@@ -14,8 +15,8 @@ import { appointment } from "./appointments.js";
 const PAGE = 5;
 export function ArtistSelect({ service, artist, onChange }) {
   const artists = artistsFor(service);
-  const person = artists.find((p) => p.name === artist);
-  if (!artists[0]?.id) return null;
+  const person =
+    artist === owner.name ? owner : artists.find((p) => p.name === artist);
   return (
     <label className="artist-label">
       Preferred artist
@@ -29,10 +30,19 @@ export function ArtistSelect({ service, artist, onChange }) {
           />
         )}
         <select value={artist} onChange={(e) => onChange(e.target.value)}>
-          <option value="">First available</option>
-          {artists.map((p) => (
-            <option key={p.id}>{p.name}</option>
-          ))}
+          <option value="">
+            {artists[0]?.id
+              ? "First available"
+              : "First available hair stylist"}
+          </option>
+          {artists
+            .filter((p) => p.id)
+            .map((p) => (
+              <option key={p.id}>{p.name}</option>
+            ))}
+          <optgroup label="By request only">
+            <option value={owner.name}>Randi-Jo · owner</option>
+          </optgroup>
         </select>
       </span>
     </label>
@@ -106,6 +116,7 @@ export function SchedulePicker({
   unchanged = false,
   error = "",
 }) {
+  const byRequest = artist === owner.name;
   const [days] = useState(() => daysFor());
   const selected = days.find((d) => d.id === date) || days[0];
   const index = days.indexOf(selected);
@@ -164,6 +175,12 @@ export function SchedulePicker({
       {estimate != null && (
         <p className="visit-summary">From ${(estimate / 100).toFixed(2)}</p>
       )}
+      {byRequest && (
+        <p className="visit-caption">
+          These times follow salon hours. Randi-Jo’s availability and your
+          service still need confirmation.
+        </p>
+      )}
       <div className="slot-label">
         <strong>Select a date</strong>
         <label className="all-days">
@@ -219,12 +236,15 @@ export function SchedulePicker({
         </button>
       </div>
       <div className="slot-label times">
-        <strong>Start time</strong>
+        <strong>{byRequest ? "Preferred time" : "Start time"}</strong>
         <span>Fort Myers, FL</span>
       </div>
       <span role="status" className="sr-only">
         {selected.name}
-        {slots && " · " + slots.length + " available start times"}
+        {slots &&
+          " · " +
+            slots.length +
+            (byRequest ? " times to request" : " available start times")}
       </span>
       {fetchError ? (
         <div className="load-times">
@@ -246,7 +266,7 @@ export function SchedulePicker({
         <div
           className="times-grid"
           role="group"
-          aria-label="Available start times"
+          aria-label={byRequest ? "Times to request" : "Available start times"}
         >
           {slots.map((s) => (
             <button

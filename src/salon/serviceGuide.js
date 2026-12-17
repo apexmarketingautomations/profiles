@@ -1,4 +1,4 @@
-import { team, services, contact } from "./data.js";
+import { team, services, contact, owner } from "./data.js";
 import { whenRequested } from "./zayaSchedule.js";
 import { artistsFor, durationFor, groupFor } from "./schedule.js";
 import { cuts, shades } from "./hair.js";
@@ -23,7 +23,9 @@ const patterns = [
 ];
 const catalog = services.flatMap((g) => g.items);
 export const namedArtist = (q) =>
-  team.find((p) => new RegExp("\\b" + p.id + "\\b", "i").test(q));
+  /\brandi(?:[ \u2010-\u2015-]?jo)?\b|\bowner\b|\bwho owns\b/i.test(q)
+    ? owner
+    : team.find((p) => new RegExp("\\b" + p.id + "\\b", "i").test(q));
 export function interpret(raw, previous = {}, tip = {}) {
   const q = raw.toLowerCase().trim();
   const named = namedArtist(q);
@@ -92,9 +94,12 @@ export function interpret(raw, previous = {}, tip = {}) {
       : null);
   if (!group && requested)
     group = services.find((g) => requested.services.includes(g.id));
-  const eligible = requested && group && requested.services.includes(group.id);
+  const eligible =
+    requested &&
+    group &&
+    (requested.requestOnly || requested.services.includes(group.id));
   const conflict = named && group && !eligible;
-  const artist = eligible ? requested.name : "";
+  const artist = eligible || requested?.requestOnly ? requested.name : "";
   const { date, time, constraint, anchor } = whenRequested(q, previous);
   const notes = service === "Pedicures" ? pedi || previous.notes || "" : "";
   const look =
@@ -153,6 +158,7 @@ export function interpret(raw, previous = {}, tip = {}) {
     ? "/hair-designer?" +
       new URLSearchParams({
         ...timing,
+        ...(requested?.requestOnly ? { artist: requested.id } : {}),
         cut: state.cut ?? 10,
         color: state.color || "",
         service: service || "Cuts & Styling",
@@ -196,11 +202,13 @@ export function interpret(raw, previous = {}, tip = {}) {
       : hair
         ? "Try a cut or shade in the hair studio before you book. "
         : "";
-  const ask = hair
-    ? "Our hair team shares a calendar."
-    : artist
-      ? "I’ll keep " + artist + " as your pick."
-      : "Choose an artist or let me find the first opening.";
+  const ask = requested?.requestOnly
+    ? "I’ll keep Randi-Jo as your request. The salon will check the service and time with her."
+    : hair
+      ? "Our hair team shares a calendar."
+      : artist
+        ? "I’ll keep " + artist + " as your pick."
+        : "Choose an artist or let me find the first opening.";
   return {
     text:
       warn +

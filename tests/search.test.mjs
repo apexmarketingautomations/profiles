@@ -21,7 +21,8 @@ test("Sitemap, guide, canonical URLs and structured data describe the same publi
     ...(await read("sitemap.xml")).matchAll(/<loc>([^<]+)<\/loc>/g),
   ].map((m) => m[1]);
   const publicPages = routes.filter(
-    (p) => !["/404", "/requests", "/pilot", "/feedback", "/back-office"].includes(p),
+    (p) =>
+      !["/404", "/requests", "/pilot", "/feedback", "/back-office"].includes(p),
   );
   assert.equal(locations.length, publicPages.length);
   const titles = new Set(),
@@ -37,7 +38,7 @@ test("Sitemap, guide, canonical URLs and structured data describe the same publi
     )["@graph"];
     const salon = graph.find((n) => n["@type"] === "BeautySalon");
     assert.equal(salon.telephone, contact.e164);
-    assert.equal(salon.potentialAction.target,origin+"/book/");
+    assert.equal(salon.potentialAction.target, origin + "/book/");
     assert.equal(
       salon.openingHoursSpecification.length,
       contact.hours.filter((d) => d.opens).length,
@@ -58,4 +59,30 @@ test("Sitemap, guide, canonical URLs and structured data describe the same publi
   }
   assert.equal(titles.size, publicPages.length);
   assert.equal(descriptions.size, publicPages.length);
+});
+
+test("Every published profile and original gallery image is reachable from the public site", async () => {
+  const [home, team, owner, gallery, skin] = await Promise.all(
+    ["", "team/", "team/randi-jo/", "gallery/", "services/skin/"].map((s) =>
+      read(s + "index.html"),
+    ),
+  );
+  for (const p of profiles) {
+    for (const doc of [home, team])
+      assert.ok(doc.includes('href="/team/' + p.id + '"'), p.name);
+    assert.ok(team.includes("/salon/" + p.photo + ".webp"));
+    assert.ok(gallery.includes("/salon/" + p.photo + ".webp"));
+  }
+  for (const page of [home, team, owner])
+    assert.ok(page.includes('href="/book/?artist=randi-jo&amp;start=1"'));
+  assert.equal(
+    new Set(
+      [...gallery.matchAll(/class="photo-frame shot-([-a-z]+)"/g)].map(
+        (m) => m[1],
+      ),
+    ).size,
+    20,
+  );
+  assert.ok(skin.includes("/salon/skin.webp"));
+  assert.doesNotMatch(team, /randi-jo\.webp|service=undefined/);
 });

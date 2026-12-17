@@ -43,7 +43,7 @@ test("Zaya introduces herself and offers relevant actions on the page being view
     /Almond/,
   );
   assert.equal(greeting("/team/jesse").state.artist, "Jesse");
-  assert.equal(greeting("/team/randi-jo").state.artist, "");
+  assert.equal(greeting("/team/randi-jo").state.artist, "Randi-Jo");
   assert.equal(greeting("/services/hair").options.length, 4);
   for (const p of profiles) {
     const step = planQuestion("Tell me about " + p.name);
@@ -315,4 +315,51 @@ test("Closing time and the multilingual caption are translated in all four langu
     assert.match(localize(answer, lang).text, phrase);
     assert.equal(label("Multilingual", lang), caption);
   }
+});
+
+test("Zaya respects named owner requests, design context and explicit changes of artist", async () => {
+  const owner = "Randi-Jo";
+  const read = async ({ artist }) => ({
+    slots: [{ assignedArtist: artist || "Lily", time: "10:30" }],
+  });
+  for (const name of ["Randi Jo", "Randi-Jo", "randijo", "the owner"]) {
+    const request = planQuestion("book with " + name);
+    assert.equal(request.state.artist, owner);
+    assert.ok(request.links.some(([, url]) => url.includes("artist=randi-jo")));
+    const category = planQuestion("Nails + Pedicures", request.state);
+    const result = await answerQuestion(
+      "Manicures",
+      category.state,
+      {},
+      null,
+      read,
+    );
+    assert.equal(result.state.artist, owner);
+    assert.match(result.text, /salon will confirm/);
+    assert.doesNotMatch(result.text, /what’s open/);
+    assert.equal(bookingDraft(result.state, result.slots[0]).artist, owner);
+    assert.equal(
+      planQuestion("First available", result.state).state.artist,
+      "",
+    );
+  }
+  const look = planQuestion("Pink French");
+  const selected = planQuestion("Randi Jo", look.state);
+  assert.equal(selected.state.look, "blush");
+  assert.equal(selected.state.artist, owner);
+  assert.match(selected.design, /artist=randi-jo/);
+  assert.equal(planQuestion("Taylor", selected.state).state.artist, "Taylor");
+  const hair = await answerQuestion(
+    "request a haircut with Randi Jo tomorrow",
+    {},
+    {},
+    null,
+    read,
+  );
+  assert.equal(bookingDraft(hair.state, hair.slots[0]).artist, owner);
+  assert.match(hair.design, /artist=randi-jo/);
+  const who = planQuestion("who owns the salon?");
+  assert.match(who.text, /Randi-Jo/);
+  assert.equal(who.state.artist, undefined);
+  assert.match(planQuestion("What facials do you have?").text, /Luxe Lift/);
 });

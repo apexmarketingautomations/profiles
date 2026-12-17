@@ -1,12 +1,12 @@
 import {
   availableStarts,
-  artistsFor,
+  requestArtistsFor,
   hoursFor,
   durationFor,
   floridaToday,
 } from "../src/salon/schedule.js";
 import { railwayOrigin } from "../src/salon/host.js";
-import { artists, time, localMinute } from "../src/salon/ledger.js";
+import { deskArtists as artists, time, localMinute } from "../src/salon/ledger.js";
 
 const headers = {
   "Cache-Control": "private, no-store",
@@ -43,7 +43,7 @@ const validSelection = (b) =>
   str(b.date, 10) &&
   hoursFor(b.date) &&
   durationFor(b.service) &&
-  (b.artist === "" || artistsFor(b.service).some((p) => p.name === b.artist));
+  (b.artist === "" || requestArtistsFor(b.service).some((p) => p.name === b.artist));
 
 async function body(req) {
   if (

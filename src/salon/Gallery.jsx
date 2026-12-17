@@ -1,3 +1,4 @@
+import { profiles } from "./data";
 import { useSwipe } from "./gestures";
 import { motion } from "motion/react";
 import { Heart } from "@phosphor-icons/react";
@@ -14,10 +15,12 @@ const collection = [
   ["lashes", "Lashes", "Lash extensions"],
   ["nails", "Nails", "Neon confetti"],
   ["maple", "Nails", "Copper leaf"],
-  ["chandelier", "Salon", "At the front desk"],
+  ["chandelier", "Salon", "Under the chandelier"],
   ["polka", "Nails", "Bronze dots"],
   ["pumpkin", "Nails", "Pumpkin spice"],
   ["window", "Salon", "On First Street"],
+  ...profiles.map((p) => [p.photo, "Team", p.name, p.id]),
+  ["salon", "Salon", "A welcome from Randi-Jo"],
 ];
 export default function Gallery({ mode = "gallery" }) {
   const [filter, setFilter] = useState("All"),
@@ -89,16 +92,18 @@ export default function Gallery({ mode = "gallery" }) {
       </div>
       {full && (
         <div className="filters" role="group" aria-label="Gallery filters">
-          {["All", "Nails", "Hair", "Lashes", "Salon", "Saved"].map((n) => (
-            <button
-              key={n}
-              aria-pressed={filter === n}
-              onClick={() => setFilter(n)}
-            >
-              {n}
-              {n === "Saved" ? " (" + saved.length + ")" : ""}
-            </button>
-          ))}
+          {["All", "Nails", "Hair", "Lashes", "Salon", "Team", "Saved"].map(
+            (n) => (
+              <button
+                key={n}
+                aria-pressed={filter === n}
+                onClick={() => setFilter(n)}
+              >
+                {n}
+                {n === "Saved" ? " (" + saved.length + ")" : ""}
+              </button>
+            ),
+          )}
         </div>
       )}
       {full && filter === "Saved" && (
@@ -180,14 +185,22 @@ export default function Gallery({ mode = "gallery" }) {
               </small>
               <h2>{current[2]}</h2>
             </div>
-            {current[1] === "Nails" ? (
+            {current[1] === "Team" ? (
+              <TextLink href={"/team/" + current[3]}>
+                Meet {current[2]}
+              </TextLink>
+            ) : current[1] === "Nails" ? (
               <DesignerLink
                 className="cta"
                 href={"/nail-designer?inspiration=" + current[0]}
               >
                 Use as inspiration
               </DesignerLink>
-            ) : current[1]==="Hair"?<DesignerLink href="/hair-designer?cut=11">Try a layered look</DesignerLink>:current[1] === "Salon" ? (
+            ) : current[1] === "Hair" ? (
+              <DesignerLink href="/hair-designer?cut=11">
+                Try a layered look
+              </DesignerLink>
+            ) : current[1] === "Salon" ? (
               <TextLink href="/contact">Visit the salon</TextLink>
             ) : (
               <BookLink href={"/book?service=" + current[1].toLowerCase()}>

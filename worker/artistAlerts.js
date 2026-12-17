@@ -1,4 +1,4 @@
-import { artists } from "../src/salon/ledger.js";
+import { deskArtists as artists } from "../src/salon/ledger.js";
 import { sitesOrigin } from "../src/salon/host.js";
 
 const encoder = new TextEncoder();

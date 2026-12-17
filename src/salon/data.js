@@ -169,7 +169,7 @@ export const services = [
 
 // Only associate professionals with services named in their /team bios.
 // No staff member is listed there specifically for hair appointments.
-export const team = [
+const specialists = [
   {
     id: "lily",
     name: "Lily",
@@ -246,9 +246,13 @@ export const owner = {
   name: "Randi-Jo",
   role: "Owner & Licensed Cosmetologist",
   photo: "owner",
-  bio: "Randi-Jo leads Profiles Downtown with a love of creative work and a soft spot for the people who’ve been coming here for years.",
+  // The official Team and About pages give a license and role only.
+  // Guests can ask for a visit, but never auto-assign this artist.
+  services: [],
+  requestOnly: true,
+  bio: "Randi-Jo owns Profiles Downtown and is a licensed cosmetologist. She loves helping people express their individuality through beauty.",
   story:
-    "When Randi-Jo took over Profiles Downtown, the salon already had a community of regulars on First Street. As a licensed cosmetologist, she wanted to give each artist room to bring their own ideas to the chair and make a first visit feel as welcoming as a familiar one.",
+    "When Randi-Jo took over the salon on First Street, it already had a loyal following. She wanted to keep that sense of community while giving every guest the freedom to try something new. Her goal is for first-time visitors to feel as welcome as longtime regulars.",
 };
 
 export const shop = {
@@ -258,4 +262,12 @@ export const shop = {
 };
 
 export const officialBooking = "/book/";
-export const profiles = [...team, { ...owner, services: [] }];
+export const team = [...specialists, owner];
+export const profiles = [owner, ...specialists];
+export const ownerBooking = "/book/?artist=" + owner.id + "&start=1";
+export const ownerNotice =
+  "Choose the service and time you’d like to request. The salon will check both with Randi-Jo before confirming.";
+export const profileBooking = (person) =>
+  person.requestOnly
+    ? ownerBooking
+    : "/book?artist=" + person.id + "&service=" + person.services[0];

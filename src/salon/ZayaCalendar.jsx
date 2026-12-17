@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { CaretLeft, CaretRight, CalendarBlank } from "@phosphor-icons/react";
+import { owner } from "./data";
 import { daysFor, prettyTime } from "./schedule.js";
 import { label, locales } from "./zayaLanguages.js";
 
@@ -47,6 +48,13 @@ export function ZayaCalendar({ turn, lang, ask, book }) {
     slots.every((s) => s.assignedArtist === slots[0].assignedArtist);
   return (
     <section className="z-calendar" aria-label={t("Choose a date and time")}>
+      {state.artist === owner.name && (
+        <p className="z-meta">
+          {t(
+            "Preferred times only. The salon confirms the service and time with Randi-Jo.",
+          )}
+        </p>
+      )}
       <div className="z-month">
         <strong>{monthLabel}</strong>
         <label>

@@ -1,5 +1,5 @@
 import { hoursText } from "./zayaHours.js";
-import { services, contact, profiles } from "./data.js";
+import { services, contact, profiles, owner } from "./data.js";
 import { durationFor } from "./schedule.js";
 export const languages = {
   en: "English",
@@ -9,6 +9,27 @@ export const languages = {
 };
 export const locales = { en: "en-US", es: "es-US", pt: "pt-BR", fr: "fr-FR" };
 const words = {
+  "Randi-Jo · by request": [
+    "Randi-Jo · a petición",
+    "Randi-Jo · sob consulta",
+    "Randi-Jo · sur demande",
+  ],
+  "Request Randi-Jo": [
+    "Solicitar a Randi-Jo",
+    "Pedir Randi-Jo",
+    "Demander Randi-Jo",
+  ],
+  "Choose a preferred time": [
+    "Elegir horario preferido",
+    "Escolher horário preferido",
+    "Choisir un horaire souhaité",
+  ],
+  "Preferred times only. The salon confirms the service and time with Randi-Jo.":
+    [
+      "Elige tu horario preferido. El salón confirmará el servicio y la hora con Randi-Jo.",
+      "Escolha seu horário preferido. O salão confirmará o serviço e o horário com Randi-Jo.",
+      "Choisis ton horaire préféré. Le salon confirmera la prestation et l’heure avec Randi-Jo.",
+    ],
   "Choose a date and time": [
     "Elige fecha y hora",
     "Escolha o dia e o horário",
@@ -881,10 +902,15 @@ const responses = {
     "Randi-Jo é a proprietária e cosmetóloga licenciada do salão.",
     "Randi-Jo est la propriétaire et cosmétologue diplômée du salon.",
   ],
+  facials: [
+    "La guía de Circadia incluye C2O2, Calming, Luxe Lift, Dream, Radiance C y SWiCH. Pregúntale a Sarah cuáles están disponibles.",
+    "O guia da Circadia inclui C2O2, Calming, Luxe Lift, Dream, Radiance C e SWiCH. Pergunte à Sarah quais estão disponíveis.",
+    "Le guide Circadia présente C2O2, Calming, Luxe Lift, Dream, Radiance C et SWiCH. Demande à Sarah quels soins sont disponibles.",
+  ],
   owner: [
-    "Randi-Jo es la dueña y no tiene agenda individual en el sitio.",
-    "Randi-Jo é a proprietária e não tem agenda individual no site.",
-    "Randi-Jo est la propriétaire et n’a pas de planning individuel sur le site.",
+    "Randi-Jo es la dueña y cosmetóloga licenciada. Elige un servicio y horario. El salón los confirmará con ella.",
+    "Randi-Jo é a proprietária e cosmetóloga licenciada. Escolha um serviço e horário. O salão confirmará ambos com ela.",
+    "Randi-Jo est la propriétaire et cosmétologue diplômée. Choisis une prestation et un horaire. Le salon les confirmera avec elle.",
   ],
   team: [
     "¿Qué te gustaría hacerte? Te ayudo a elegir según la especialidad.",
@@ -1061,7 +1087,13 @@ export function localize(step, lang) {
         : day
           ? (alternative
               ? say("Otra opción", "Outra opção", "Autre possibilité")
-              : say("Disponibilidad", "Horários livres", "Disponibilités")) +
+              : state.artist === owner.name
+                ? say(
+                    "Horario preferido",
+                    "Horário preferido",
+                    "Horaire souhaité",
+                  )
+                : say("Disponibilidad", "Horários livres", "Disponibilités")) +
             " · " +
             day +
             " (ET)"

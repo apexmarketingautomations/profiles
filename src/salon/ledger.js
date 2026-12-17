@@ -9,7 +9,12 @@ import {
 
 export const tester = { id: "pilot-guest", name: "Sample guest", contact: "" };
 export const menu = services.flatMap((s) => s.items.map((i) => i.name));
-export const artists = [...team.map((p) => p.name), "Hair stylist"];
+// Keep unverified owner services out of the separate sales pilot.
+export const artists = [
+  ...team.filter((p) => !p.requestOnly).map((p) => p.name),
+  "Hair stylist",
+];
+export const deskArtists = [...team.map((p) => p.name), "Hair stylist"];
 export const money = (n) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
     n / 100,

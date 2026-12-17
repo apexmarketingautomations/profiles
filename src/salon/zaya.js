@@ -2,7 +2,15 @@ import { hoursQuestion, hoursText } from "./zayaHours.js";
 import { privateDetails } from "./zayaPrivacy.js";
 // The live menu, profiles and calendar are the authority for salon facts.
 // Only optional styling advice is delegated to the language model.
-import { contact, profiles, services, shop, owner } from "./data.js";
+import {
+  contact,
+  profiles,
+  services,
+  shop,
+  owner,
+  ownerBooking,
+  ownerNotice,
+} from "./data.js";
 import { groupFor, artistsFor, durationFor } from "./schedule.js";
 import { presets } from "./presets.js";
 import { shapes, lengths } from "../manicure.js";
@@ -46,11 +54,23 @@ const prices =
   /\b(price[sd]?|pricing|costs?|rates?|charges?|how much|budget|expensive)\b/i;
 const profileOf = (path) => profiles.find((p) => path === "/team/" + p.id);
 const modelName = "Zaya";
+const ownerLink = ["Request Randi-Jo", ownerBooking];
 
 export function greeting(path, studio) {
   const person = profileOf(path),
     group = services.find((g) => g.path === path);
   const intro = "Hey, I’m " + modelName + "! ";
+  if (person?.requestOnly)
+    return {
+      kind: "owner",
+      text:
+        intro +
+        "Randi-Jo is the owner and a licensed cosmetologist. " +
+        ownerNotice,
+      state: { artist: person.name },
+      links: [ownerLink, call],
+      options: categories,
+    };
   if (person)
     return {
       text: intro + person.bio + " Want to see what you can book?",
@@ -138,9 +158,7 @@ function facts(q, previous, path, studio, now) {
     links,
     options,
   });
-  const p =
-    namedArtist(q) ||
-    (/\brandi[ -]?jo\b|\bowner\b|who owns/.test(q) ? owner : null);
+  const p = namedArtist(q);
   if (privateDetails(q.replace(/\b\d{4}-\d\d-\d\d\b/g, "")))
     return answer(
       "private",
@@ -313,6 +331,25 @@ function facts(q, previous, path, studio, now) {
         ["Gallery", "/gallery/"],
       ],
     );
+  if (
+    !q.includes("circadia signature facials") &&
+    /\b(?:circadia|c2o2|luxe lift|swich|radiance c|dream facial|calming facial|which facials|what facials)\b/.test(
+      q,
+    ) &&
+    !wantsCalendar(q) &&
+    !prices.test(q) &&
+    !p
+  ) {
+    return answer(
+      "facials",
+      "The salon’s Circadia guide shows C2O2, Calming, Luxe Lift, Dream, Radiance C and SWiCH. Ask Sarah which treatments are available.",
+      [
+        ["Skin services", "/services/skin/"],
+        ["Meet Sarah", "/team/sarah/"],
+      ],
+      ["Circadia Signature Facials"],
+    );
+  }
   if (/about (profiles|the salon)|salon story|history of profiles/.test(q))
     return answer("story", owner.story, [
       ["Our story", "/about/"],
@@ -320,10 +357,9 @@ function facts(q, previous, path, studio, now) {
     ]);
   if (
     p &&
-    (p === owner ||
-      /who is|who.s|about|tell me|special\w*|experience|how long has|bio|profile|what does|what can .* do/.test(
-        q,
-      )) &&
+    /who owns|who is|who.s|about|tell me|special\w*|experience|how long has|bio|profile|what does|what can .* do/.test(
+      q,
+    ) &&
     !wantsCalendar(q)
   )
     return {
@@ -335,19 +371,13 @@ function facts(q, previous, path, studio, now) {
           (p.experience ? " · " + p.experience : "") +
           "\n" +
           p.bio,
-        [nameLink(p)],
+        p.requestOnly ? [nameLink(p), ownerLink, call] : [nameLink(p)],
         (p.services || []).flatMap((id) =>
           services.find((g) => g.id === id).items.map((i) => i.name),
         ),
       ),
       state: p === owner ? previous : { artist: p.name },
     };
-  if (p === owner && wantsCalendar(q))
-    return answer(
-      "owner",
-      "Randi-Jo owns the salon. She doesn’t have an individual booking calendar here. I can help you choose a listed artist.",
-      [teamLink, call],
-    );
   if (
     /\b(match me with an artist|meet the team|who works|staff|team members|all artists|who.s on the team)\b/.test(
       q,
@@ -356,7 +386,7 @@ function facts(q, previous, path, studio, now) {
     return answer(
       "team",
       "Tell me what you want done and I’ll match you by specialty. You can also ask about any artist by name.",
-      [teamLink],
+      [teamLink, nameLink(owner), ownerLink],
       categories,
     );
   if (
@@ -617,6 +647,20 @@ export function planQuestion(
     ) &&
     !named &&
     !timing;
+  if (!group && step.state.artist === owner.name) {
+    return {
+      ...step,
+      kind: "owner",
+      text:
+        "Randi-Jo is our owner and a licensed cosmetologist. " + ownerNotice,
+      options: step.options || categories,
+      links: [nameLink(owner), ownerLink, call],
+      state: {
+        ...step.state,
+        searching: timing || previous.searching ? "times" : "",
+      },
+    };
+  }
   if (match) {
     const category =
       group || services.find((g) => g.id === step.state.category);
@@ -769,13 +813,22 @@ export async function answerQuestion(
         exactDay: !!ctx.day && ctx.day === step.state.date,
       });
       const { message, price, slots, date } = result;
+      const ownerPreference = artist === owner.name && slots.length;
+      const timing = ownerPreference
+        ? (result.alternative
+            ? "Another date or time to request"
+            : "Preferred times") +
+          " · " +
+          date +
+          " (ET). The salon will confirm the service and time with Randi-Jo."
+        : message;
       const state = { ...step.state, date: date || step.state.date };
       return {
         ...step,
         calendar: result,
         state,
         slots,
-        text: [title, message, price].filter(Boolean).join("\n"),
+        text: [title, timing, price].filter(Boolean).join("\n"),
         options: step.pricingOnly
           ? []
           : ["Another day", "Any time", ...(artist ? ["First available"] : [])],
@@ -817,7 +870,12 @@ export async function answerQuestion(
 
 export function bookingDraft(state, slot) {
   const hair = groupFor(state.service)?.id === "hair";
-  const artist = hair ? "" : slot?.assignedArtist || state.artist || "";
+  const artist =
+    state.artist === owner.name
+      ? owner.name
+      : hair
+        ? ""
+        : slot?.assignedArtist || state.artist || "";
   const notes = hair
     ? [cuts[state.cut], state.color, state.method].filter(Boolean).join(" · ")
     : presets[state.look]?.name || state.notes || "";

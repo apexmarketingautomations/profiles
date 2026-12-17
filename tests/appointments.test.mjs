@@ -303,3 +303,64 @@ test("Invalid dates, mismatched specialties, missing consent, spam and invalid f
     assert.ok([400, 409].includes((await send({ ...body, ...patch })).status));
   assert.equal((await snapshot()).length, 0);
 });
+
+test("A request for the owner reaches the desk, respects blocks and never enters the automatic rotation", async () => {
+  const { send, staff, snapshot, body } = demo();
+  const artist = "Randi-Jo";
+  for (const { items } of services)
+    for (const { name: service } of items) {
+      assert.ok(!artistsFor(service).some((p) => p.name === artist));
+      const query = { action: "times", service, date, artist };
+      const direct = await (await send(query)).json();
+      assert.ok(
+        direct.slots.length &&
+          direct.slots.every((s) => s.assignedArtist === artist),
+      );
+      const auto = await (await send({ ...query, artist: "" })).json();
+      assert.ok(auto.slots.every((s) => s.assignedArtist !== artist));
+    }
+  assert.equal(
+    (
+      await staff({
+        action: "block",
+        date,
+        time: "10:00",
+        endTime: "11:00",
+        artist,
+      })
+    ).status,
+    200,
+  );
+  assert.equal((await send({ ...body, artist })).status, 409);
+  const r = await send({ ...body, artist, time: "11:00" });
+  assert.equal(r.status, 201);
+  const receipt = await r.json();
+  assert.equal(receipt.status, "Pending");
+  assert.equal(receipt.assignedArtist, artist);
+  const row = (await snapshot()).find((v) => v.id === receipt.id);
+  assert.equal(row.assignedArtist, artist);
+  assert.equal(row.design, body.design);
+  assert.equal(
+    (
+      await staff({
+        action: "status",
+        id: row.id,
+        version: 1,
+        status: "Confirmed",
+      })
+    ).status,
+    200,
+  );
+  assert.equal(
+    (
+      await send({
+        ...body,
+        artist,
+        time: "11:30",
+        token: crypto.randomUUID(),
+        phone: "2395550182",
+      })
+    ).status,
+    409,
+  );
+});
