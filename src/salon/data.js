@@ -41,6 +41,7 @@ export const contact = {
   ],
   directions: `https://www.google.com/maps/dir/?api=1&destination=${destination}`,
   mapEmbed: `https://www.google.com/maps?q=${destination}&output=embed`,
+  instagram:"https://www.instagram.com/profilesdowntown/",
   facebook: "https://www.facebook.com/share/19xfkGTTem/?mibextid=wwXlfr",
 };
 

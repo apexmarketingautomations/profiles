@@ -1,4 +1,5 @@
 import { railwayOrigin } from "../src/salon/host.js";
+import { publicGallery, staffGallery } from "./gallery.js";
 import { pilot } from "./pilot.js";
 import { stripeSettings } from "./stripeSandbox.js";
 import { textSettings, sendBookingTexts, textWebhook } from "./texting.js";
@@ -146,6 +147,8 @@ async function office(req, env, notify) {
       .includes(email)
   )
     return fail("This account is not on the salon staff list.", 403);
+  if (new URL(req.url).pathname === "/api/office/gallery")
+    return staffGallery(req, env);
   if (new URL(req.url).pathname === "/api/pilot")
     return pilot(req, env, { uid, email });
   if (new URL(req.url).pathname === "/api/appointments/staff")
@@ -509,6 +512,8 @@ export default {
       if (ctx?.waitUntil) ctx.waitUntil(task);
       else await task;
     };
+    if (path === "/api/gallery" || path.startsWith("/api/gallery/"))
+      return publicGallery(request, env);
     if (path === "/api/telnyx") {
       try {
         return await textWebhook(request, env);
@@ -522,6 +527,7 @@ export default {
       return pilot(request, env);
     if (
       path !== "/api/office" &&
+      path !== "/api/office/gallery" &&
       path !== "/api/office/texts" &&
       path !== "/api/office/stripe" &&
       path !== "/api/appointments/staff" &&

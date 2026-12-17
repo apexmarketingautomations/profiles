@@ -50,6 +50,7 @@ test("Railway sends staff links to the authenticated origin", async () => {
     "/back-office/",
     "/back-office/?reviews=1",
     "/back-office/?pricing=1",
+    "/back-office/?gallery=1",
     "/back-office/?stripe=1",
     "/back-office/?calendar=1",
     "/back-office?studio=1",
@@ -67,6 +68,7 @@ test("Railway exposes only client files and never accepts staff identity headers
   for (const path of [
     "/api/office",
     "/api/office/texts",
+    "/api/office/gallery",
     "/api/office/stripe",
     "/api/telnyx",
     "/api/pilot",

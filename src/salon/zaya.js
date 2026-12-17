@@ -378,8 +378,9 @@ function facts(q, previous, path, studio, now) {
   if (/facebook|social media|instagram/.test(q))
     return answer(
       "social",
-      "Here’s the salon’s listed social page. You can browse nail ideas in our gallery, too.",
+      "Find us on Instagram and Facebook, or browse the salon gallery.",
       [
+        ["Instagram", contact.instagram],
         ["Facebook", contact.facebook],
         ["Gallery", "/gallery/"],
       ],

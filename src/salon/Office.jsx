@@ -1,4 +1,5 @@
 import Desk from "./Desk";
+import GalleryManager from "./GalleryManager";
 import ZayaInbox from "./ZayaInbox";
 import StripeSettings from "./StripeSettings";
 import TextSettings from "./TextSettings";
@@ -26,6 +27,7 @@ const directReviews = new URLSearchParams(location.search).has("reviews");
 const directPricing = new URLSearchParams(location.search).has("pricing");
 const directCalendar = new URLSearchParams(location.search).has("calendar");
 const directStripe = new URLSearchParams(location.search).has("stripe");
+const directGallery = new URLSearchParams(location.search).has("gallery");
 const directTexts = new URLSearchParams(location.search).has("texts");
 const initialCode = parseCode(location.hash);
 const signout = "/signout-with-chatgpt?return_to=/back-office/";
@@ -181,6 +183,7 @@ export default function Office() {
             !directPricing &&
             !directCalendar &&
             !directStripe &&
+            !directGallery &&
             !directTexts &&
             sessionStorage.getItem("officePass")));
       let saved, conflict;
@@ -207,6 +210,7 @@ export default function Office() {
         else if (directPricing && !pending) go("Pricing");
         else if (directCalendar && !pending) go("Appointments");
         else if (directStripe && db.canPrice && !pending) go("Stripe");
+        else if (directGallery && !pending) go("Gallery");
         else if (directTexts && db.canPrice && !pending) go("Texts");
         sessionStorage.removeItem("officePass");
         if (pending) {
@@ -356,6 +360,7 @@ export default function Office() {
                 "Clients",
                 "Discounts",
                 "Verify",
+                "Gallery",
                 "Pricing",
                 "Reviews",
               ].map((n) => (
@@ -445,9 +450,11 @@ export default function Office() {
                                     ? "/back-office/?calendar=1"
                                     : directStripe
                                       ? "/back-office/?stripe=1"
-                                      : directTexts
-                                        ? "/back-office/?texts=1"
-                                        : "/back-office/",
+                                      : directGallery
+                                        ? "/back-office/?gallery=1"
+                                        : directTexts
+                                          ? "/back-office/?texts=1"
+                                          : "/back-office/",
                           )
                     }
                   >
@@ -463,6 +470,7 @@ export default function Office() {
           ) : (
             <>
               {page === "Stripe" && data.canPrice && <StripeSettings />}
+              {page === "Gallery" && <GalleryManager />}
               {page === "Texts" && data.canPrice && (
                 <TextSettings key={calendarTick} />
               )}

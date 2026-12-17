@@ -939,9 +939,9 @@ const responses = {
     "Je préfère éviter de deviner. Appelle le salon pour vérifier.",
   ],
   social: [
-    "Aquí tienes el Facebook del salón y nuestra galería.",
-    "Aqui estão o Facebook do salão e a galeria.",
-    "Voici la page Facebook du salon et la galerie.",
+    "Aquí tienes el Instagram y el Facebook del salón y nuestra galería.",
+    "Aqui estão o Instagram e o Facebook do salão e a galeria.",
+    "Voici les pages Instagram et Facebook du salon et notre galerie.",
   ],
   story: [
     "Randi-Jo es la dueña y cosmetóloga licenciada del salón.",

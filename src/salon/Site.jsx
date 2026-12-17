@@ -10,6 +10,7 @@ import {
   MapPin,
   Clock,
   FacebookLogo,
+  InstagramLogo,
 } from "@phosphor-icons/react";
 import {
   Dialog,
@@ -531,6 +532,9 @@ function Contact() {
             >
               <FacebookLogo size={21} />
               Facebook <ArrowUpRight />
+            </a>
+            <a className="text-link" href={contact.instagram} target="_blank" rel="noopener noreferrer">
+              <InstagramLogo size={21} /> Instagram <ArrowUpRight />
             </a>
           </div>
         </div>

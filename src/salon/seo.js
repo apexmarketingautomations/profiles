@@ -76,7 +76,7 @@ const pages = {
   ],
   "/gallery": [
     "Fort Myers Nail Art Gallery",
-    "Browse manicure inspiration from Profiles Downtown, save your favorite nail art and try a design in the interactive nail studio.",
+    "Browse photos and videos from Profiles Downtown, save your favorite looks and explore the interactive nail studio.",
   ],
   "/shop": [shop.name + " | Fort Myers Beauty Products", shop.description],
   "/book": [
@@ -125,7 +125,7 @@ const business = {
       opens: h.opens,
       closes: h.closes,
     })),
-  sameAs: [salon.facebook],
+  sameAs: [salon.facebook,salon.instagram],
   potentialAction: {
     "@type":"ReserveAction",
     "name":"Request an appointment",

@@ -46,6 +46,8 @@ test("Sitemap, guide, canonical URLs and structured data describe the same publi
     const salon = graph.find((n) => n["@type"] === "BeautySalon");
     assert.equal(salon.telephone, contact.e164);
     assert.ok(salon.sameAs.includes(contact.facebook));
+    assert.ok(salon.sameAs.includes(contact.instagram));
+    assert.ok(html.includes('href="' + contact.instagram + '"'));
     assert.ok(html.includes('href="' + contact.facebook + '"'));
     assert.equal(salon.potentialAction.target, origin + "/book/");
     assert.equal(

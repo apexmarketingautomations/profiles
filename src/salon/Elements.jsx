@@ -9,6 +9,7 @@ import {
   ListBullets,
   Phone,
   FacebookLogo,
+  InstagramLogo,
   Sparkle,
   MapPin,
   CalendarBlank,
@@ -219,6 +220,9 @@ export function Footer() {
               aria-label="Profiles Downtown on Facebook"
             >
               <FacebookLogo size={23} weight="fill" /> Facebook
+            </a>
+            <a className="social" href={contact.instagram} target="_blank" rel="noopener noreferrer" aria-label="Profiles Downtown on Instagram">
+              <InstagramLogo size={23} weight="bold" /> Instagram
             </a>
           </div>
           <div>

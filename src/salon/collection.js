@@ -13,8 +13,9 @@ export function galleryItems(photos, mode, filter, saved) {
   if (mode === "nails")
     return photos.filter(([, cat]) => cat === "Nails").slice(0, 4);
   return photos.filter(
-    ([id, cat]) =>
+    ([id, cat, , , mime]) =>
       filter === "All" ||
+      (filter === "Videos" && mime?.startsWith("video/")) ||
       (filter === "Saved" ? saved.includes(id) : cat === filter),
   );
 }
