@@ -3,6 +3,7 @@ import { isIP } from "node:net";
 import { services } from "../src/salon/data.js";
 import { cuts, shades } from "../src/salon/hair.js";
 import { presets } from "../src/salon/presets.js";
+import { sitesOrigin } from "../src/salon/host.js";
 
 const menu = services.flatMap((g) => g.items.map((s) => s.name));
 const choices = {
@@ -87,12 +88,23 @@ export function concierge({
 
   router.use((req, res, next) => {
     res.set("Cache-Control", "no-store");
+    const fromSite = req.get("origin") === sitesOrigin;
+    res.vary("Origin");
+    if (fromSite) {
+      res.set("Access-Control-Allow-Origin", sitesOrigin);
+      if (req.method === "OPTIONS") {
+        res.set("Access-Control-Allow-Methods", "POST");
+        res.set("Access-Control-Allow-Headers", "Content-Type");
+        return res.status(204).end();
+      }
+    }
     if (req.method !== "POST" || !req.is("application/json"))
       return res.sendStatus(415);
     if (
-      (env.SITE_ORIGIN &&
+      !fromSite &&
+      ((env.SITE_ORIGIN &&
         req.get("origin") !== new URL(env.SITE_ORIGIN).origin) ||
-      req.get("sec-fetch-site") === "cross-site"
+        req.get("sec-fetch-site") === "cross-site")
     )
       return res.sendStatus(403);
     next();

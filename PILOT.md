@@ -2,6 +2,15 @@
 
 The staff entry point is [/back-office/?studio=1](/back-office/?studio=1). Use **Salon pilot** from the CRM or **Plan pilot visit** on a client. Allowed staff sign in through the existing Sites flow. For testing without a customer record, select **Sample guest**.
 
+## Staff price list and one-time QR discounts
+
+Sign in at [/back-office/?pricing=1](/back-office/?pricing=1). The price list starts blank. Managers enter the salon's approved amounts here. The sample prices below stay in the isolated pilot.
+
+1. Under **Clients**, create or select a client. Issue a percentage or whole-dollar discount, select the eligible service and set the expiration date. Download the QR. Edits keep the same code.
+2. Open the QR with the phone camera or use **Verify** to read a photo or enter the code. Each successful lookup through these paths increments the check count. A check alone never spends an offer.
+3. Choose **Redeem** and confirm the service subtotal. Staff can use the saved price or enter the eligible amount for this visit. Review the savings, confirm once and apply the amount at the register. A second simultaneous attempt is rejected. The CRM never debits a card.
+4. **Pricing & tracking** shows the totals and exports a CSV without client details or QR codes. Historical discounts keep their original amounts. Older redemptions without subtotals are counted separately from the dollar totals.
+
 ## Test a complete visit
 
 1. Open **Pricing**. Enter a target full-cash amount and choose one payment or deposit plus balance. The preview recalculates automatically. Save the service and any changes to the processing rates separately. A custom posted price overrides automatic pricing. It must be at least the cash price.
@@ -30,7 +39,9 @@ Use a dedicated Profiles sandbox and Sample guest. Register the webhook on the S
 
 Run `node --test tests/stripe-pilot.test.mjs tests/pilot.test.mjs` for isolated synthetic events. These tests use a stubbed Checkout endpoint, a temporary SQLite database and generated signing secrets. They cannot verify Stripe account credentials, deployed webhook delivery or Dashboard configuration.
 
-## Ask Profiles on Railway
+## Ask Profiles and manager drafts
+
+Both salon addresses use the Railway style service. Only the published Sites origin is allowed to make cross-origin style requests. Staff drafts use a separate server connection. Set the same secret `SALON_DRAFT_TOKEN` on Sites and Railway. Managers can request a briefing from counts, a reply draft from a rating and topic, and a rebooking draft from a service name. Staff review and send messages themselves.
 
 The public chat has optional AI style tips. It uses Railway's server-only `OPEN_AI_API` or `OPENAI_API_KEY`, with `gpt-4.1-mini` as the default model. Keep these secrets out of all `VITE_` variables.
 

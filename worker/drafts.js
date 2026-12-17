@@ -1,5 +1,6 @@
 import { draftInput } from "../src/salon/draftTypes.js";
 import { check } from "../src/salon/ledger.js";
+import { railwayOrigin } from "../src/salon/host.js";
 export const hasDrafts = (env) =>
   typeof env.SALON_DRAFT_TOKEN === "string" &&
   env.SALON_DRAFT_TOKEN.length >= 32;
@@ -12,7 +13,7 @@ export async function createDraft(env, data) {
   const error =
     "Draft unavailable. Your records are unchanged. Use the template or retry.";
   const result = await fetch(
-    "https://profiles-downtown-production.up.railway.app/api/staff-draft",
+    railwayOrigin + "/api/staff-draft",
     {
       method: "POST",
       redirect: "error",

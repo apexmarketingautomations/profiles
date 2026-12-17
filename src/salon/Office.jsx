@@ -1,5 +1,6 @@
 import Desk from "./Desk";
 import Reputation from "./Reputation";
+import Pricing, { Redeem, Receipt } from "./Pricing";
 import React, { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { services } from "./data";
@@ -17,6 +18,7 @@ const parseCode = (s) =>
   s.trim().split("#pass=").pop().replace(/[ -]/g, "").toUpperCase();
 const directStudio = new URLSearchParams(location.search).has("studio");
 const directReviews = new URLSearchParams(location.search).has("reviews");
+const directPricing = new URLSearchParams(location.search).has("pricing");
 const initialCode = parseCode(location.hash);
 const signout = "/signout-with-chatgpt?return_to=/back-office/";
 
@@ -136,7 +138,21 @@ export default function Office() {
           throw Object.assign(Error(result.error), { status: r.status });
         return result;
       };
+      const pending =
+        first &&
+        (initialCode ||
+          (!directStudio &&
+            !directReviews &&
+            !directPricing &&
+            sessionStorage.getItem("officePass")));
       let saved, conflict;
+      if (pending && /^[A-F0-9]{20}$/.test(pending)) {
+        try {
+          await request({ action: "verify", code: pending });
+        } catch (e) {
+          if (e.status !== 404) throw e;
+        }
+      }
       if (payload)
         try {
           saved = await request(payload);
@@ -148,13 +164,9 @@ export default function Office() {
       set(db);
       gate(0);
       if (first) {
-        const pending =
-          initialCode ||
-          (!directStudio &&
-            !directReviews &&
-            sessionStorage.getItem("officePass"));
         if (directStudio && !pending) go("Studio");
         else if (directReviews && !pending) go("Reviews");
+        else if (directPricing && !pending) go("Pricing");
         sessionStorage.removeItem("officePass");
         if (pending) {
           history.replaceState(null, "", location.pathname);
@@ -162,8 +174,11 @@ export default function Office() {
         }
       } else if (saved?.id) go("Client", saved.id);
       else if (saved?.code || code) lookup(saved?.code || code, db);
-      else if (conflict && page !== "Reviews") go("Clients");
+      else if (conflict && page !== "Reviews" && page !== "Pricing")
+        go("Clients");
       if (conflict) warn(conflict);
+      else if (payload?.action === "savePrice")
+        notify("Price saved for " + payload.service);
       else if (page === "Reviews" && payload) notify("Saved");
       return !conflict;
     } catch (e) {
@@ -284,20 +299,24 @@ export default function Office() {
         {data && (
           <>
             <div className="office-bar office-tabs">
-              {["Clients", "Discounts", "Verify", "Reviews"].map((n) => (
-                <React.Fragment key={n}>
-                  {button(
-                    n === "Reviews"
-                      ? "Reviews & Reputation" +
-                          (data.feedback.some((f) => f.state === "New")
-                            ? " •"
-                            : "")
-                      : n,
-                    () => go(n),
-                    page === n ? "pink" : "",
-                  )}
-                </React.Fragment>
-              ))}
+              {["Clients", "Discounts", "Verify", "Pricing", "Reviews"].map(
+                (n) => (
+                  <React.Fragment key={n}>
+                    {button(
+                      n === "Reviews"
+                        ? "Reviews & Reputation" +
+                            (data.feedback.some((f) => f.state === "New")
+                              ? " •"
+                              : "")
+                        : n === "Pricing"
+                          ? "Pricing & tracking"
+                          : n,
+                      () => go(n),
+                      page === n ? "pink" : "",
+                    )}
+                  </React.Fragment>
+                ),
+              )}
               {button("Salon pilot", () => go("Studio"), "pink")}
               {button("Refresh", () => sync(), "link")}
             </div>
@@ -342,7 +361,9 @@ export default function Office() {
                               ? "/back-office/?studio=1"
                               : directReviews
                                 ? "/back-office/?reviews=1"
-                                : "/back-office/",
+                                : directPricing
+                                  ? "/back-office/?pricing=1"
+                                  : "/back-office/",
                           )
                     }
                   >
@@ -357,6 +378,12 @@ export default function Office() {
             </>
           ) : (
             <>
+              {page === "Pricing" && (
+                <>
+                  {notice && <p role="status">{notice}</p>}
+                  <Pricing {...{ data, busy, sync }} />
+                </>
+              )}
               {page === "Reviews" && (
                 <>
                   {notice && <p role="status">{notice}</p>}
@@ -633,7 +660,11 @@ export default function Office() {
                         e.target.value = "";
                         wait(true);
                         try {
-                          lookup(await scan(f));
+                          const input = parseCode(await scan(f));
+                          if (input)
+                            await sync({ action: "verify", code: input });
+                          else
+                            warn("Could not read photo. Enter the code below.");
                         } catch {
                           warn("Could not read photo. Enter the code below.");
                         } finally {
@@ -645,7 +676,10 @@ export default function Office() {
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
-                      lookup(e.target.elements.manual.value);
+                      sync({
+                        action: "verify",
+                        code: parseCode(e.target.elements.manual.value),
+                      });
                     }}
                   >
                     <label>
@@ -673,6 +707,21 @@ export default function Office() {
                       "link",
                     )}
                     <p>{client.contact}</p>
+                    {pass.checked && (
+                      <small>
+                        {pass.checks} staff checks · Last verified{" "}
+                        {new Date(pass.checked).toLocaleString("en-US", {
+                          timeZone: "America/New_York",
+                        })}{" "}
+                        ET
+                      </small>
+                    )}
+                    {pass.amounts && (
+                      <>
+                        <h3>{pass.redeemed_service}</h3>
+                        <Receipt amounts={pass.amounts} />
+                      </>
+                    )}
                     {pass.closed && (
                       <p>
                         Closed{" "}
@@ -683,14 +732,17 @@ export default function Office() {
                       </p>
                     )}
                     {status(pass) === "active" &&
-                      (confirm ? (
+                      (confirm === "redeem" ? (
+                        <Redeem
+                          {...{ client, pass, sync, busy }}
+                          prices={data.prices}
+                          cancel={() => ask("")}
+                        />
+                      ) : confirm ? (
                         <>
                           <p>
-                            Confirm{" "}
-                            {confirm === "redeem"
-                              ? "redemption"
-                              : "cancellation"}{" "}
-                            for {client.name}? This permanently closes the code.
+                            Confirm cancellation for {client.name}? This
+                            permanently closes the code.
                           </p>
                           <div className="office-actions">
                             {button(

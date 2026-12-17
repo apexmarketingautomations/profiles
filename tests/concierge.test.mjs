@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import express from "express";
 import { once } from "node:events";
 import { concierge } from "../scripts/concierge.mjs";
+import { sitesOrigin } from "../src/salon/host.js";
 import { canAskForAdvice, askForAdvice } from "../src/salon/askProfiles.js";
 
 const origin = "https://salon.example";
@@ -50,8 +51,42 @@ async function serve(t, options = {}) {
       headers: { "Content-Type": "application/json", origin: site },
       body: typeof body === "string" ? body : JSON.stringify(body),
     });
-  return { send, requests };
+  return {
+    send,
+    requests,
+    url: "http://127.0.0.1:" + server.address().port + "/api/concierge",
+  };
 }
+test("The published salon can call public AI across hosts without credentials", async (t) => {
+  const { url, send, requests } = await serve(t);
+  const preflight = await fetch(url, {
+    method: "OPTIONS",
+    headers: {
+      origin: sitesOrigin,
+      "access-control-request-method": "POST",
+      "access-control-request-headers": "content-type",
+    },
+  });
+  assert.equal(preflight.status, 204);
+  assert.equal(
+    preflight.headers.get("access-control-allow-origin"),
+    sitesOrigin,
+  );
+  assert.equal(preflight.headers.get("access-control-allow-credentials"), null);
+  const response = await send({ question: "A short cut?" }, sitesOrigin);
+  assert.equal(response.status, 200);
+  assert.equal(
+    response.headers.get("access-control-allow-origin"),
+    sitesOrigin,
+  );
+  const unrelated = await send(
+    { question: "A short cut?" },
+    sitesOrigin + ".example",
+  );
+  assert.equal(unrelated.status, 403);
+  assert.equal(unrelated.headers.get("access-control-allow-origin"), null);
+  assert.equal(requests.length, 1);
+});
 test("Ask Profiles keeps the key and salon records server-side and uses an actual designer link", async (t) => {
   const { send, requests } = await serve(t);
   t.mock.method(globalThis, "fetch", (url, init) => {

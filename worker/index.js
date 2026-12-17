@@ -1,5 +1,7 @@
 import { pilot } from "./pilot.js";
 import { hasDrafts } from "./drafts.js";
+import { menu } from "../src/salon/ledger.js";
+import { discountTotals } from "../src/salon/discounts.js";
 const headers = {
   "Cache-Control": "private, no-store",
   "X-Robots-Tag": "noindex, nofollow",
@@ -124,6 +126,10 @@ async function office(req, env) {
     return fail("This account is not on the salon staff list.", 403);
   if (new URL(req.url).pathname === "/api/pilot")
     return pilot(req, env, { uid, email });
+  const manager = !env.SALON_DESK_EMAILS?.toLowerCase()
+    .split(",")
+    .map((x) => x.trim())
+    .includes(email);
   const db = env.DB;
   const now = new Date(),
     today = dateInFlorida.format(now),
@@ -136,28 +142,28 @@ async function office(req, env) {
       const [rows] = await db.batch([inbox]);
       return reply({ feedback: rows.results });
     }
-    const [clients, passes, feedbackRows, invitations, settings] =
+    const [clients, passes, feedbackRows, invitations, settings, prices] =
       await db.batch([
         db.prepare("SELECT * FROM salon_clients ORDER BY updated DESC"),
         db.prepare(
-          "SELECT code,client,title,kind,amount,service,expires,state,version,created,closed,feedback_id FROM salon_passes ORDER BY created DESC",
+          "SELECT code,client,title,kind,amount,service,expires,state,version,created,closed,feedback_id,subtotal,redeemed_service,checks,checked FROM salon_passes ORDER BY created DESC",
         ),
         inbox,
         db.prepare("SELECT * FROM invitations ORDER BY created DESC"),
         db.prepare("SELECT link FROM review_settings WHERE id=1"),
+        db.prepare(
+          "SELECT service,cents,version,updated FROM salon_prices ORDER BY service",
+        ),
       ]);
     return reply({
       feedback: feedbackRows.results,
-      aiDrafts:
-        hasDrafts(env) &&
-        !env.SALON_DESK_EMAILS?.toLowerCase()
-          .split(",")
-          .map((x) => x.trim())
-          .includes(email),
+      aiDrafts: hasDrafts(env) && manager,
+      canPrice: manager,
+      prices: prices.results,
       invitations: invitations.results,
       link: settings.results[0]?.link || "",
       clients: clients.results,
-      passes: passes.results,
+      passes: passes.results.map((p) => ({ ...p, amounts: discountTotals(p) })),
       today,
       email,
     });
@@ -200,6 +206,51 @@ async function office(req, env) {
       .bind(...args)
       .run();
   if (action === "google") return addFeedback(db, data, stamp);
+  if (action === "savePrice") {
+    if (!manager) return fail("Only managers can change prices.", 403);
+    if (
+      !menu.includes(service) ||
+      !Number.isSafeInteger(version) ||
+      version < 0 ||
+      !Number.isSafeInteger(data.cents) ||
+      data.cents < 1 ||
+      data.cents > 1000000
+    )
+      return fail("Choose a service and a valid amount up to $10,000.");
+    const result =
+      version === 0
+        ? await run(
+            "INSERT OR IGNORE INTO salon_prices(service,cents,updated) VALUES(?,?,?)",
+            service,
+            data.cents,
+            stamp,
+          )
+        : await run(
+            "UPDATE salon_prices SET cents=?,updated=?,version=version+1 WHERE service=? AND version=?",
+            data.cents,
+            stamp,
+            service,
+            version,
+          );
+    return result.meta.changes
+      ? reply({ ok: true })
+      : fail(
+          "The service price changed. Check the new amount before saving.",
+          409,
+        );
+  }
+  if (action === "verify") {
+    if (!validText(code, 20) || !/^[0-9A-F]{20}$/.test(code))
+      return fail("Check the discount code.");
+    const r = await run(
+      "UPDATE salon_passes SET checks=checks+1,checked=? WHERE code=?",
+      stamp,
+      code,
+    );
+    return r.meta.changes
+      ? reply({ code })
+      : fail("No matching discount.", 404);
+  }
   if (action === "settings") {
     const link = data.link;
     if (
@@ -350,15 +401,31 @@ async function office(req, env) {
     return r.meta.changes ? reply({ code }) : conflict();
   }
   if (action === "redeem" || action === "void") {
+    // Keep older checkout clients compatible. Never record a partial price.
+    const priced =
+      action === "redeem" &&
+      (data.subtotal !== undefined || service !== undefined);
+    if (
+      priced &&
+      (!menu.includes(service) ||
+        !Number.isSafeInteger(data.subtotal) ||
+        data.subtotal < 1 ||
+        data.subtotal > 1000000)
+    )
+      return fail("Select the eligible service and enter its subtotal.");
     // Single conditional write also checks the exact terms that the cashier reviewed.
     const r = await run(
-      "UPDATE salon_passes SET state=?,closed=?,actor=?,version=version+1 WHERE code=? AND version=? AND state='active' AND expires>=?",
+      "UPDATE salon_passes SET state=?,closed=?,actor=?,subtotal=?,redeemed_service=?,version=version+1 WHERE code=? AND version=? AND state='active' AND expires>=? AND (? IS NULL OR service='All services' OR service=?)",
       action === "redeem" ? "redeemed" : "void",
       stamp,
       uid,
+      priced ? data.subtotal : null,
+      priced ? service : null,
       code,
       version,
       today,
+      priced ? service : null,
+      priced ? service : null,
     );
     return r.meta.changes ? reply({ code }) : conflict();
   }

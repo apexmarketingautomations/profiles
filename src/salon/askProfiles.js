@@ -1,6 +1,7 @@
 import { interpret } from "./serviceGuide.js";
 import { cuts } from "./hair.js";
 import { presets } from "./presets.js";
+import { sitesOrigin, railwayOrigin } from "./host.js";
 
 // Scheduling details, contact information and service buttons stay local.
 export function canAskForAdvice(question) {
@@ -10,8 +11,14 @@ export function canAskForAdvice(question) {
 }
 
 export async function askForAdvice(question, state, signal) {
-  const response = await fetch("/api/concierge", {
+  const endpoint =
+    globalThis.location?.origin === sitesOrigin
+      ? railwayOrigin + "/api/concierge"
+      : "/api/concierge";
+  const response = await fetch(endpoint, {
     method: "POST",
+    credentials: "omit",
+    referrerPolicy: "no-referrer",
     headers: { "Content-Type": "application/json" },
     signal,
     body: JSON.stringify({

@@ -5,6 +5,7 @@ import { interpret } from "./serviceGuide.js";
 import { askForAdvice, canAskForAdvice } from "./askProfiles.js";
 import { officialBooking, services } from "./data";
 import { groupFor } from "./schedule";
+import { sitesOrigin } from "./host";
 const Booking = lazy(() =>
   import("./DesignBooking").then((m) => ({ default: m.DesignBooking })),
 );
@@ -12,12 +13,14 @@ const welcome = {
   text: "Hi! I can help you choose a service, design a look and try a booking. What are you planning?",
   state: {},
 };
-const railway = import.meta.env?.VITE_RAILWAY === "true";
+const hasStyleTips =
+  import.meta.env?.VITE_RAILWAY === "true" ||
+  globalThis.location?.origin === sitesOrigin;
 export default function Concierge({ path }) {
   const [open, setOpen] = useState(false),
     [turns, setTurns] = useState([welcome]),
     [text, setText] = useState(""),
-    [ai, setAI] = useState(railway),
+    [ai, setAI] = useState(hasStyleTips),
     [pending, setPending] = useState(""),
     [prefs, setPrefs] = useState(null);
   const log = useRef(null);
@@ -39,7 +42,7 @@ export default function Concierge({ path }) {
     if (!q || active.current) return;
     setText("");
     let next = interpret(q, state);
-    if (typed && railway && ai && canAskForAdvice(q)) {
+    if (typed && hasStyleTips && ai && canAskForAdvice(q)) {
       const controller = new AbortController();
       active.current = controller;
       setPending(q);
@@ -113,7 +116,7 @@ export default function Concierge({ path }) {
           <header>
             <b>Ask Profiles</b>
             <small>Sample bookings only · Book on STX for a real visit</small>
-            {railway && (
+            {hasStyleTips && (
               <label className="style-tips">
                 <input
                   type="checkbox"
